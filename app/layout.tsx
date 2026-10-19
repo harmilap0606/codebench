@@ -1,0 +1,7 @@
+import type { Metadata } from "next";
+import "./globals.css";
+export const metadata: Metadata = {
+  title: { default: "CodeBench · Hiring workspace", template: "%s · CodeBench" },
+  description: "Create thoughtful assessments, invite candidates, and review their work in one focused hiring workspace.",
+};
+export default function Layout({ children }: { children: React.ReactNode }) { return <html lang="en" data-scroll-behavior="smooth"><body>{children}</body></html>; }

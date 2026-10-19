@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { checkConnectionUrl, checkIdentity, checkFoundationTables, foundationTables, migrationName, migrationNames } from "../scripts/db-safety.mjs";
+
+test("migration configuration rejects administrator and runtime identities", () => {
+  for (const user of ["postgres", "recruitlab_app"]) {
+    assert.throws(() => checkConnectionUrl(`postgresql://${user}:test@localhost/recruitlab`, "recruitlab_migrator", "recruitlab"));
+  }
+});
+test("runtime configuration rejects shadow database", () => {
+  assert.throws(() => checkConnectionUrl("postgresql://recruitlab_app:test@localhost/recruitlab_shadow", "recruitlab_app", "recruitlab"));
+});
+test("connection parsing accepts encoded password and does not disclose invalid URL", () => {
+  const url = checkConnectionUrl("postgresql://recruitlab_app:p%40ss@localhost/recruitlab?schema=public", "recruitlab_app", "recruitlab");
+  assert.equal(url.hostname, "localhost");
+  assert.throws(() => checkConnectionUrl("secret-private-value", "recruitlab_app", "recruitlab"), error => !String(error).includes("secret-private-value"));
+});
+test("identity check rejects overprivileged accounts", () => {
+  const row = { username: "recruitlab_app", database: "recruitlab", isSuperuser: false, canCreateDb: false, canCreateRole: false };
+  assert.doesNotThrow(() => checkIdentity(row, "recruitlab_app", "recruitlab"));
+  assert.throws(() => checkIdentity({ ...row, canCreateRole: true }, "recruitlab_app", "recruitlab"));
+});
+test("foundation preflight never resets unrelated or unmanaged data", () => {
+  assert.doesNotThrow(() => checkFoundationTables([]));
+  assert.doesNotThrow(() => checkFoundationTables(["_prisma_migrations", "User"]));
+  assert.throws(() => checkFoundationTables(["Customer"]));
+  assert.throws(() => checkFoundationTables(["User"]));
+});
+test("identity migration is additive, with safe defaults and relational integrity", () => {
+  const sql = readFileSync(`prisma/migrations/${migrationName}/migration.sql`, "utf8");
+  assert.doesNotMatch(sql, /\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i);
+  for (const name of ["User", "AuthSession", "Organization", "Membership", "AuditLog"]) assert.ok(sql.includes(`CREATE TABLE "${name}"`));
+  assert.match(sql, /DEFAULT 'CANDIDATE'/);
+  assert.match(sql, /FOREIGN KEY/);
+  assert.match(sql, /User_email_normalized/);
+  assert.match(sql, /AuthSession_expiry_after_creation/);
+});
+test("standalone email verification migration is additive and protects bearer tokens", () => {
+  const name = "20261019000100_standalone_email_verification";
+  const sql = readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
+  assert.ok(migrationNames.includes(name));
+  assert.ok(foundationTables.includes("EmailVerification"));
+  assert.ok(foundationTables.includes("EmailVerificationOutbox"));
+  assert.doesNotMatch(sql, /\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i);
+  assert.match(sql, /CREATE TABLE "EmailVerification"/);
+  assert.match(sql, /CREATE TABLE "EmailVerificationOutbox"/);
+  assert.match(sql, /"tokenHash" CHAR\(64\) NOT NULL/);
+  assert.match(sql, /"consumedAt" TIMESTAMPTZ\(3\)/);
+  assert.match(sql, /FOREIGN KEY \("verificationId"\).*ON DELETE CASCADE/);
+  assert.match(sql, /email_verification_attempts_bounded/);
+});

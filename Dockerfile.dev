@@ -1,0 +1,16 @@
+# Development image only. PostgreSQL and Judge0 remain outside this Compose project.
+FROM node:24-bookworm-slim
+WORKDIR /app
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json ./
+# npm ci runs the project's existing postinstall/vendor script.
+COPY scripts ./scripts
+RUN npm ci
+COPY . .
+# This generates client files only; it does not connect or apply migrations.
+RUN DATABASE_URL=postgresql://unused:unused@127.0.0.1:5432/unused ./node_modules/.bin/prisma generate
+EXPOSE 3000
+CMD ["node", "node_modules/next/dist/bin/next", "dev", "--webpack", "--hostname", "0.0.0.0"]

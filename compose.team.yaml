@@ -1,0 +1,91 @@
+# Development handover. Always specify -f compose.team.yaml.
+# Completely separate from recruitlab-development and native Windows PostgreSQL.
+name: recruitlab-team
+x-app: &app
+  image: recruitlab-team-web:local
+  build:
+    context: .
+    dockerfile: Dockerfile.team
+  init: true
+  working_dir: /app
+  volumes:
+    - .:/app
+    - team_node_modules:/app/node_modules
+  depends_on:
+    team-db:
+      condition: service_healthy
+services:
+  team-db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    env_file: [.env.team.db]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - team_postgres:/var/lib/postgresql/data
+      - ./handover/init-team-db.sh:/docker-entrypoint-initdb.d/10-team.sh:ro
+    # No host port: this cannot conflict with or expose native PostgreSQL.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d recruitlab"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  team-migrate:
+    <<: *app
+    profiles: [tools]
+    env_file: [.env.team.migrations]
+    command: ["node", "scripts/db-migrate.mjs", "check"]
+  team-web:
+    <<: *app
+    restart: unless-stopped
+    env_file: [.env.team.runtime]
+    environment:
+      APP_ORIGIN: http://127.0.0.1:3003
+      MAIL_PUBLIC_ORIGIN: http://127.0.0.1:3003
+      NEXT_TELEMETRY_DISABLED: "1"
+      WATCHPACK_POLLING: "true"
+      REMOTE_DEMO: "0"
+      JUDGE0_URL: ""
+      JUDGE0_AUTH_TOKEN: ""
+    ports: ["127.0.0.1:3003:3000"]
+    volumes:
+      - .:/app
+      - team_node_modules:/app/node_modules
+      - team_next:/app/.next
+    command: ["sh", "-c", "npm run vendor && exec node node_modules/next/dist/bin/next dev --webpack --hostname 0.0.0.0"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/auth/me').then(r=>process.exit(r.status===401?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 10s
+      start_period: 90s
+      retries: 5
+  team-attempt-worker:
+    <<: *app
+    restart: unless-stopped
+    env_file: [.env.team.runtime]
+    command: ["node", "--conditions=react-server", "--import", "tsx", "scripts/attempt-worker.ts"]
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "node", "-e", "const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-attempt-heartbeat','utf8'))<60000?0:1)}catch{process.exit(1)}"]
+      interval: 20s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+  team-mail-worker:
+    <<: *app
+    profiles: [mail]
+    restart: unless-stopped
+    env_file: [.env.team.runtime, .env.team.mail]
+    command: ["node", "--conditions=react-server", "--import", "tsx", "scripts/mail-worker.ts"]
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "node", "-e", "const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-mail-heartbeat','utf8'))<180000?0:1)}catch{process.exit(1)}"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+volumes:
+  team_postgres:
+  team_node_modules:
+  team_next:

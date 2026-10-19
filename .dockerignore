@@ -1,0 +1,18 @@
+node_modules
+.next
+.git
+.data
+.env
+.env.*
+!.env.example
+public/monaco
+qa
+*.tsbuildinfo
+*.zip
+*.log
+*.dump
+
+# Private certificates and keys
+.certs/
+*.pem
+*.key

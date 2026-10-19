@@ -1,0 +1,15 @@
+# Standalone maintenance configuration. Do NOT merge it into compose.dev.yaml.
+name: recruitlab-development
+services:
+  migrate:
+    image: recruitlab-development-web:latest
+    init: true
+    env_file:
+      - .env.migrations
+    volumes:
+      - .:/app
+      - web_node_modules:/app/node_modules
+    working_dir: /app
+    command: ["node", "scripts/db-migrate.mjs", "check"]
+volumes:
+  web_node_modules:

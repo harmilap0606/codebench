@@ -1,0 +1,7 @@
+﻿services:
+  web:
+    env_file:
+      - .env.aiven
+      - .env.aiven.web
+    volumes:
+      - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro

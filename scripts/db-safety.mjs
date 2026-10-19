@@ -1,0 +1,34 @@
+export const foundationTables = ["AuditLog", "AuthSession", "Membership", "Organization", "User", "AuthRateLimit", "Assessment", "AssessmentVersion", "AssessmentTopicWeight", "Question", "QuestionVersion", "AssessmentItem", "MCQOption", "QuestionTestCase", "QuestionLanguage", "AssessmentValidation", "ValidationCase", "Invitation", "EmailOutbox", "EmailVerification", "EmailVerificationOutbox", "Attempt", "AttemptAnswer", "CodeSubmission", "GradeJob", "GradeQuestion", "GradeCase"];
+export const migrationName = "20261016000100_identity_foundation";
+export const migrationNames = [migrationName, "20261016000200_auth_rate_limits", "20261016000300_assessment_drafts", "20261016000400_validation_publication", "20261016000500_invitations_email", "20261016000600_candidate_attempts", "20261016000700_candidate_grading", "20261019000100_standalone_email_verification"];
+
+export function checkConnectionUrl(value, expectedUser, expectedDatabase) {
+  if (!value) throw new Error("Missing database configuration.");
+  let url;
+  try { url = new URL(value); } catch { throw new Error("Invalid database URL; its value is intentionally hidden."); }
+  if (!["postgresql:", "postgres:"].includes(url.protocol)) throw new Error("Expected a PostgreSQL connection.");
+  if (decodeURIComponent(url.username) !== expectedUser) throw new Error(`Expected database account ${expectedUser}.`);
+  if (decodeURIComponent(url.pathname.slice(1)) !== expectedDatabase) throw new Error(`Expected database ${expectedDatabase}.`);
+  if (!url.password) throw new Error("Database password is missing.");
+  if (url.searchParams.has("schema") && url.searchParams.get("schema") !== "public") throw new Error("This foundation patch requires the public schema.");
+  return url;
+}
+
+export function checkIdentity(row, expectedUser, expectedDatabase) {
+  if (!row || row.username !== expectedUser || row.database !== expectedDatabase) throw new Error("Connected database identity does not match configuration.");
+  if (row.isSuperuser || row.canCreateDb || row.canCreateRole) throw new Error("Refusing an overprivileged database account.");
+}
+
+export function checkFoundationTables(tableNames) {
+  const allowed = new Set([...foundationTables, "_prisma_migrations"]);
+  if (tableNames.some(name => !allowed.has(name))) throw new Error("Existing unrelated tables detected. Stop and request a migration review; do not reset the database.");
+  if (tableNames.length && !tableNames.includes("_prisma_migrations")) throw new Error("Existing unmanaged tables detected. Stop; do not reset or baseline automatically.");
+}
+
+export const identityQuery = `SELECT current_database() AS database, current_user AS username,
+  rolsuper AS "isSuperuser", rolcreatedb AS "canCreateDb", rolcreaterole AS "canCreateRole"
+  FROM pg_roles WHERE rolname = current_user`;
+
+export function safeErrorCode(error) {
+  return typeof error?.code === "string" && /^[A-Z0-9_]{2,20}$/.test(error.code) ? error.code : "CHECK_FAILED";
+}

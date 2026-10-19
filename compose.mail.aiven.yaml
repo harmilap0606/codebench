@@ -1,0 +1,7 @@
+﻿services:
+  mail-worker:
+    env_file:
+      - .env.aiven
+      - .env.mail
+    volumes:
+      - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro

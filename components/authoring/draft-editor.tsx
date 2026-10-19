@@ -1,0 +1,41 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import type { DraftDTO, DraftItem } from "@/lib/authoring/types";
+import { candidatePreview } from "@/lib/authoring/types";
+import RecruiterInvitations from "../invitations/recruiter-invitations";
+import ValidationPanel from "./validation-panel";
+import SettingsForm from "./settings-form";
+import QuestionForm from "./question-form";
+import styles from "./authoring.module.css";
+type PreviewResult = { revision: number; publishable: boolean; warnings: string[]; preview: ReturnType<typeof candidatePreview> };
+export default function DraftEditor({ initial }: { initial: DraftDTO }) {
+  const [draft, setDraft] = useState(initial), [mode, setMode] = useState<"overview"|"settings"|"MCQ"|"CODING"|"preview">("overview");
+  const [editing, setEditing] = useState<DraftItem>(), [dirty, setDirty] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(""), [message, setMessage] = useState("");
+  const [preview, setPreview] = useState<PreviewResult>();
+  useEffect(() => { if (!dirty) return; const guard = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; }; window.addEventListener("beforeunload", guard); return () => window.removeEventListener("beforeunload", guard); }, [dirty]);
+  function switchMode(next: typeof mode, item?: DraftItem) { if (dirty && !confirm("Discard unsaved form changes?")) return false; setDirty(false); setEditing(item); setMode(next); setError(""); setMessage(""); return true; }
+  function saved(next: DraftDTO) { setDraft(next); setDirty(false); setMode("overview"); setEditing(undefined); setPreview(undefined); setMessage(`Saved to PostgreSQL · revision ${next.revision}`); }
+  async function remove(item: DraftItem) {
+    if (!confirm(`Remove “${item.question.title}” from this draft?`)) return; if (!switchMode("overview")) return; setBusy(true);
+    try { const response = await fetch(`/api/assessment-versions/${draft.id}/questions/${item.id}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ revision: draft.revision }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error ?? "Unable to remove question."); saved(data.draft); }
+    catch (e) { setError(e instanceof Error ? e.message : "Connection failed."); } finally { setBusy(false); }
+  }
+  async function loadPreview() {
+    if (!switchMode("preview")) return; setBusy(true); setPreview(undefined);
+    try { const response = await fetch(`/api/assessment-versions/${draft.id}/preview`, { cache: "no-store" }); const data = await response.json(); if (!response.ok) throw new Error(data.error ?? "Preview unavailable."); setPreview(data); }
+    catch (e) { setError(e instanceof Error ? e.message : "Connection failed."); } finally { setBusy(false); }
+  }
+  return <div onClickCapture={event => { const anchor = (event.target as Element).closest?.("a"); if (anchor && dirty && !confirm("Leave and discard unsaved form changes?")) event.preventDefault(); }}>
+    <div className={styles.heading}><div><span className={styles.badge}>{draft.state} · version {draft.version} · revision {draft.revision}</span><h2>{draft.settings.title}</h2><p className={styles.subtle}>{draft.organizationName} · {draft.items.length}/20 questions · {draft.totalMarks}/{draft.settings.targetMarks} marks</p></div><Link href="/recruiter/assessments">All assessments</Link></div>
+    <p className={styles.notice}>Save your draft, validate the exact saved revision, then review and publish. Published content is immutable. Email invitations are available after publication. Accepted candidates can start timed attempts; public sample runs and final grading are processed by isolated workers.</p>
+    <div className={styles.toolbar}><button className={`${styles.button} ${styles.secondary}`} disabled={busy} onClick={() => switchMode("overview")}>Questions</button><button className={`${styles.button} ${styles.secondary}`} disabled={busy || draft.state !== "DRAFT"} onClick={() => switchMode("settings")}>Edit settings</button><button className={styles.button} disabled={busy || draft.items.length >= 20 || draft.state !== "DRAFT"} onClick={() => switchMode("MCQ")}>Add MCQ</button><button className={styles.button} disabled={busy || draft.items.length >= 20 || draft.state !== "DRAFT"} onClick={() => switchMode("CODING")}>Add coding question</button><button className={`${styles.button} ${styles.secondary}`} disabled={busy} onClick={loadPreview}>Preview saved draft</button></div>
+    <p aria-live="polite" className={dirty ? styles.subtle : styles.saved}>{dirty ? "Unsaved form changes — click the form’s Save button." : message || "Displaying the saved database version."}</p>{error && <p className={styles.error} role="alert">{error}</p>}
+    <ValidationPanel draft={draft} dirty={dirty} onPublished={next=>{saved(next);setMessage("Published and frozen. Create a new draft version for further changes.");}}/>
+    {draft.state === "PUBLISHED" && <RecruiterInvitations versionId={draft.id}/>}
+    {mode === "overview" && <section className={styles.panel}><h2>Saved questions</h2>{!draft.items.length ? <p>Add your first MCQ or coding question.</p> : draft.items.map((item,index) => <article className={styles.row} key={item.id}><strong>{index+1}. {item.question.title}</strong><p className={styles.subtle}>{item.question.kind} · {item.question.topic} · {item.question.marks} marks</p><div className={styles.actions}><button className={`${styles.button} ${styles.secondary}`} disabled={busy || draft.state !== "DRAFT"} onClick={() => switchMode(item.question.kind, item)}>Edit</button><button className={`${styles.button} ${styles.secondary} ${styles.danger}`} disabled={busy || draft.state !== "DRAFT"} onClick={() => remove(item)}>Remove from draft</button></div></article>)}</section>}
+    {mode === "settings" && <SettingsForm key={draft.revision} draft={draft} onSaved={saved} onDirty={() => setDirty(true)}/>}
+    {(mode === "MCQ" || mode === "CODING") && <QuestionForm key={`${editing?.id ?? "new"}-${mode}-${draft.revision}`} draft={draft} item={editing} kind={mode} onSaved={saved} onDirty={() => setDirty(true)}/>}
+    {mode === "preview" && <section className={styles.panel}><h2>Candidate-safe draft preview</h2><p className={styles.small}>This preview omits keys, hidden tests and reference solutions. The endpoint itself is still restricted to authorized authors.</p>{busy && <p>Loading saved preview…</p>}{preview && <><ul>{preview.warnings.map(w => <li key={w}>{w}</li>)}</ul><h3>{preview.preview.title}</h3><p>{preview.preview.durationMinutes} minutes · {preview.preview.totalMarks} marks</p>{preview.preview.questions.map((q,index) => <article className={styles.row} key={q.id}><h3>{index+1}. {q.title}</h3><pre className={styles.pre}>{q.statement}</pre>{'options' in q && q.options ? <ol type="A">{q.options.map(o => <li key={o.key}>{o.text}</li>)}</ol> : <>{'inputFormat' in q && <><h4>Input</h4><pre className={styles.pre}>{q.inputFormat}</pre><h4>Output</h4><pre className={styles.pre}>{q.outputFormat}</pre><h4>Constraints</h4><pre className={styles.pre}>{q.constraints}</pre>{q.samples?.map((sample,i) => <div key={i}><h4>Sample {i+1}</h4><pre className={styles.pre}>{`Input:\n${sample.input}\nOutput:\n${sample.expectedOutput}`}</pre><p>{sample.explanation}</p></div>)}</>}</>}</article>)}</>}</section>}
+  </div>;
+}

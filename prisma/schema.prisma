@@ -1,0 +1,623 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Platform access and organization access are separate.
+// New registrations must use the CANDIDATE default; recruiter access is a grant.
+enum PlatformRole {
+  CANDIDATE
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum MembershipRole {
+  RECRUITER
+}
+
+model User {
+  id              String        @id @default(uuid()) @db.Uuid
+  email           String        @unique @db.VarChar(254)
+  name            String        @db.VarChar(120)
+  passwordHash    String        @db.VarChar(512)
+  platformRole    PlatformRole  @default(CANDIDATE)
+  status          AccountStatus @default(ACTIVE)
+  emailVerifiedAt DateTime?     @db.Timestamptz(3)
+  sessionVersion  Int           @default(0)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
+
+  attempts             Attempt[]
+  sessions             AuthSession[]
+  memberships          Membership[]           @relation("Member")
+  issuedMemberships    Membership[]           @relation("Grantor")
+  createdOrganizations Organization[]         @relation("OrganizationCreator")
+  auditEvents          AuditLog[]             @relation("AuditActor")
+  ownedAssessments     Assessment[]           @relation("AssessmentOwner")
+  issuedInvitations    Invitation[]           @relation("InvitationIssuer")
+  receivedInvitations  Invitation[]           @relation("InvitationCandidate")
+  requestedValidations AssessmentValidation[] @relation("ValidationRequestor")
+  ownedQuestions       Question[]             @relation("QuestionOwner")
+  emailVerifications   EmailVerification[]
+}
+
+model AuthSession {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @db.Uuid
+  tokenHash      String    @unique @db.Char(64)
+  sessionVersion Int
+  expiresAt      DateTime  @db.Timestamptz(3)
+  revokedAt      DateTime? @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+model Organization {
+  id          String             @id @default(uuid()) @db.Uuid
+  name        String             @db.VarChar(160)
+  status      OrganizationStatus @default(ACTIVE)
+  createdById String?            @db.Uuid
+  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
+  createdBy   User?              @relation("OrganizationCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  memberships Membership[]
+  auditEvents AuditLog[]
+  assessments Assessment[]
+  questions   Question[]
+}
+
+model Membership {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @db.Uuid
+  userId         String         @db.Uuid
+  role           MembershipRole @default(RECRUITER)
+  grantedById    String         @db.Uuid
+  grantedAt      DateTime       @default(now()) @db.Timestamptz(3)
+  revokedAt      DateTime?      @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(3)
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user           User           @relation("Member", fields: [userId], references: [id], onDelete: Restrict)
+  grantedBy      User           @relation("Grantor", fields: [grantedById], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, userId])
+  @@index([userId, revokedAt])
+  @@index([grantedById])
+}
+
+model AuditLog {
+  id             String        @id @default(uuid()) @db.Uuid
+  actorId        String?       @db.Uuid
+  organizationId String?       @db.Uuid
+  action         String        @db.VarChar(100)
+  entityType     String        @db.VarChar(80)
+  entityId       String?       @db.VarChar(100)
+  requestId      String?       @db.VarChar(100)
+  // Allowlisted summaries only: never passwords, tokens, source or full request bodies.
+  details        Json?
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  actor          User?         @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId, createdAt])
+}
+
+// Shared fixed-window limits, consumed before expensive authentication work.
+// key is a digest of action/bucket identity, never a raw email or password.
+model AuthRateLimit {
+  key       String   @id @db.VarChar(64)
+  attempts  Int      @default(1)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
+enum AssessmentState {
+  DRAFT
+  PUBLISHED
+}
+
+enum QuestionKind {
+  MCQ
+  CODING
+}
+
+enum QuestionState {
+  DRAFT
+  FROZEN
+}
+
+enum Difficulty {
+  EASY
+  INTERMEDIATE
+  HARD
+}
+
+enum CodingLanguage {
+  python
+  javascript
+}
+
+enum TestVisibility {
+  SAMPLE
+  HIDDEN
+}
+
+model Assessment {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @db.Uuid
+  ownerId        String              @db.Uuid
+  archivedAt     DateTime?           @db.Timestamptz(3)
+  createdAt      DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @db.Timestamptz(3)
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  owner          User                @relation("AssessmentOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  versions       AssessmentVersion[]
+
+  @@index([organizationId, ownerId, createdAt])
+}
+
+model AssessmentVersion {
+  id                 String                  @id @default(uuid()) @db.Uuid
+  assessmentId       String                  @db.Uuid
+  version            Int                     @default(1)
+  state              AssessmentState         @default(DRAFT)
+  revision           Int                     @default(1)
+  // Requirements belong to this version, so publication can freeze them with rules.
+  title              String                  @db.VarChar(160)
+  jobTitle           String                  @db.VarChar(160)
+  jobDescription     String                  @db.Text
+  skills             String[]
+  experienceLevel    String                  @db.VarChar(100)
+  difficulty         Difficulty              @default(INTERMEDIATE)
+  durationMinutes    Int                     @default(60)
+  opensAt            DateTime?               @db.Timestamptz(3)
+  closesAt           DateTime?               @db.Timestamptz(3)
+  targetMarks        Decimal                 @default(100) @db.Decimal(10, 2)
+  desiredMcqCount    Int                     @default(1)
+  desiredCodingCount Int                     @default(1)
+  supportedLanguages CodingLanguage[]
+  attemptLimit       Int                     @default(1)
+  negativeMarking    Boolean                 @default(false)
+  resultVisibility   String                  @default("RECRUITER_ONLY") @db.VarChar(40)
+  publishedAt        DateTime?               @db.Timestamptz(3)
+  createdAt          DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime                @updatedAt @db.Timestamptz(3)
+  assessment         Assessment              @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  items              AssessmentItem[]
+  topicWeights       AssessmentTopicWeight[]
+  attempts           Attempt[]
+  invitations        Invitation[]
+  validations        AssessmentValidation[]
+
+  @@unique([assessmentId, version])
+  @@index([state, updatedAt])
+}
+
+model AssessmentTopicWeight {
+  id                  String            @id @default(uuid()) @db.Uuid
+  assessmentVersionId String            @db.Uuid
+  topic               String            @db.VarChar(80)
+  percent             Int
+  assessmentVersion   AssessmentVersion @relation(fields: [assessmentVersionId], references: [id], onDelete: Cascade)
+
+  @@unique([assessmentVersionId, topic])
+}
+
+model Question {
+  id             String            @id @default(uuid()) @db.Uuid
+  organizationId String            @db.Uuid
+  ownerId        String            @db.Uuid
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  owner          User              @relation("QuestionOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  versions       QuestionVersion[]
+
+  @@index([organizationId, ownerId])
+}
+
+model QuestionVersion {
+  id           String             @id @default(uuid()) @db.Uuid
+  questionId   String             @db.Uuid
+  version      Int                @default(1)
+  state        QuestionState      @default(DRAFT)
+  kind         QuestionKind
+  title        String             @db.VarChar(160)
+  statement    String             @db.Text
+  topic        String             @db.VarChar(80)
+  difficulty   Difficulty
+  explanation  String?            @db.Text
+  inputFormat  String?            @db.Text
+  outputFormat String?            @db.Text
+  constraints  String?            @db.Text
+  cpuTimeMs    Int?
+  wallTimeMs   Int?
+  memoryKb     Int?
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @db.Timestamptz(3)
+  question     Question           @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  items        AssessmentItem[]
+  options      MCQOption[]
+  tests        QuestionTestCase[]
+  languages    QuestionLanguage[]
+
+  @@unique([questionId, version])
+}
+
+model AssessmentItem {
+  id                  String            @id @default(uuid()) @db.Uuid
+  assessmentVersionId String            @db.Uuid
+  questionVersionId   String            @db.Uuid
+  position            Int
+  marks               Decimal           @db.Decimal(10, 2)
+  negativePenalty     Decimal           @default(0) @db.Decimal(10, 2)
+  assessmentVersion   AssessmentVersion @relation(fields: [assessmentVersionId], references: [id], onDelete: Restrict)
+  questionVersion     QuestionVersion   @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+
+  gradeQuestions  GradeQuestion[]
+  answers         AttemptAnswer[]
+  codeSubmissions CodeSubmission[]
+
+  @@unique([assessmentVersionId, position])
+  @@unique([assessmentVersionId, questionVersionId])
+  @@index([questionVersionId])
+}
+
+model MCQOption {
+  id                String          @id @default(uuid()) @db.Uuid
+  questionVersionId String          @db.Uuid
+  position          Int
+  text              String          @db.Text
+  isCorrect         Boolean         @default(false)
+  questionVersion   QuestionVersion @relation(fields: [questionVersionId], references: [id], onDelete: Cascade)
+
+  gradeQuestions GradeQuestion[]
+  responses      AttemptAnswer[]
+
+  @@unique([questionVersionId, position])
+}
+
+model QuestionTestCase {
+  id                String          @id @default(uuid()) @db.Uuid
+  questionVersionId String          @db.Uuid
+  position          Int
+  visibility        TestVisibility
+  input             String          @db.Text
+  expectedOutput    String          @db.Text
+  explanation       String?         @db.Text
+  weight            Int             @default(0)
+  questionVersion   QuestionVersion @relation(fields: [questionVersionId], references: [id], onDelete: Cascade)
+
+  gradeCases GradeCase[]
+
+  @@unique([questionVersionId, position])
+}
+
+model QuestionLanguage {
+  id                String          @id @default(uuid()) @db.Uuid
+  questionVersionId String          @db.Uuid
+  language          CodingLanguage
+  starterCode       String          @db.Text
+  referenceSolution String          @db.Text
+  questionVersion   QuestionVersion @relation(fields: [questionVersionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionVersionId, language])
+}
+
+enum ValidationState {
+  QUEUED
+  RUNNING
+  PASSED
+  FAILED
+  UNAVAILABLE
+  STALE
+}
+
+enum ValidationCaseState {
+  PENDING
+  RUNNING
+  PASSED
+  FAILED
+  UNAVAILABLE
+}
+
+model AssessmentValidation {
+  id                  String            @id @default(uuid()) @db.Uuid
+  assessmentVersionId String            @db.Uuid
+  revision            Int
+  requestedById       String            @db.Uuid
+  requestedBy         User              @relation("ValidationRequestor", fields: [requestedById], references: [id], onDelete: Restrict)
+  state               ValidationState   @default(QUEUED)
+  snapshot            Json
+  digest              String            @db.Char(64)
+  policyVersion       String            @db.VarChar(80)
+  executionProfile    Json
+  issues              Json
+  leaseOwner          String?           @db.VarChar(80)
+  leaseUntil          DateTime?         @db.Timestamptz(3)
+  createdAt           DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime          @updatedAt @db.Timestamptz(3)
+  finishedAt          DateTime?         @db.Timestamptz(3)
+  assessmentVersion   AssessmentVersion @relation(fields: [assessmentVersionId], references: [id], onDelete: Restrict)
+  cases               ValidationCase[]
+
+  @@unique([assessmentVersionId, revision])
+  @@index([state, leaseUntil, createdAt])
+}
+
+model ValidationCase {
+  id           String               @id @default(uuid()) @db.Uuid
+  validationId String               @db.Uuid
+  ordinal      Int
+  itemId       String               @db.Uuid
+  language     CodingLanguage
+  testPosition Int
+  state        ValidationCaseState  @default(PENDING)
+  judgeToken   String?              @db.VarChar(100)
+  submittedAt  DateTime?            @db.Timestamptz(3)
+  statusId     Int?
+  verdict      String?              @db.VarChar(100)
+  time         String?              @db.VarChar(80)
+  memory       Int?
+  createdAt    DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime             @updatedAt @db.Timestamptz(3)
+  validation   AssessmentValidation @relation(fields: [validationId], references: [id], onDelete: Restrict)
+
+  @@unique([validationId, ordinal])
+  @@index([validationId, state])
+}
+
+enum InvitationState {
+  PENDING
+  ACCEPTED
+  REVOKED
+}
+
+enum EmailDeliveryState {
+  QUEUED
+  SENDING
+  RETRY
+  SENT
+  FAILED
+  CANCELLED
+}
+
+model Invitation {
+  id                  String            @id @default(uuid()) @db.Uuid
+  assessmentVersionId String            @db.Uuid
+  invitedById         String            @db.Uuid
+  candidateId         String?           @db.Uuid
+  email               String            @db.VarChar(254)
+  state               InvitationState   @default(PENDING)
+  tokenHash           String            @unique @db.Char(64)
+  generation          Int               @default(1)
+  expiresAt           DateTime          @db.Timestamptz(3)
+  acceptedAt          DateTime?         @db.Timestamptz(3)
+  revokedAt           DateTime?         @db.Timestamptz(3)
+  createdAt           DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime          @updatedAt @db.Timestamptz(3)
+  assessmentVersion   AssessmentVersion @relation(fields: [assessmentVersionId], references: [id], onDelete: Restrict)
+  invitedBy           User              @relation("InvitationIssuer", fields: [invitedById], references: [id], onDelete: Restrict)
+  candidate           User?             @relation("InvitationCandidate", fields: [candidateId], references: [id], onDelete: Restrict)
+  attempt             Attempt?
+  emails              EmailOutbox[]
+
+  @@unique([assessmentVersionId, email])
+  @@index([candidateId, state])
+  @@index([email, state, expiresAt])
+}
+
+model EmailOutbox {
+  id               String             @id @default(uuid()) @db.Uuid
+  invitationId     String             @db.Uuid
+  generation       Int
+  encryptedPayload String             @db.Text
+  state            EmailDeliveryState @default(QUEUED)
+  attempts         Int                @default(0)
+  nextAttemptAt    DateTime           @default(now()) @db.Timestamptz(3)
+  leaseOwner       String?            @db.VarChar(80)
+  leaseUntil       DateTime?          @db.Timestamptz(3)
+  lastErrorCode    String?            @db.VarChar(100)
+  messageId        String?            @db.VarChar(200)
+  sentAt           DateTime?          @db.Timestamptz(3)
+  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @db.Timestamptz(3)
+  invitation       Invitation         @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+
+  @@unique([invitationId, generation])
+  @@index([state, nextAttemptAt, leaseUntil])
+  @@index([createdAt])
+}
+
+model EmailVerification {
+  id          String                      @id @default(uuid()) @db.Uuid
+  userId      String                      @db.Uuid
+  tokenHash   String                      @unique @db.Char(64)
+  expiresAt   DateTime                    @db.Timestamptz(3)
+  consumedAt  DateTime?                   @db.Timestamptz(3)
+  createdAt   DateTime                    @default(now()) @db.Timestamptz(3)
+  user        User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outbox      EmailVerificationOutbox?
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+model EmailVerificationOutbox {
+  id               String             @id @default(uuid()) @db.Uuid
+  verificationId   String             @unique @db.Uuid
+  encryptedPayload String             @db.Text
+  state            EmailDeliveryState @default(QUEUED)
+  attempts         Int                @default(0)
+  nextAttemptAt    DateTime           @default(now()) @db.Timestamptz(3)
+  leaseOwner       String?            @db.VarChar(80)
+  leaseUntil       DateTime?          @db.Timestamptz(3)
+  lastErrorCode    String?            @db.VarChar(100)
+  messageId        String?            @db.VarChar(200)
+  sentAt           DateTime?          @db.Timestamptz(3)
+  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @db.Timestamptz(3)
+  verification     EmailVerification  @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+
+  @@index([state, nextAttemptAt, leaseUntil])
+  @@index([createdAt])
+}
+
+// One authoritative attempt per candidate and published version in this release.
+enum AttemptState {
+  IN_PROGRESS
+  SUBMITTED
+  EXPIRED
+}
+
+model Attempt {
+  id                  String            @id @default(uuid()) @db.Uuid
+  invitationId        String            @unique @db.Uuid
+  candidateId         String            @db.Uuid
+  assessmentVersionId String            @db.Uuid
+  state               AttemptState      @default(IN_PROGRESS)
+  revision            Int               @default(0)
+  startedAt           DateTime          @db.Timestamptz(3)
+  deadlineAt          DateTime          @db.Timestamptz(3)
+  finalizedAt         DateTime?         @db.Timestamptz(3)
+  createdAt           DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime          @updatedAt @db.Timestamptz(3)
+  invitation          Invitation        @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+  candidate           User              @relation(fields: [candidateId], references: [id], onDelete: Restrict)
+  assessmentVersion   AssessmentVersion @relation(fields: [assessmentVersionId], references: [id], onDelete: Restrict)
+  answers             AttemptAnswer[]
+  codeSubmissions     CodeSubmission[]
+  gradeJobs           GradeJob[]
+
+  @@unique([candidateId, assessmentVersionId])
+  @@index([state, deadlineAt])
+}
+
+model AttemptAnswer {
+  id               String          @id @default(uuid()) @db.Uuid
+  attemptId        String          @db.Uuid
+  itemId           String          @db.Uuid
+  revision         Int             @default(1)
+  optionId         String?         @db.Uuid
+  codeSubmissionId String?         @unique @db.Uuid
+  updatedAt        DateTime        @updatedAt @db.Timestamptz(3)
+  attempt          Attempt         @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  item             AssessmentItem  @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  option           MCQOption?      @relation(fields: [optionId], references: [id], onDelete: Restrict)
+  codeSubmission   CodeSubmission? @relation(fields: [codeSubmissionId], references: [id], onDelete: Restrict)
+
+  @@unique([attemptId, itemId])
+}
+
+// Immutable saved code revisions. Grading references the selected revision without modifying it.
+model CodeSubmission {
+  id             String          @id @default(uuid()) @db.Uuid
+  attemptId      String          @db.Uuid
+  itemId         String          @db.Uuid
+  revision       Int
+  language       CodingLanguage
+  sourceCode     String          @db.Text
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  attempt        Attempt         @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  item           AssessmentItem  @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  gradeQuestions GradeQuestion[]
+  answer         AttemptAnswer?
+
+  @@unique([attemptId, itemId, revision])
+  @@index([attemptId, createdAt])
+}
+
+// Separate durable execution records: frozen attempts and saved source are never rewritten.
+enum GradeKind {
+  SAMPLE
+  FINAL
+}
+
+enum GradeState {
+  QUEUED
+  RUNNING
+  COMPLETED
+  UNAVAILABLE
+  CANCELLED
+}
+
+model GradeJob {
+  id               String          @id @default(uuid()) @db.Uuid
+  attemptId        String          @db.Uuid
+  requestKey       String          @unique @db.VarChar(100)
+  kind             GradeKind
+  state            GradeState      @default(QUEUED)
+  policyVersion    String          @db.VarChar(100)
+  executionProfile Json
+  maximumMarks     Decimal         @db.Decimal(10, 2)
+  totalMarks       Decimal?        @db.Decimal(10, 2)
+  attempts         Int             @default(0)
+  nextAttemptAt    DateTime        @default(now()) @db.Timestamptz(3)
+  leaseOwner       String?         @db.VarChar(80)
+  leaseUntil       DateTime?       @db.Timestamptz(3)
+  errorCode        String?         @db.VarChar(100)
+  finishedAt       DateTime?       @db.Timestamptz(3)
+  createdAt        DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @db.Timestamptz(3)
+  attempt          Attempt         @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  questions        GradeQuestion[]
+
+  @@index([state, nextAttemptAt, leaseUntil, updatedAt])
+  @@index([attemptId, kind])
+}
+
+model GradeQuestion {
+  id               String          @id @default(uuid()) @db.Uuid
+  jobId            String          @db.Uuid
+  itemId           String          @db.Uuid
+  optionId         String?         @db.Uuid
+  codeSubmissionId String?         @db.Uuid
+  maximumMarks     Decimal         @db.Decimal(10, 2)
+  earnedMarks      Decimal?        @db.Decimal(10, 2)
+  verdict          String?         @db.VarChar(100)
+  job              GradeJob        @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  item             AssessmentItem  @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  option           MCQOption?      @relation(fields: [optionId], references: [id], onDelete: Restrict)
+  codeSubmission   CodeSubmission? @relation(fields: [codeSubmissionId], references: [id], onDelete: Restrict)
+  cases            GradeCase[]
+
+  @@unique([jobId, itemId])
+}
+
+model GradeCase {
+  id           String              @id @default(uuid()) @db.Uuid
+  questionId   String              @db.Uuid
+  testCaseId   String              @db.Uuid
+  state        ValidationCaseState @default(PENDING)
+  judgeToken   String?             @db.VarChar(100)
+  submittedAt  DateTime?           @db.Timestamptz(3)
+  statusId     Int?
+  verdict      String?             @db.VarChar(100)
+  time         String?             @db.VarChar(80)
+  memory       Int?
+  actualOutput String?             @db.VarChar(8000)
+  diagnostic   String?             @db.VarChar(8000)
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime            @updatedAt @db.Timestamptz(3)
+  question     GradeQuestion       @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  testCase     QuestionTestCase    @relation(fields: [testCaseId], references: [id], onDelete: Restrict)
+
+  @@unique([questionId, testCaseId])
+}
