@@ -2,111 +2,288 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import styles from "./landing.module.css";
 import { currentUser } from "@/lib/server/auth";
+import Hero3D from "@/components/landing/hero-3d";
+import InteractiveSandbox from "@/components/landing/interactive-sandbox";
 
 export const dynamic = "force-dynamic";
 
-const features = [
+const PILLARS = [
   {
-    number: "01",
-    title: "Build assessments",
-    description: "Create structured coding and knowledge assessments around the role you’re hiring for.",
-    href: "/recruiter/assessments",
-    action: "Explore recruiter workspace",
+    num: "01",
+    icon: "⚡",
+    title: "Judge0 execution integration",
+    description: "Practice sample runs use a separately configured Judge0 service. Isolation and resource limits depend on how that execution host is provisioned.",
+    badge: "Provider configured separately",
   },
   {
-    number: "02",
-    title: "Invite with confidence",
-    description: "Send organization-scoped invitations and give every candidate a clear path to begin.",
-    href: "/login",
-    action: "Candidate sign in",
+    num: "02",
+    icon: "✍️",
+    title: "Role-focused authoring",
+    description: "Recruiters can create assessment drafts, author coding and multiple-choice questions, and review candidate-safe previews.",
+    badge: "Manual question authoring",
   },
   {
-    number: "03",
-    title: "Review real outcomes",
-    description: "Follow submissions, saved answers, and transparent results in one place.",
-    href: "/login",
-    action: "Open your workspace",
+    num: "03",
+    icon: "🛡️",
+    title: "Assessment integrity",
+    description: "Candidate workflows use server-side authorization and keep private grading fixtures out of the public practice interface.",
+    badge: "Private grading fixtures",
+  },
+  {
+    num: "04",
+    icon: "📊",
+    title: "Evidence-based outcomes",
+    description: "Sample-run and assessment results reflect the configured execution and grading workflows. This landing-page preview never invents a score.",
+    badge: "Real workflow results",
   },
 ];
 
+const ROLES = [
+  {
+    role: "For Candidates",
+    title: "Coding Practice & Timed OAs",
+    description: "Practice problems in an integrated Monaco editor, run visible sample cases through the configured provider, and complete assigned timed assessments.",
+    points: [
+      "Monaco editor with syntax highlighting",
+      "Sample-case run feedback",
+      "Per-language draft saving",
+      "Timed assigned assessments",
+    ],
+    action: "Enter Practice IDE",
+    href: "/practice",
+  },
+  {
+    role: "For Recruiters",
+    title: "Role-Specific Hiring Workspace",
+    description: "Create assessments, author coding and multiple-choice questions, use the configured validation workflow, send invitations, and review results.",
+    points: [
+      "Manual coding and MCQ authoring",
+      "Assessment validation workflow",
+      "Single-use invitation links",
+      "Candidate results and review",
+    ],
+    action: "Open Recruiter Portal",
+    href: "/recruiter/assessments",
+  },
+  {
+    role: "For Administrators",
+    title: "Governance & Access Control",
+    description: "Manage organizations and recruiter access while keeping platform and organization permissions separate.",
+    points: [
+      "Organization management",
+      "Role-based access control",
+      "Recruiter membership management",
+      "Administrative activity records",
+    ],
+    action: "Manage Organizations",
+    href: "/admin",
+  },
+];
+
+const TEAM = [
+  { name: "Harmilap Singh Rekhi", role: "Team Leader · Project Lead", id: "2410993278" },
+  { name: "Rahul Kumar Goyal", role: "AI & ML Developer", id: "2410993315" },
+  { name: "Shivam Jindal", role: "Backend Developer", id: "2410992975" },
+  { name: "Harshit Mishra", role: "Frontend Developer", id: "2410993282" },
+];
+
 export default async function HomePage() {
-  const user = await currentUser();
-  if (user) redirect("/dashboard");
+  if (process.env.DATABASE_URL) {
+    const user = await currentUser();
+    if (user) redirect("/dashboard");
+  }
 
   return (
     <main className={styles.page}>
+      {/* Top Luxury Editorial Corner Tags */}
+      <div className={styles.editorialTopBar}>
+        <div className={styles.editorialTag}>
+          <span>CodeBench</span>
+          <span>·</span>
+          <span>Recruitment Assessment Platform</span>
+        </div>
+        <div className={styles.editorialTag}>
+          <span>Provider-configured execution</span>
+          <span>·</span>
+          <span>Role-specific workflows</span>
+        </div>
+      </div>
+
+      {/* Floating Glassmorphic Header */}
       <header className={styles.header}>
         <Link className={styles.brand} href="/" aria-label="CodeBench home">
-          <span className={styles.brandMark}>CB</span>
-          CodeBench
+          <div className={styles.brandMark}>CB</div>
+          <div className={styles.brandInfo}>
+            <span className={styles.brandTitle}>CodeBench</span>
+            <span className={styles.brandSubtitle}>Hiring Intelligence</span>
+          </div>
         </Link>
+
         <nav className={styles.headerNav} aria-label="Main navigation">
-          <Link href="/practice">Practice workspace</Link>
-          <Link href="/login">Sign in</Link>
-          <Link className={styles.headerAction} href="/register">Create account <span aria-hidden="true">↗</span></Link>
+          <a className={styles.navLink} href="#hero-demo">3D Showcase</a>
+          <a className={styles.navLink} href="#playground">Live Sandbox</a>
+          <a className={styles.navLink} href="#architecture">Architecture</a>
+          <a className={styles.navLink} href="#portals">Portals</a>
+          <Link className={styles.navLink} href="/practice">Practice IDE</Link>
         </nav>
+
+        <div className={styles.headerActions}>
+          <Link className={styles.signInBtn} href="/login">
+            Sign In
+          </Link>
+          <Link className={styles.createAccountBtn} href="/register">
+            Get Started <span aria-hidden="true">→</span>
+          </Link>
+        </div>
       </header>
 
-      <section className={styles.hero}>
+      {/* Hero Section with 3D Perspective Showcase */}
+      <section className={styles.hero} id="hero-demo">
         <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}><span /> A calmer way to assess talent</p>
-          <h1>Better hiring starts with <em>better signal.</em></h1>
-          <p className={styles.lede}>
-            Create thoughtful assessments, invite candidates, and review their work in one focused workspace.
-          </p>
-          <div className={styles.heroActions}>
-            <Link className={styles.primaryAction} href="/register">Get started <span aria-hidden="true">→</span></Link>
-            <Link className={styles.secondaryAction} href="/practice">Try the coding workspace</Link>
+          <div className={styles.eyebrowBadge}>
+            <span className={styles.eyebrowDot} />
+            <span className={styles.eyebrowText}>Coding Assessments · Candidate Experience · Review</span>
           </div>
-          <div className={styles.heroNote}><span className={styles.statusDot} />Built for clear, considered evaluation</div>
+
+          <h1 className={styles.heroTitle}>
+            Engineering Hiring,{" "}
+            <span className={styles.gradientHighlight}>Elevated by High Signal.</span>
+          </h1>
+
+          <p className={styles.heroLede}>
+            Create role-focused assessments, invite candidates, and review their work. Run coding practice through the execution provider configured for your environment.
+          </p>
+
+          <div className={styles.heroActions}>
+            <Link className={styles.primaryHeroBtn} href="/register">
+              <span>Get started</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+            <Link className={styles.secondaryHeroBtn} href="/practice">
+              <span>Try Practice IDE</span>
+              <span aria-hidden="true">↗</span>
+            </Link>
+          </div>
+
+          {/* Metric Stats Pills */}
+          <div className={styles.heroStats}>
+            <div className={styles.statItem}>
+              <span className={styles.statNumber}>Python</span>
+              <span className={styles.statLabel}>Practice language</span>
+            </div>
+            <div className={styles.statItem}>
+              <span className={styles.statNumber}>JavaScript</span>
+              <span className={styles.statLabel}>Practice language</span>
+            </div>
+            <div className={styles.statItem}>
+              <span className={styles.statNumber}>Sample</span>
+              <span className={styles.statLabel}>Practice runs</span>
+            </div>
+            <div className={styles.statItem}>
+              <span className={styles.statNumber}>Role-based</span>
+              <span className={styles.statLabel}>Assessment portals</span>
+            </div>
+          </div>
         </div>
 
-        <div className={styles.preview} aria-label="CodeBench assessment workspace preview">
-          <div className={styles.previewTop}>
-            <div className={styles.windowDots}><i /><i /><i /></div>
-            <span>PRODUCT PREVIEW</span>
-            <span className={styles.previewBadge}>SAMPLE</span>
-          </div>
-          <div className={styles.previewBody}>
-            <div className={styles.previewGreeting}>ILLUSTRATIVE SAMPLE DATA</div>
-            <h2>Engineering, with intention.</h2>
-            <p className={styles.previewSub}>Your hiring workspace at a glance.</p>
-            <div className={styles.previewStats}>
-              <div><span>ASSESSMENTS</span><strong>01</strong><small>Example draft</small></div>
-              <div><span>CANDIDATES</span><strong>12</strong><small>Sample records</small></div>
-            </div>
-            <div className={styles.previewList}>
-              <div className={styles.previewListHeading}>RECENT ACTIVITY <span>VIEW ALL →</span></div>
-              <div className={styles.previewRow}><span className={styles.avatar}>AK</span><span><b>Assessment draft updated</b><small>Frontend Engineer · just now</small></span><span className={styles.rowArrow}>↗</span></div>
-              <div className={styles.previewRow}><span className={`${styles.avatar} ${styles.avatarMint}`}>JM</span><span><b>Candidate submitted work</b><small>Full-stack Engineer · 2h ago</small></span><span className={styles.rowArrow}>↗</span></div>
-            </div>
-          </div>
-          <div className={styles.previewFoot}><span><span className={styles.statusDot} /> Your workspace is ready</span><span>CODEBENCH</span></div>
-        </div>
-        <div className={styles.heroIndex}>01 <span>—</span> 03</div>
+        {/* 3D Interactive Laptop Display */}
+        <Hero3D />
       </section>
 
-      <section className={styles.features}>
-        <div className={styles.sectionHeading}>
-          <div><p className={styles.eyebrow}>ONE CONNECTED WORKFLOW</p><h2>From first draft to final review.</h2></div>
-          <p>Purpose-built tools for each step of a thoughtful hiring process.</p>
+      {/* Interactive Sandbox Playground */}
+      <InteractiveSandbox />
+
+      {/* Architectural Pillars */}
+      <section className={styles.pillarsSection} id="architecture">
+        <div className={styles.sectionHeader}>
+          <p className={styles.sectionEyebrow}>SYSTEM ARCHITECTURE</p>
+          <h2 className={styles.sectionTitle}>Built for Absolute Rigor & Integrity</h2>
+          <p className={styles.sectionSub}>
+            Assessment authoring, configured code execution, and role-aware candidate and recruiter workflows.
+          </p>
         </div>
-        <div className={styles.featureGrid}>
-          {features.map(feature => (
-            <article className={styles.feature} key={feature.number}>
-              <span className={styles.featureNumber}>{feature.number}</span>
-              <h3>{feature.title}</h3>
-              <p>{feature.description}</p>
-              <Link href={feature.href}>{feature.action} <span aria-hidden="true">→</span></Link>
+
+        <div className={styles.pillarsGrid}>
+          {PILLARS.map((p) => (
+            <article className={styles.pillarCard} key={p.num}>
+              <div className={styles.pillarHeader}>
+                <span className={styles.pillarIcon}>{p.icon}</span>
+                <span className={styles.pillarNum}>{p.num}</span>
+              </div>
+              <h3>{p.title}</h3>
+              <p>{p.description}</p>
+              <div className={styles.pillarBadge}>{p.badge}</div>
             </article>
           ))}
         </div>
       </section>
 
+      {/* Role Portals */}
+      <section className={styles.portalsSection} id="portals">
+        <div className={styles.sectionHeader}>
+          <p className={styles.sectionEyebrow}>MULTI-TENANT PORTALS</p>
+          <h2 className={styles.sectionTitle}>Engineered for Every Hiring Role</h2>
+          <p className={styles.sectionSub}>
+            Role-based access control (RBAC) strictly enforcing workspace, organization, and assessment boundaries.
+          </p>
+        </div>
+
+        <div className={styles.portalsGrid}>
+          {ROLES.map((r) => (
+            <div className={styles.portalCard} key={r.role}>
+              <span className={styles.portalTarget}>{r.role}</span>
+              <h3>{r.title}</h3>
+              <p>{r.description}</p>
+              <ul className={styles.portalList}>
+                {r.points.map((pt) => (
+                  <li key={pt}>
+                    <span className={styles.listDot} />
+                    <span>{pt}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link className={styles.portalBtn} href={r.href}>
+                {r.action} <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Team Roster & Attribution (PRD Alignment) */}
+      <section className={styles.teamSection}>
+        <div className={styles.teamCopy}>
+          <h3>CodeBench Engineering Team</h3>
+          <p>
+            CodeBench brings assessment authoring, candidate workflows, and recruiter review together while leaving final evaluation with authorized users.
+          </p>
+        </div>
+        <div className={styles.teamRoster}>
+          {TEAM.map((m) => (
+            <div className={styles.memberPill} key={m.id}>
+              <span className={styles.memberName}>{m.name}</span>
+              <span className={styles.memberRole}>{m.role}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Luxury Footer */}
       <footer className={styles.footer}>
-        <Link className={styles.brand} href="/"><span className={styles.brandMark}>CB</span>CodeBench</Link>
-        <p>Thoughtful assessments. Clearer decisions.</p>
-        <Link href="/practice">Explore the practice workspace <span aria-hidden="true">↗</span></Link>
+        <div className={styles.footerLeft}>
+          <div className={styles.statusIndicator}>
+            <span className={styles.statusIndicatorDot} />
+            <span>Execution and database availability depend on environment configuration</span>
+          </div>
+          <span>© CodeBench Platform. All rights reserved.</span>
+        </div>
+
+        <nav className={styles.footerNav} aria-label="Footer navigation">
+          <Link href="/practice">Practice IDE</Link>
+          <Link href="/login">Candidate Login</Link>
+          <Link href="/recruiter/assessments">Recruiter Portal</Link>
+          <Link href="/admin">Admin Console</Link>
+        </nav>
       </footer>
     </main>
   );

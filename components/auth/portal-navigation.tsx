@@ -20,6 +20,7 @@ export default function PortalNavigation({ user }: { user: PublicUser }) {
     { href: "/candidate", label: "Candidate", visible: home !== "/candidate", match: (path: string) => path.startsWith("/candidate") },
     { href: "/recruiter", label: "Recruiter", visible: user.memberships.length > 0 && home !== "/recruiter", match: (path: string) => path === "/recruiter" },
     { href: "/practice", label: "Practice", visible: true, match: (path: string) => path === "/practice" },
+    { href: "/settings", label: "Settings", visible: true, match: (path: string) => path === "/settings" },
   ];
 
   return (

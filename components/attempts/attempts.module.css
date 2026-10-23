@@ -171,3 +171,121 @@
     transition: none;
   }
 }
+
+.summary {
+  border-color: #174b3b;
+  background:
+    radial-gradient(circle at 85% 20%, #21c69524, transparent 16rem),
+    linear-gradient(118deg, #102b24, #111a20 80%);
+  box-shadow: 0 20px 50px #0003;
+}
+
+.summary h2 {
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-weight: 700;
+}
+
+.navigation {
+  border-color: #252d38;
+  background: #111720;
+}
+
+.navigation button {
+  border-color: #303b48;
+  background: #151b24;
+  color: #d3dce5;
+}
+
+.navigation button:hover {
+  border-color: #10b981;
+  background: #10231e;
+  color: #6ee7b7;
+}
+
+.statement,
+.options label {
+  border-color: #29333f;
+  background: #0b1017;
+  color: #d3dce5;
+}
+
+.options legend {
+  color: #d0d9e2;
+}
+
+.options label:hover {
+  border-color: #3a4c5c;
+}
+
+.options label:has(input:checked) {
+  border-color: #10b981;
+  background: #10231e;
+}
+
+.options input {
+  accent-color: #10b981;
+}
+
+.editor {
+  border-color: #303b48;
+  background: #0b1017;
+}
+
+:global(html[data-theme="light"]) .summary {
+  border-color: #b9d9c4;
+  background: radial-gradient(circle at 85% 20%, #10b98120, transparent 16rem), linear-gradient(118deg, #e6f4e9, #f4faf6 80%);
+  box-shadow: 0 14px 34px #20352b0d;
+}
+
+:global(html[data-theme="light"]) .summary h2,
+:global(html[data-theme="light"]) .summary p {
+  color: #1e392a;
+}
+
+:global(html[data-theme="light"]) .summary > p:last-child {
+  color: #52645a;
+}
+
+:global(html[data-theme="light"]) .timer {
+  border-color: #b9d9c4;
+  background: #ffffffa8;
+  color: #17452e !important;
+}
+
+:global(html[data-theme="light"]) .navigation {
+  border-color: #dce5df;
+  background: #fff;
+}
+
+:global(html[data-theme="light"]) .navigation button {
+  border-color: #d4ded7;
+  background: #f7faf8;
+  color: #34443a;
+}
+
+:global(html[data-theme="light"]) .navigation button:hover {
+  border-color: #8bc7a1;
+  background: #eaf6ee;
+  color: #12643d;
+}
+
+:global(html[data-theme="light"]) .statement,
+:global(html[data-theme="light"]) .options label {
+  border-color: #dce5df;
+  background: #fff;
+  color: #34443a;
+}
+
+:global(html[data-theme="light"]) .options legend {
+  color: #34443a;
+}
+
+:global(html[data-theme="light"]) .options label:has(input:checked) {
+  border-color: #6caf82;
+  background: #edf8f1;
+}
+
+:global(html[data-theme="light"]) .editor {
+  border-color: #d4ded7;
+  background: #fff;
+}

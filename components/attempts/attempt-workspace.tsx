@@ -54,7 +54,7 @@ export default function AttemptWorkspace({ attemptId }: {
     catch (e) {
         setError((e as Error).message);
     } }, [base, syncReceipt]);
-    useEffect(() => { mounted.current = true; void load(); const media = matchMedia('(prefers-color-scheme: dark)'), update = () => setDark(media.matches); update(); media.addEventListener('change', update); return () => { mounted.current = false; media.removeEventListener('change', update); }; }, [load]);
+    useEffect(() => { mounted.current = true; void load(); const update = () => setDark(document.documentElement.dataset.theme !== 'light'); update(); window.addEventListener('codebench-theme-change', update); return () => { mounted.current = false; window.removeEventListener('codebench-theme-change', update); }; }, [load]);
     const flush = useCallback(async () => {
         if (busy.current || conflict.current || !current.current || current.current.attempt.state !== 'IN_PROGRESS')
             return false;
