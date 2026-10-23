@@ -56,3 +56,7 @@ export function assertEditable(state: string, revision: number, expected: number
 export function ownerCanEdit(user: { id: string; platformRole: string; memberships: { organizationId: string }[] }, ownerId: string, organizationId: string) {
   return user.platformRole === "ADMIN" || (user.id === ownerId && user.memberships.some(m => m.organizationId === organizationId));
 }
+
+export function canGenerateAssessments(user: { platformRole: string; memberships: { organizationId: string }[] }) {
+  return user.platformRole !== "ADMIN" && user.memberships.length > 0;
+}

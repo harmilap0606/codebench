@@ -2,7 +2,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { ApiError } from "./http";
-import { assertEditable, type QuestionInput, type SettingsInput } from "../authoring/contracts";
+import { assertEditable, canGenerateAssessments, type QuestionInput, type SettingsInput } from "../authoring/contracts";
 import { candidatePreview, type DraftDTO } from "../authoring/types";
 import type { PublicUser } from "../auth/contracts";
 export const detailInclude = { assessment: { include: { organization: true } }, topicWeights: true,
@@ -10,6 +10,9 @@ export const detailInclude = { assessment: { include: { organization: true } }, 
     options: { orderBy: { position: "asc" as const } }, tests: { orderBy: { position: "asc" as const } }, languages: true,
   } } } } } satisfies Prisma.AssessmentVersionInclude;
 type Detail = Prisma.AssessmentVersionGetPayload<{ include: typeof detailInclude }>;
+export function assertCanGenerateAssessments(user: PublicUser) {
+  if (!canGenerateAssessments(user)) throw new ApiError(403, "Only recruiters can create or publish assessments.");
+}
 async function assertScope(tx: Prisma.TransactionClient, userId: string, organizationId: string, ownerId?: string) {
   const [user, organization] = await Promise.all([
     tx.user.findUnique({ where: { id: userId }, select: { status: true, platformRole: true } }),
@@ -58,6 +61,7 @@ export async function listAssessments(user: PublicUser) {
     select: { id: true, organization: { select: { name: true } }, versions: { orderBy: { version: "desc" }, take: 10, select: { id: true, title: true, state: true, version: true, updatedAt: true } } }, orderBy: { updatedAt: "desc" }, take: 100 });
 }
 export async function createAssessment(user: PublicUser, input: { organizationId: string; title: string; jobTitle: string; jobDescription: string }) {
+  assertCanGenerateAssessments(user);
   return db.$transaction(async tx => {
     await assertScope(tx, user.id, input.organizationId);
     const assessment = await tx.assessment.create({ data: { organizationId: input.organizationId, ownerId: user.id } });
@@ -99,6 +103,7 @@ function childFields(q: QuestionInput) {
     languages: q.kind === "CODING" ? q.languages : [] };
 }
 export async function saveQuestion(user: PublicUser, id: string, revision: number, q: QuestionInput, itemId?: string) {
+  if (!itemId) assertCanGenerateAssessments(user);
   return mutateDraft(user, id, revision, async (tx, version) => {
     if (q.kind === "CODING" && q.languages.some(l => !version.supportedLanguages.includes(l.language))) throw new ApiError(400, "Question language is not enabled in assessment settings.");
     if (q.kind === "MCQ" && !version.negativeMarking && Number(q.negativePenalty) !== 0) throw new ApiError(400, "Enable negative marking in assessment settings before assigning a penalty.");

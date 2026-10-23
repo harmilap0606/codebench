@@ -1,18 +1,36 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { registrationSchema, loginSchema, emailSchema, dashboardPath, sessionIsValid } from "../lib/auth/contracts";
+import { readFileSync } from "node:fs";
+import { registrationSchema, recruiterAccessReviewSchema, loginSchema, emailSchema, dashboardPath, sessionIsValid } from "../lib/auth/contracts";
 import { hashPassword, verifyPassword, newSessionToken, validSessionToken, tokenDigest, dummyPasswordHash } from "../lib/auth/crypto";
 
-test("registration normalizes identity and rejects injected privilege fields", () => {
-  const input = { name: " Ada ", email: " ADA@EXAMPLE.COM ", password: "unique sample passphrase" };
+test("registration normalizes identity and treats recruiter selection as an approval request", () => {
+  const input = { name: " Ada ", email: " ADA@EXAMPLE.COM ", password: "unique sample passphrase", accountType: "CANDIDATE" as const };
   const result = registrationSchema.parse(input);
   assert.equal(result.email, "ada@example.com"); assert.equal(result.name, "Ada");
   for (const field of ["role", "platformRole", "organizationId", "emailVerifiedAt", "passwordHash"]) assert.equal(registrationSchema.safeParse({ ...input, [field]: "ADMIN" }).success, false);
+  assert.equal(registrationSchema.safeParse({ ...input, accountType: "RECRUITER", organizationName: " Acme " }).success, true);
+  assert.equal(registrationSchema.safeParse({ ...input, accountType: "RECRUITER" }).success, false);
+  assert.equal(registrationSchema.safeParse({ ...input, organizationName: "Acme" }).success, false);
 });
 test("password and email bounds reject invalid input", () => {
-  assert.equal(registrationSchema.safeParse({ name: "A", email: "a@example.com", password: "short" }).success, false);
+  assert.equal(registrationSchema.safeParse({ name: "A", email: "a@example.com", password: "short", accountType: "CANDIDATE" }).success, false);
   assert.equal(loginSchema.safeParse({ email: "a@example.com", password: "x".repeat(129) }).success, false);
   assert.equal(emailSchema.safeParse("not an email").success, false);
+});
+test("recruiter approval requires an explicit organization and rejects extra fields", () => {
+  const organizationId = "72137213-7213-4213-8213-721372137213";
+  assert.equal(recruiterAccessReviewSchema.safeParse({ decision: "APPROVE", organizationId }).success, true);
+  assert.equal(recruiterAccessReviewSchema.safeParse({ decision: "APPROVE" }).success, false);
+  assert.equal(recruiterAccessReviewSchema.safeParse({ decision: "REJECT" }).success, true);
+  assert.equal(recruiterAccessReviewSchema.safeParse({ decision: "REJECT", organizationId }).success, false);
+  assert.equal(recruiterAccessReviewSchema.safeParse({ decision: "APPROVE", organizationId, platformRole: "ADMIN" }).success, false);
+});
+test("recruiter access request migration is additive and approval-state constrained", () => {
+  const sql = readFileSync("prisma/migrations/20261023000100_recruiter_access_requests/migration.sql", "utf8");
+  assert.equal(/\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i.test(sql), false);
+  assert.match(sql, /CREATE TABLE "RecruiterAccessRequest"/);
+  assert.match(sql, /REFERENCES "User"\("id"\) ON DELETE CASCADE/);
 });
 test("passwords use unique salts, verify correctly and reject malformed encodings", async () => {
   const password = "test-only long passphrase";

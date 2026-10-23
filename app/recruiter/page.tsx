@@ -17,7 +17,7 @@ export default async function RecruiterPage() {
         <h2>Build an assessment that reflects the work.</h2>
         <p>Shape a role-specific evaluation, validate it before publishing, and keep candidate work tied to the exact version you shared.</p>
       </div>
-      <Link className={styles.heroButton} href="/recruiter/assessments/new">Create assessment <span aria-hidden="true">→</span></Link>
+      {user.platformRole !== "ADMIN" && <Link className={styles.heroButton} href="/recruiter/assessments/new">Create assessment <span aria-hidden="true">→</span></Link>}
     </section>
 
     <section className={`${styles.summaryGrid} ${styles.summaryGridTwo}`} aria-label="Recruiter workspace summary">

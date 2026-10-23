@@ -26,9 +26,10 @@ type Status = {
         }[];
     };
 };
-export default function ValidationPanel({ draft, dirty, onPublished }: {
+export default function ValidationPanel({ draft, dirty, isAdmin = false, onPublished }: {
     draft: DraftDTO;
     dirty: boolean;
+    isAdmin?: boolean;
     onPublished: (draft: DraftDTO) => void;
 }) {
     const [status, setStatus] = useState<Status>(), [error, setError] = useState(""), [busy, setBusy] = useState(false), [newId, setNewId] = useState<string>();
@@ -100,7 +101,7 @@ export default function ValidationPanel({ draft, dirty, onPublished }: {
  </>}
  <div className={styles.actions}>{draft.state === "DRAFT" ? <>
  <button className={styles.button} disabled={busy || dirty || Boolean(running) || !isCurrent} onClick={() => action("validation")}>{status?.run?.state === "UNAVAILABLE" ? "Retry validation" : "Validate saved assessment"}</button>
- <button className={styles.button} disabled={busy || dirty || !isCurrent || !status?.publishable} onClick={() => action("publish")}>Publish reviewed version</button>
- </> : <><p>This version is immutable. You may invite candidates to this version. Accepted candidates can explicitly start a timed attempt. Final saved answers are graded by the execution worker; scores follow the published result-visibility setting.</p><button className={styles.button} disabled={busy} onClick={() => action("new-draft")}>Create editable next version</button>{newId && <Link href={`/recruiter/assessments/${newId}`}>Open new draft</Link>}</>}</div>
+ {!isAdmin && <button className={styles.button} disabled={busy || dirty || !isCurrent || !status?.publishable} onClick={() => action("publish")}>Publish reviewed version</button>}
+ </> : <><p>This version is immutable. You may invite candidates to this version. Accepted candidates can explicitly start a timed attempt. Final saved answers are graded by the execution worker; scores follow the published result-visibility setting.</p>{!isAdmin && <><button className={styles.button} disabled={busy} onClick={() => action("new-draft")}>Create editable next version</button>{newId && <Link href={`/recruiter/assessments/${newId}`}>Open new draft</Link>}</>}</>}</div>
  </section>;
 }

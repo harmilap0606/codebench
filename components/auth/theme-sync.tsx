@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 export default function ThemeSync() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     function applyTheme(value: string | null) {
       const theme = value === "light" ? "light" : value === "dark" ? "dark" : null;
       if (!theme) return;

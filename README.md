@@ -13,14 +13,14 @@ CodeBench is a Next.js hiring-assessment workspace with candidate and recruiter 
 | Candidate | `/candidate` | Accepted assignments |
 | Candidate | `/candidate/assignments/[id]` | Assignment details and attempt start |
 | Candidate | `/candidate/attempts/[id]` | Timed MCQ/coding attempt, answer saving, sample runs, final submission, and results |
-| Recruiter | `/recruiter/assessments` | Organization-scoped assessment list |
+| Recruiter | `/recruiter/assessments` | Create, author, validate, and publish assessments. Administrators may review and edit existing drafts but cannot create or publish assessments. |
 | Recruiter | `/recruiter/assessments/new` | Create an assessment draft |
 | Recruiter | `/recruiter/assessments/[id]` | Question authoring, settings, candidate-safe preview, validation, publication, and invitations |
 | Recruiter | `/recruiter/assessments/[id]/results` | Candidate results |
 | Administrator | `/admin` | Organizations and recruiter access |
 | Everyone | `/practice` | Standalone Python/JavaScript coding workspace |
 
-The interfaces call the existing authenticated API routes; they do not simulate successful saves, grading, execution, or publication. New accounts receive a one-time email verification link, and signed-in users can request a replacement from the portal notice. Verification email delivery is queued for the separate mail worker. A single backend API or worker does not necessarily have its own separate screen: polling, mail delivery, validation, and grading are surfaced in the workflow that uses them.
+The interfaces call the existing authenticated API routes; they do not simulate successful saves, grading, execution, or publication. New accounts receive a one-time email verification link, and signed-in users can request a replacement from the portal notice. Signup lets people request recruiter access, but accounts remain candidate-only until an administrator approves the request and grants access to an organization. Verification email delivery is queued for the separate mail worker. A single backend API or worker does not necessarily have its own separate screen: polling, mail delivery, validation, and grading are surfaced in the workflow that uses them.
 
 ## Run the UI
 

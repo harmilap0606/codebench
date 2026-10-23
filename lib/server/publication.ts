@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import type { PublicUser } from "../auth/contracts";
 import { db } from "./db";
 import { ApiError } from "./http";
-import { authoringDTO, loadAuthoringVersion } from "./authoring";
+import { assertCanGenerateAssessments, authoringDTO, loadAuthoringVersion } from "./authoring";
 import { POLICY, contentDigest, eligible, executionProfile, structuralIssues, validationTasks } from "../validation/core";
 async function lock(tx: Prisma.TransactionClient, id: string) { await tx.$queryRaw `SELECT id FROM "AssessmentVersion" WHERE id=${id}::uuid FOR UPDATE`; }
 function profile() { try {
@@ -58,6 +58,7 @@ export async function queueValidation(user: PublicUser, id: string, revision: nu
     }, { timeout: 15000 });
 }
 export async function publishAssessment(user: PublicUser, id: string, revision: number) {
+    assertCanGenerateAssessments(user);
     return db.$transaction(async (tx) => {
         await lock(tx, id);
         const version = await loadAuthoringVersion(tx, user, id), draft = authoringDTO(version);
@@ -81,6 +82,7 @@ export async function publishAssessment(user: PublicUser, id: string, revision: 
     }, { timeout: 15000 });
 }
 export async function clonePublished(user: PublicUser, id: string) {
+    assertCanGenerateAssessments(user);
     return db.$transaction(async (tx) => {
         // Serialize clones across all versions of the same assessment.
         const source = await loadAuthoringVersion(tx, user, id);

@@ -24,7 +24,7 @@ export default async function AssessmentListPage() {
         <h2>Build a fairer signal for every role.</h2>
         <p>Keep drafts, published versions, and candidate outcomes connected to the work you are hiring for.</p>
       </div>
-      <Link className={portalStyles.heroButton} href="/recruiter/assessments/new">Create assessment <span aria-hidden="true">→</span></Link>
+      {user.platformRole !== "ADMIN" && <Link className={portalStyles.heroButton} href="/recruiter/assessments/new">Create assessment <span aria-hidden="true">→</span></Link>}
     </section>
 
     <section className={`${portalStyles.summaryGrid} ${portalStyles.summaryGridTwo}`} aria-label="Assessment summary">
@@ -64,9 +64,9 @@ export default async function AssessmentListPage() {
       </article>)}
     </section> : <section className={portalStyles.emptyState}>
       <span className={portalStyles.emptyMark} aria-hidden="true">＋</span>
-      <h3>Your assessment library starts here</h3>
-      <p>Create a role-specific draft, add questions, then validate its content before publishing an immutable version.</p>
-      <Link className={portalStyles.cardAction} href="/recruiter/assessments/new">Create your first assessment <span aria-hidden="true">→</span></Link>
+      <h3>{user.platformRole === "ADMIN" ? "No assessments to review yet" : "Your assessment library starts here"}</h3>
+      <p>{user.platformRole === "ADMIN" ? "Recruiters create assessments. New assessments will appear here for you to review and edit." : "Create a role-specific draft, add questions, then validate its content before publishing an immutable version."}</p>
+      {user.platformRole !== "ADMIN" && <Link className={portalStyles.cardAction} href="/recruiter/assessments/new">Create your first assessment <span aria-hidden="true">→</span></Link>}
     </section>}
     <p className={styles.small}>Drafts are private to their owner. Other recruiters’ private work is not included in this list.</p>
   </Portal>;

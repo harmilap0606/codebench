@@ -7,9 +7,6 @@ export const metadata: Metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <html lang="en" data-scroll-behavior="smooth" data-theme="dark" suppressHydrationWarning>
-    <head>
-      <script dangerouslySetInnerHTML={{ __html: `const theme=localStorage.getItem("codebench-theme");if(theme==="light"||theme==="dark")document.documentElement.dataset.theme=theme;` }} />
-    </head>
     <body><ThemeSync />{children}</body>
   </html>;
 }

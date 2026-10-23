@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
+import { randomUUID } from "node:crypto";
 import { db } from "./db";
 import { ApiError } from "./http";
 import { dashboardPath, sessionIsValid, type PublicUser } from "../auth/contracts";
@@ -80,17 +81,24 @@ async function issueSession(tx: Prisma.TransactionClient, userId: string, sessio
   await tx.auditLog.create({ data: { actorId: userId, action, entityType: "User", entityId: userId } });
   return { token, expires };
 }
-export async function registerAccount(input: { name: string; email: string; password: string }) {
+export async function registerAccount(input: { name: string; email: string; password: string; accountType: "CANDIDATE" | "RECRUITER"; organizationName?: string }) {
   cookieSettings();
+  if (input.accountType === "RECRUITER" && !input.organizationName) throw new ApiError(400, "Provide your organization to request recruiter access.");
   await consumeAuthLimit(input.email);
   const passwordHash = await withHashSlot(() => hashPassword(input.password));
   try {
     return await db.$transaction(async tx => {
       // The database default is CANDIDATE. No role field from the browser is accepted.
       const user = await tx.user.create({ data: { name: input.name, email: input.email, passwordHash } });
+      if (input.accountType === "RECRUITER") {
+        const requestId = randomUUID();
+        await tx.$executeRaw`INSERT INTO "RecruiterAccessRequest" ("id", "userId", "organizationName", "status", "createdAt")
+          VALUES (${requestId}::uuid, ${user.id}::uuid, ${input.organizationName}, 'PENDING', NOW())`;
+        await tx.auditLog.create({ data: { actorId: user.id, action: "RECRUITER_ACCESS_REQUESTED", entityType: "RecruiterAccessRequest", entityId: requestId } });
+      }
       await queueInitialVerification(tx, user);
       const session = await issueSession(tx, user.id, user.sessionVersion, "ACCOUNT_REGISTERED");
-      return { ...session, redirectTo: "/candidate" };
+      return { ...session, redirectTo: "/candidate", recruiterRequest: input.accountType === "RECRUITER" };
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw new ApiError(409, "Unable to register with those details. Try signing in instead.");

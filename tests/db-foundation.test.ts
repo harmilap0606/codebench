@@ -50,3 +50,14 @@ test("standalone email verification migration is additive and protects bearer to
   assert.match(sql, /FOREIGN KEY \("verificationId"\).*ON DELETE CASCADE/);
   assert.match(sql, /email_verification_attempts_bounded/);
 });
+test("recruiter access request migration is allowlisted, additive, and cascades with its applicant", () => {
+  const name = "20261023000100_recruiter_access_requests";
+  const sql = readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
+  assert.ok(migrationNames.includes(name));
+  assert.ok(foundationTables.includes("RecruiterAccessRequest"));
+  assert.doesNotMatch(sql, /\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i);
+  assert.match(sql, /CREATE TYPE "RecruiterAccessRequestStatus" AS ENUM \('PENDING', 'APPROVED', 'REJECTED'\)/);
+  assert.match(sql, /CREATE TABLE "RecruiterAccessRequest"/);
+  assert.match(sql, /FOREIGN KEY \("userId"\).*ON DELETE CASCADE/);
+  assert.match(sql, /FOREIGN KEY \("reviewedById"\).*ON DELETE SET NULL/);
+});

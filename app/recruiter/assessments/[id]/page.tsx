@@ -14,7 +14,7 @@ export default async function DraftPage({ params }: { params: Promise<{ id: stri
   return <Portal user={user} title="Assessment authoring">
     <div className={styles.assessmentDetailPage}>
       <p className={styles.resultsLink}><a href={`/recruiter/assessments/${id}/results`}>View candidate results</a></p>
-      <DraftEditor initial={draft}/>
+      <DraftEditor initial={draft} isAdmin={user.platformRole === "ADMIN"}/>
     </div>
   </Portal>;
 }

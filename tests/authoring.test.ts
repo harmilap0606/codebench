@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { questionSchema, settingsSchema, assertEditable, ownerCanEdit } from "../lib/authoring/contracts";
+import { questionSchema, settingsSchema, assertEditable, ownerCanEdit, canGenerateAssessments } from "../lib/authoring/contracts";
 import { candidatePreview, type DraftDTO } from "../lib/authoring/types";
 const mcq = { kind: "MCQ" as const, title: "Arrays", statement: "Which is true?", topic: "Arrays", difficulty: "EASY" as const, marks: "10", negativePenalty: "0", explanation: "PRIVATE_EXPLANATION", options: [{ text: "A", isCorrect: true }, { text: "B", isCorrect: false }] };
 const coding = { kind: "CODING" as const, title: "Pair total", statement: "Print the sum.", topic: "Arrays", difficulty: "EASY" as const, marks: "10", negativePenalty: "0" as const, inputFormat: "Two integers", outputFormat: "One integer", constraints: "Each value is bounded", cpuTimeMs: 2000, wallTimeMs: 5000, memoryKb: 128000,
@@ -35,6 +35,9 @@ test("ownership excludes same-organization peers and revoked memberships", () =>
   assert.equal(ownerCanEdit(user, "peer", "org"), false);
   assert.equal(ownerCanEdit({ ...user, memberships: [] }, "owner", "org"), false);
   assert.equal(ownerCanEdit({ ...user, platformRole: "ADMIN" }, "peer", "other"), true);
+  assert.equal(canGenerateAssessments({ ...user, platformRole: "ADMIN" }), false);
+  assert.equal(canGenerateAssessments({ ...user, platformRole: "CANDIDATE", memberships: [] }), false);
+  assert.equal(canGenerateAssessments(user), true);
 });
 test("draft revisions and published-state guards prevent silent overwrite", () => {
   assert.doesNotThrow(() => assertEditable("DRAFT", 2, 2));

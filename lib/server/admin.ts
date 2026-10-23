@@ -40,3 +40,34 @@ export async function revokeRecruiter(actorId: string, membershipId: string) {
     await tx.auditLog.create({ data: { actorId, organizationId: membership.organizationId, action: "RECRUITER_REVOKED", entityType: "Membership", entityId: membershipId } });
   });
 }
+export async function reviewRecruiterAccessRequest(actorId: string, requestId: string, decision: "APPROVE" | "REJECT", organizationId?: string) {
+  return db.$transaction(async tx => {
+    await assertAdmin(tx, actorId);
+    const [request] = await tx.$queryRaw<{ id: string; userId: string; status: string }[]>`
+      SELECT "id", "userId", "status" FROM "RecruiterAccessRequest" WHERE "id" = ${requestId}::uuid FOR UPDATE`;
+    if (!request || request.status !== "PENDING") throw new ApiError(404, "Pending recruiter request not found.");
+    if (decision === "APPROVE") {
+      if (!organizationId) throw new ApiError(400, "Choose an organization to approve recruiter access.");
+      const [organization, user] = await Promise.all([
+        tx.organization.findUnique({ where: { id: organizationId }, select: { id: true, status: true } }),
+        tx.user.findUnique({ where: { id: request.userId }, select: { id: true, status: true, emailVerifiedAt: true } }),
+      ]);
+      if (!organization || organization.status !== "ACTIVE" || !user || user.status !== "ACTIVE") {
+        throw new ApiError(400, "Choose an active organization and an existing active user.");
+      }
+      if (!user.emailVerifiedAt) throw new ApiError(400, "The requester must verify their email before recruiter access can be approved.");
+      const membership = await tx.membership.upsert({
+        where: { organizationId_userId: { organizationId, userId: request.userId } },
+        create: { organizationId, userId: request.userId, role: "RECRUITER", grantedById: actorId },
+        update: { revokedAt: null, grantedAt: new Date(), grantedById: actorId, role: "RECRUITER" },
+        select: { id: true },
+      });
+      await tx.$executeRaw`UPDATE "RecruiterAccessRequest" SET "status" = 'APPROVED', "reviewedAt" = NOW(), "reviewedById" = ${actorId}::uuid WHERE "id" = ${requestId}::uuid`;
+      await tx.auditLog.create({ data: { actorId, organizationId, action: "RECRUITER_GRANTED", entityType: "Membership", entityId: membership.id } });
+    } else {
+      await tx.$executeRaw`UPDATE "RecruiterAccessRequest" SET "status" = 'REJECTED', "reviewedAt" = NOW(), "reviewedById" = ${actorId}::uuid WHERE "id" = ${requestId}::uuid`;
+    }
+    await tx.auditLog.create({ data: { actorId, action: decision === "APPROVE" ? "RECRUITER_ACCESS_REQUEST_APPROVED" : "RECRUITER_ACCESS_REQUEST_REJECTED", entityType: "RecruiterAccessRequest", entityId: requestId } });
+    return { id: requestId, status: decision === "APPROVE" ? "APPROVED" : "REJECTED" };
+  });
+}
