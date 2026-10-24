@@ -1,0 +1,9 @@
+services:
+  mail-worker:
+    volumes:
+      - patched_mail_dependencies:/app/node_modules:ro
+
+volumes:
+  patched_mail_dependencies:
+    external: true
+    name: recruitlab-development_web_funnel_node_modules

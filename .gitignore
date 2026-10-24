@@ -44,3 +44,22 @@ node_modules/
 *.dump
 *.zip
 *.backup-*
+
+
+# Local deployment secrets and generated files
+.env
+.env.*
+!.env.example
+.certs/
+.data/
+node_modules/
+.next/
+*.tsbuildinfo
+*.pem
+*.key
+*.dump
+*.zip
+*.7z
+*.rar
+*.log
+CodeBench-Practice-*/
