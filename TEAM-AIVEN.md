@@ -1,4 +1,4 @@
-﻿# Shared Aiven development setup
+# Shared Aiven development setup
 
 ## Team workflow
 - Use this repository for the shared frontend and backend.
@@ -53,12 +53,6 @@ Run the preflight, then apply only after it passes:
 docker compose -f compose.dev.yaml -f compose.aiven.yaml -f compose.migrations.yaml run --rm migrate node scripts/db-migrate.mjs check
 docker compose -f compose.dev.yaml -f compose.aiven.yaml -f compose.migrations.yaml run --rm migrate node scripts/db-migrate.mjs apply
 ```
-
-Recruiter signup requests add migration `20261023000100_recruiter_access_requests`.
-A designated maintainer must review and apply this migration before deploying
-the signup and admin approval workflow. Admins should continue granting access
-only to an active organization; selecting Recruiter at signup never grants
-permissions by itself.
 
 After the migration, start the mail worker using the coordinated SMTP setup:
 

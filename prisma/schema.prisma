@@ -40,41 +40,18 @@ model User {
   createdAt       DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
 
-  attempts                        Attempt[]
-  sessions                        AuthSession[]
-  memberships                     Membership[]             @relation("Member")
-  issuedMemberships               Membership[]             @relation("Grantor")
-  createdOrganizations            Organization[]           @relation("OrganizationCreator")
-  auditEvents                     AuditLog[]               @relation("AuditActor")
-  ownedAssessments                Assessment[]             @relation("AssessmentOwner")
-  issuedInvitations               Invitation[]             @relation("InvitationIssuer")
-  receivedInvitations             Invitation[]             @relation("InvitationCandidate")
-  requestedValidations            AssessmentValidation[]   @relation("ValidationRequestor")
-  ownedQuestions                  Question[]               @relation("QuestionOwner")
-  emailVerifications              EmailVerification[]
-  recruiterAccessRequests         RecruiterAccessRequest[] @relation("RecruiterAccessApplicant")
-  reviewedRecruiterAccessRequests RecruiterAccessRequest[] @relation("RecruiterAccessReviewer")
-}
-
-enum RecruiterAccessRequestStatus {
-  PENDING
-  APPROVED
-  REJECTED
-}
-
-model RecruiterAccessRequest {
-  id               String                       @id @default(uuid()) @db.Uuid
-  userId           String                       @db.Uuid
-  organizationName String                       @db.VarChar(160)
-  status           RecruiterAccessRequestStatus @default(PENDING)
-  createdAt        DateTime                     @default(now()) @db.Timestamptz(3)
-  reviewedAt       DateTime?                    @db.Timestamptz(3)
-  reviewedById     String?                      @db.Uuid
-  user             User                         @relation("RecruiterAccessApplicant", fields: [userId], references: [id], onDelete: Cascade)
-  reviewedBy       User?                        @relation("RecruiterAccessReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
-
-  @@index([status, createdAt])
-  @@index([userId, createdAt])
+  attempts             Attempt[]
+  sessions             AuthSession[]
+  memberships          Membership[]           @relation("Member")
+  issuedMemberships    Membership[]           @relation("Grantor")
+  createdOrganizations Organization[]         @relation("OrganizationCreator")
+  auditEvents          AuditLog[]             @relation("AuditActor")
+  ownedAssessments     Assessment[]           @relation("AssessmentOwner")
+  issuedInvitations    Invitation[]           @relation("InvitationIssuer")
+  receivedInvitations  Invitation[]           @relation("InvitationCandidate")
+  requestedValidations AssessmentValidation[] @relation("ValidationRequestor")
+  ownedQuestions       Question[]             @relation("QuestionOwner")
+  emailVerifications   EmailVerification[]
 }
 
 model AuthSession {
@@ -470,14 +447,14 @@ model EmailOutbox {
 }
 
 model EmailVerification {
-  id         String                   @id @default(uuid()) @db.Uuid
-  userId     String                   @db.Uuid
-  tokenHash  String                   @unique @db.Char(64)
-  expiresAt  DateTime                 @db.Timestamptz(3)
-  consumedAt DateTime?                @db.Timestamptz(3)
-  createdAt  DateTime                 @default(now()) @db.Timestamptz(3)
-  user       User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  outbox     EmailVerificationOutbox?
+  id          String                      @id @default(uuid()) @db.Uuid
+  userId      String                      @db.Uuid
+  tokenHash   String                      @unique @db.Char(64)
+  expiresAt   DateTime                    @db.Timestamptz(3)
+  consumedAt  DateTime?                   @db.Timestamptz(3)
+  createdAt   DateTime                    @default(now()) @db.Timestamptz(3)
+  user        User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outbox      EmailVerificationOutbox?
 
   @@index([userId, createdAt])
   @@index([expiresAt])

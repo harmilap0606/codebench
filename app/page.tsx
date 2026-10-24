@@ -4,6 +4,7 @@ import styles from "./landing.module.css";
 import { currentUser } from "@/lib/server/auth";
 import Hero3D from "@/components/landing/hero-3d";
 import InteractiveSandbox from "@/components/landing/interactive-sandbox";
+import TypewriterText from "@/components/landing/typewriter";
 
 export const dynamic = "force-dynamic";
 
@@ -95,6 +96,22 @@ export default async function HomePage() {
 
   return (
     <main className={styles.page}>
+      {/* Animated background canvas — pure CSS particles/orbs */}
+      <div className={styles.bgCanvas} aria-hidden="true">
+        <div className={styles.orb1} />
+        <div className={styles.orb2} />
+        <div className={styles.orb3} />
+        <div className={styles.orb4} />
+        <span className={styles.particle} style={{ top: "18%", left: "12%", animationDelay: "0s" }} />
+        <span className={styles.particle} style={{ top: "35%", left: "80%", animationDelay: "1.2s" }} />
+        <span className={styles.particle} style={{ top: "62%", left: "25%", animationDelay: "2.4s" }} />
+        <span className={styles.particle} style={{ top: "75%", left: "65%", animationDelay: "0.7s" }} />
+        <span className={styles.particle} style={{ top: "50%", left: "48%", animationDelay: "3.1s" }} />
+        <span className={styles.particle} style={{ top: "88%", left: "38%", animationDelay: "1.8s" }} />
+        <span className={styles.particle} style={{ top: "10%", left: "60%", animationDelay: "4.0s" }} />
+        <div className={styles.gridLine} />
+        <div className={styles.scanLine} />
+      </div>
       {/* Top Luxury Editorial Corner Tags */}
       <div className={styles.editorialTopBar}>
         <div className={styles.editorialTag}>
@@ -146,12 +163,28 @@ export default async function HomePage() {
           </div>
 
           <h1 className={styles.heroTitle}>
-            Engineering Hiring,{" "}
-            <span className={styles.gradientHighlight}>Elevated by High Signal.</span>
+            <TypewriterText
+              startDelay={400}
+              speed={36}
+              cursor
+              segments={[
+                { text: "Engineering Hiring, " },
+                { text: "Elevated by High Signal.", className: styles.gradientHighlight },
+              ]}
+            />
           </h1>
 
           <p className={styles.heroLede}>
-            Create role-focused assessments, invite candidates, and review their work. Run coding practice through the execution provider configured for your environment.
+            <TypewriterText
+              startDelay={2500}
+              speed={14}
+              cursor={false}
+              segments={[
+                {
+                  text: "Create role-focused assessments, invite candidates, and review their work. Run coding practice through the execution provider configured for your environment.",
+                },
+              ]}
+            />
           </p>
 
           <div className={styles.heroActions}>

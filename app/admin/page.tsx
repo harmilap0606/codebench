@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import Portal from "@/components/auth/portal";
 import AdminControls, { RevokeRecruiter } from "@/components/auth/admin-controls";
-import RecruiterAccessRequests from "@/components/auth/recruiter-access-requests";
 import styles from "@/components/auth/identity.module.css";
 import { requirePageUser } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
@@ -9,17 +8,10 @@ export const dynamic = "force-dynamic";
 export default async function AdminPage() {
   const user = await requirePageUser();
   if (user.platformRole !== "ADMIN") redirect("/dashboard");
-  const [organizations, memberships, pendingRequests] = await Promise.all([
+  const [organizations, memberships] = await Promise.all([
     db.organization.findMany({ where: { status: "ACTIVE" }, orderBy: { createdAt: "desc" }, take: 100, select: { id: true, name: true } }),
     db.membership.findMany({ where: { revokedAt: null, organization: { status: "ACTIVE" }, user: { status: "ACTIVE" } }, orderBy: { grantedAt: "desc" }, take: 100,
       select: { id: true, user: { select: { name: true, email: true } }, organization: { select: { name: true } } } }),
-    db.$queryRaw<{ id: string; name: string; email: string; emailVerifiedAt: Date | null; organizationName: string; createdAt: Date }[]>`
-      SELECT r."id", u."name", u."email", u."emailVerifiedAt", r."organizationName", r."createdAt"
-      FROM "RecruiterAccessRequest" r
-      JOIN "User" u ON u."id" = r."userId"
-      WHERE r."status" = 'PENDING' AND u."status" = 'ACTIVE'
-      ORDER BY r."createdAt" ASC
-      LIMIT 100`,
   ]);
   return <Portal user={user} title="Platform administration">
     <section className={styles.overviewHero}>
@@ -42,7 +34,6 @@ export default async function AdminPage() {
       </article>
     </section>
     <div className={styles.sectionTitle}><div><h2>Access and organizations</h2><p>Changes are recorded and reflected in the relevant workspace.</p></div></div>
-    <RecruiterAccessRequests requests={pendingRequests.map(request => ({ ...request, emailVerified: request.emailVerifiedAt !== null, createdAt: request.createdAt.toISOString() }))} organizations={organizations}/>
     <AdminControls organizations={organizations}/>
     <section className={styles.panel}>
       <h2>Active recruiter memberships</h2>
