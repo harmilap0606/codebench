@@ -1,14 +1,190 @@
-# Database only. Do not treat this as a public deployment configuration.
+# Default: local browser on 3001; remote Aiven only. No local PostgreSQL service.
+name: recruitlab-development
 services:
-  postgres:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_USER: recruitlab
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before starting this database}
-      POSTGRES_DB: recruitlab
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    init: true
+    restart: unless-stopped
     ports:
-      - "127.0.0.1:5432:5432"
+    - 127.0.0.1:3001:3000
+    env_file:
+    - .env.local
+    - .env.aiven
+    - .env.aiven.web
+    environment:
+      APP_ORIGIN: http://127.0.0.1:3001
+      NEXT_TELEMETRY_DISABLED: '1'
+      WATCHPACK_POLLING: 'true'
+      JUDGE0_URL: http://host.docker.internal:2358
+      NODE_ENV: development
+      MAIL_PUBLIC_ORIGIN: http://127.0.0.1:3001
     volumes:
-      - database:/var/lib/postgresql/data
+    - .:/app
+    - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    - web_local_node_modules:/app/node_modules
+    - web_local_next:/app/.next
+    command:
+    - sh
+    - -c
+    - npm run vendor && exec node node_modules/next/dist/bin/next dev --webpack --hostname 0.0.0.0
+    healthcheck:
+      test:
+      - CMD
+      - node
+      - -e
+      - fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+    image: recruitlab-development-web:latest
+  validation-worker:
+    image: recruitlab-development-web:latest
+    init: true
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
+    env_file:
+    - .env.local
+    - .env.aiven
+    environment:
+      JUDGE0_URL: http://host.docker.internal:2358
+      NEXT_TELEMETRY_DISABLED: '1'
+      NODE_ENV: development
+      APP_ORIGIN: http://127.0.0.1:3001
+      MAIL_PUBLIC_ORIGIN: http://127.0.0.1:3001
+    volumes:
+    - .:/app
+    - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    - web_local_node_modules:/app/node_modules
+    working_dir: /app
+    command:
+    - node
+    - --conditions=react-server
+    - --import
+    - tsx
+    - scripts/validation-worker.ts
+    stop_grace_period: 20s
+    healthcheck:
+      test:
+      - CMD
+      - node
+      - -e
+      - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-validation-heartbeat','utf8'))<180000?0:1)}catch{process.exit(1)}
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+  grading-worker:
+    image: recruitlab-development-web:latest
+    init: true
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
+    env_file:
+    - .env.local
+    - .env.aiven
+    environment:
+      JUDGE0_URL: http://host.docker.internal:2358
+      NEXT_TELEMETRY_DISABLED: '1'
+      NODE_ENV: development
+      APP_ORIGIN: http://127.0.0.1:3001
+      MAIL_PUBLIC_ORIGIN: http://127.0.0.1:3001
+    volumes:
+    - .:/app
+    - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    - web_local_node_modules:/app/node_modules
+    working_dir: /app
+    command:
+    - node
+    - --conditions=react-server
+    - --import
+    - tsx
+    - scripts/grading-worker.ts
+    stop_grace_period: 20s
+    healthcheck:
+      test:
+      - CMD
+      - node
+      - -e
+      - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-grading-heartbeat','utf8'))<180000?0:1)}catch{process.exit(1)}
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+  attempt-worker:
+    image: recruitlab-development-web:latest
+    init: true
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    env_file:
+    - .env.local
+    - .env.aiven
+    volumes:
+    - .:/app
+    - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    - web_local_node_modules:/app/node_modules
+    working_dir: /app
+    command:
+    - node
+    - --conditions=react-server
+    - --import
+    - tsx
+    - scripts/attempt-worker.ts
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+      - CMD
+      - node
+      - -e
+      - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-attempt-heartbeat','utf8'))<60000?0:1)}catch{process.exit(1)}
+      interval: 20s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    environment:
+      NODE_ENV: development
+      APP_ORIGIN: http://127.0.0.1:3001
+      MAIL_PUBLIC_ORIGIN: http://127.0.0.1:3001
+  mail-worker:
+    image: recruitlab-development-web:latest
+    init: true
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 0.5
+    env_file:
+    - .env.local
+    - .env.aiven
+    - .env.mail
+    environment:
+      APP_ORIGIN: http://127.0.0.1:3001
+      NODE_ENV: development
+      MAIL_PUBLIC_ORIGIN: http://127.0.0.1:3001
+    volumes:
+    - .:/app
+    - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    - web_local_node_modules:/app/node_modules
+    working_dir: /app
+    command:
+    - node
+    - --conditions=react-server
+    - --import
+    - tsx
+    - scripts/mail-worker.ts
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+      - CMD
+      - node
+      - -e
+      - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-mail-heartbeat','utf8'))<180000?0:1)}catch{process.exit(1)}
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
 volumes:
-  database:
+  web_local_node_modules: null
+  web_local_next: null

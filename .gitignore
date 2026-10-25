@@ -63,3 +63,19 @@ node_modules/
 *.rar
 *.log
 CodeBench-Practice-*/
+
+# Private configuration and local artifacts
+.env
+.env.*
+!.env.example
+.certs/
+.data/
+node_modules/
+.next/
+*.tsbuildinfo
+*.pem
+*.key
+*.dump
+.local-aiven-initialized.json
+prisma/schema.prisma.backup-*
+RecruitLab-Full-Private-*.zip
