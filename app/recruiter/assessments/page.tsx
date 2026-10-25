@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Portal from "@/components/auth/portal";
 import styles from "@/components/authoring/authoring.module.css";
 import portalStyles from "@/components/auth/identity.module.css";
+import DeleteAssessmentButton from "@/components/authoring/delete-assessment-button";
 import { requirePageUser } from "@/lib/server/auth";
 import { listAssessments } from "@/lib/server/authoring";
 
@@ -61,6 +62,7 @@ export default async function AssessmentListPage() {
             <Link className={styles.versionLink} href={`/recruiter/assessments/${version.id}`}>Open <span aria-hidden="true">→</span></Link>
           </div>)}
         </div>
+        <DeleteAssessmentButton id={assessment.id} title={assessment.versions[0]?.title ?? "Untitled assessment"}/>
       </article>)}
     </section> : <section className={portalStyles.emptyState}>
       <span className={portalStyles.emptyMark} aria-hidden="true">＋</span>

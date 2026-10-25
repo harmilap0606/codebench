@@ -110,6 +110,24 @@ export async function loginAccount(input: { email: string; password: string }) {
   });
   return { ...session, redirectTo: "/dashboard" };
 }
+export async function changePasswordAccount(userId: string, currentPassword: string, newPassword: string) {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { passwordHash: true, sessionVersion: true, status: true } });
+  if (!user || user.status !== "ACTIVE") throw new ApiError(401, "Please sign in again.");
+  if (!await withHashSlot(() => verifyPassword(currentPassword, user.passwordHash))) {
+    throw new ApiError(400, "Current password is incorrect.");
+  }
+  const passwordHash = await withHashSlot(() => hashPassword(newPassword));
+  return db.$transaction(async tx => {
+    const changed = await tx.user.updateMany({
+      where: { id: userId, status: "ACTIVE", passwordHash: user.passwordHash, sessionVersion: user.sessionVersion },
+      data: { passwordHash, sessionVersion: { increment: 1 } },
+    });
+    if (changed.count !== 1) throw new ApiError(409, "Account changed during this request. Sign in and try again.");
+    await tx.authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+    const session = await issueSession(tx, userId, user.sessionVersion + 1, "ACCOUNT_PASSWORD_CHANGED");
+    return session;
+  });
+}
 export async function logoutAccount(token: string | undefined) {
   if (!token || !validSessionToken(token)) return;
   await db.$transaction(async tx => {

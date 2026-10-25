@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { ApiError } from "./http";
 import { assertEditable, canGenerateAssessments, type QuestionInput, type SettingsInput } from "../authoring/contracts";
-import { candidatePreview, type DraftDTO } from "../authoring/types";
+import { canAddQuestion, candidatePreview, type DraftDTO } from "../authoring/types";
 import type { PublicUser } from "../auth/contracts";
 export const detailInclude = { assessment: { include: { organization: true } }, topicWeights: true,
   items: { orderBy: { position: "asc" as const }, include: { questionVersion: { include: {
@@ -59,6 +59,32 @@ export async function authoringOrganizations(user: PublicUser) {
 export async function listAssessments(user: PublicUser) {
   return db.assessment.findMany({ where: { archivedAt: null, organization: { status: "ACTIVE" }, ...(user.platformRole === "ADMIN" ? {} : { ownerId: user.id, organizationId: { in: user.memberships.map(m => m.organizationId) } }) },
     select: { id: true, organization: { select: { name: true } }, versions: { orderBy: { version: "desc" }, take: 10, select: { id: true, title: true, state: true, version: true, updatedAt: true } } }, orderBy: { updatedAt: "desc" }, take: 100 });
+}
+export async function archiveAssessment(user: PublicUser, id: string) {
+  return db.$transaction(async tx => {
+    const assessment = await tx.assessment.findUnique({
+      where: { id },
+      select: { id: true, organizationId: true, ownerId: true, archivedAt: true },
+    });
+    if (!assessment || assessment.archivedAt) throw new ApiError(404, "Assessment not found.");
+    await assertScope(tx, user.id, assessment.organizationId, assessment.ownerId);
+    const archivedAt = new Date();
+    const archived = await tx.assessment.updateMany({
+      where: { id, archivedAt: null },
+      data: { archivedAt, updatedAt: archivedAt },
+    });
+    if (archived.count !== 1) throw new ApiError(404, "Assessment not found.");
+    await tx.auditLog.create({
+      data: {
+        actorId: user.id,
+        organizationId: assessment.organizationId,
+        action: "ASSESSMENT_ARCHIVED",
+        entityType: "Assessment",
+        entityId: assessment.id,
+      },
+    });
+    return { archived: true };
+  });
 }
 export async function createAssessment(user: PublicUser, input: { organizationId: string; title: string; jobTitle: string; jobDescription: string }) {
   assertCanGenerateAssessments(user);
@@ -117,7 +143,14 @@ export async function saveQuestion(user: PublicUser, id: string, revision: numbe
         options: { deleteMany: {}, create: children.options }, tests: { deleteMany: {}, create: children.tests }, languages: { deleteMany: {}, create: children.languages } } });
       await tx.assessmentItem.update({ where: { id: item.id }, data: { marks: q.marks, negativePenalty: q.negativePenalty } });
     } else {
-      if (version.items.length >= 20) throw new ApiError(400, "This prototype supports up to 20 questions per assessment.");
+      const existingKinds = version.items.map(item => item.questionVersion.kind);
+      if (!canAddQuestion(q.kind, existingKinds, version)) {
+        const target = q.kind === "MCQ" ? version.desiredMcqCount : version.desiredCodingCount;
+        if (existingKinds.filter(kind => kind === q.kind).length >= target) {
+          throw new ApiError(400, `The configured target of ${target} ${q.kind === "MCQ" ? "MCQ" : "coding"} questions has been reached.`);
+        }
+        throw new ApiError(400, "This prototype supports up to 20 questions per assessment.");
+      }
       const question = await tx.question.create({ data: { organizationId: version.assessment.organizationId, ownerId: user.id } });
       const qVersion = await tx.questionVersion.create({ data: { questionId: question.id, ...questionFields(q), options: { create: children.options }, tests: { create: children.tests }, languages: { create: children.languages } } });
       await tx.assessmentItem.create({ data: { assessmentVersionId: id, questionVersionId: qVersion.id,

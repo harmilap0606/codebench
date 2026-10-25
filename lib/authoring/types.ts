@@ -2,6 +2,10 @@ import type { QuestionInput, SettingsInput } from "./contracts";
 export type DraftItem = { id: string; position: number; question: QuestionInput };
 export type DraftDTO = { id: string; assessmentId: string; organizationId: string; organizationName: string; ownerId: string;
   version: number; revision: number; state: "DRAFT" | "PUBLISHED"; updatedAt: string; settings: SettingsInput; totalMarks: string; items: DraftItem[] };
+export function canAddQuestion(kind: QuestionInput["kind"], existingKinds: readonly string[], settings: Pick<SettingsInput, "desiredMcqCount" | "desiredCodingCount">) {
+  const target = kind === "MCQ" ? settings.desiredMcqCount : settings.desiredCodingCount;
+  return existingKinds.length < 20 && existingKinds.filter(existingKind => existingKind === kind).length < target;
+}
 export function candidatePreview(draft: DraftDTO) {
   return { title: draft.settings.title, durationMinutes: draft.settings.durationMinutes,
     supportedLanguages: draft.settings.supportedLanguages, totalMarks: draft.totalMarks,

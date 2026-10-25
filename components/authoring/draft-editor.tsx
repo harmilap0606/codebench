@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import type { DraftDTO, DraftItem } from "@/lib/authoring/types";
-import { candidatePreview } from "@/lib/authoring/types";
+import { canAddQuestion, candidatePreview, type DraftDTO, type DraftItem } from "@/lib/authoring/types";
 import RecruiterInvitations from "../invitations/recruiter-invitations";
 import ValidationPanel from "./validation-panel";
 import SettingsForm from "./settings-form";
@@ -27,9 +26,9 @@ export default function DraftEditor({ initial, isAdmin = false }: { initial: Dra
     catch (e) { setError(e instanceof Error ? e.message : "Connection failed."); } finally { setBusy(false); }
   }
   return <div onClickCapture={event => { const anchor = (event.target as Element).closest?.("a"); if (anchor && dirty && !confirm("Leave and discard unsaved form changes?")) event.preventDefault(); }}>
-    <div className={styles.heading}><div><span className={styles.badge}>{draft.state} · version {draft.version} · revision {draft.revision}</span><h2>{draft.settings.title}</h2><p className={styles.subtle}>{draft.organizationName} · {draft.items.length}/20 questions · {draft.totalMarks}/{draft.settings.targetMarks} marks</p></div><Link href="/recruiter/assessments">All assessments</Link></div>
+    <div className={styles.heading}><div><span className={styles.badge}>{draft.state} · version {draft.version} · revision {draft.revision}</span><h2>{draft.settings.title}</h2></div><Link href="/recruiter/assessments">All assessments</Link></div>
     <p className={styles.notice}>{isAdmin ? "Review and edit existing draft questions and settings. You can inspect validation results, but only recruiters can create questions, publish assessments, or create new versions." : "Save your draft, validate the exact saved revision, then review and publish. Published content is immutable. Email invitations are available after publication. Accepted candidates can start timed attempts; public sample runs and final grading are processed by isolated workers."}</p>
-    <div className={styles.toolbar}><button className={`${styles.button} ${styles.secondary}`} disabled={busy} onClick={() => switchMode("overview")}>Questions</button><button className={`${styles.button} ${styles.secondary}`} disabled={busy || draft.state !== "DRAFT"} onClick={() => switchMode("settings")}>Edit settings</button>{!isAdmin && <><button className={styles.button} disabled={busy || draft.items.length >= 20 || draft.state !== "DRAFT"} onClick={() => switchMode("MCQ")}>Add MCQ</button><button className={styles.button} disabled={busy || draft.items.length >= 20 || draft.state !== "DRAFT"} onClick={() => switchMode("CODING")}>Add coding question</button></>}<button className={`${styles.button} ${styles.secondary}`} disabled={busy} onClick={loadPreview}>Preview saved draft</button></div>
+    <div className={styles.toolbar}><button className={`${styles.button} ${styles.secondary}`} disabled={busy} onClick={() => switchMode("overview")}>Questions</button><button className={`${styles.button} ${styles.secondary}`} disabled={busy || draft.state !== "DRAFT"} onClick={() => switchMode("settings")}>Edit settings</button>{!isAdmin && <><button className={styles.button} disabled={busy || draft.state !== "DRAFT" || !canAddQuestion("MCQ", draft.items.map(item => item.question.kind), draft.settings)} onClick={() => switchMode("MCQ")}>Add MCQ</button><button className={styles.button} disabled={busy || draft.state !== "DRAFT" || !canAddQuestion("CODING", draft.items.map(item => item.question.kind), draft.settings)} onClick={() => switchMode("CODING")}>Add coding question</button></>}<button className={`${styles.button} ${styles.secondary}`} disabled={busy} onClick={loadPreview}>Preview saved draft</button></div>
     <p aria-live="polite" className={dirty ? styles.subtle : styles.saved}>{dirty ? "Unsaved form changes — click the form’s Save button." : message || "Displaying the saved database version."}</p>{error && <p className={styles.error} role="alert">{error}</p>}
     <ValidationPanel draft={draft} dirty={dirty} isAdmin={isAdmin} onPublished={next=>{saved(next);setMessage("Published and frozen. Create a new draft version for further changes.");}}/>
     {draft.state === "PUBLISHED" && !isAdmin && <RecruiterInvitations versionId={draft.id}/>}

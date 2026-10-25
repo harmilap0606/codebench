@@ -17,7 +17,7 @@ export default async function CandidatePage() {
         <h2>Show how you think, not just what you know.</h2>
         <p>Your accepted assessments and practice tools are together here. An assessment timer only starts when you choose to begin.</p>
       </div>
-      <Link className={styles.heroButton} href="/practice">Open practice workspace <span aria-hidden="true">→</span></Link>
+      <Link className={styles.heroButton} href="/practice/workspace">Open practice workspace <span aria-hidden="true">→</span></Link>
     </section>
 
     <section className={`${styles.summaryGrid} ${styles.summaryGridTwo}`} aria-label="Candidate workspace summary">
@@ -51,7 +51,7 @@ export default async function CandidatePage() {
       <span className={styles.emptyMark} aria-hidden="true">↗</span>
       <h3>No accepted assignments yet</h3>
       <p>When an organization invites you, sign in with the invited email address and explicitly accept the invitation. You can try the coding workspace while you wait.</p>
-      <Link className={styles.cardAction} href="/practice">Explore coding practice <span aria-hidden="true">→</span></Link>
+      <Link className={styles.cardAction} href="/practice/workspace">Open the code editor <span aria-hidden="true">→</span></Link>
     </section>}
 
     <p className={styles.notice}>Opening an assignment does not start its timer. Once started, answers save to your attempt and lock on final submission or the server deadline. Results follow the assessment’s published visibility setting.</p>

@@ -1,0 +1,208 @@
+.settingsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+
+.card {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #e3e9e2;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 5px 18px #243b2b08;
+}
+
+.cardHeading {
+  margin-bottom: 20px;
+}
+
+.cardHeading h2 {
+  margin: 0;
+  color: #2e3a32;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.cardHeading p,
+.help {
+  margin-top: 6px;
+  color: #748078;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.pictureRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e7ebe6;
+}
+
+.picture {
+  display: grid;
+  flex: 0 0 76px;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #d9e5d9;
+  border-radius: 50%;
+  background: #eef5ed;
+  color: #2d6747;
+  font-size: 22px;
+  font-weight: 750;
+}
+
+.picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pictureActions {
+  display: grid;
+  gap: 5px;
+}
+
+.pictureActions > strong {
+  color: #34463a;
+  font-size: 12px;
+}
+
+.pictureActions > span {
+  color: #748078;
+  font-size: 10px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.label {
+  display: block;
+  margin: 14px 0 6px;
+  color: #49564d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.input {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #dfe5df;
+  border-radius: 7px;
+  background: #fff;
+  color: #24302a;
+  font: inherit;
+  font-size: 12px;
+}
+
+.input:focus {
+  border-color: #5d9c76;
+  outline: 0;
+  box-shadow: 0 0 0 3px #dff0e4;
+}
+
+.input[readonly] {
+  background: #f5f7f4;
+  color: #748078;
+}
+
+.button,
+.secondary {
+  min-height: 39px;
+  padding: 8px 13px;
+  border: 1px solid #1b6b4b;
+  border-radius: 7px;
+  background: #1b6b4b;
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.button:disabled,
+.secondary:disabled {
+  cursor: wait;
+  opacity: 0.58;
+}
+
+.secondary {
+  border-color: #e1e7e1;
+  background: #fff;
+  color: #536157;
+}
+
+.fileInput {
+  display: none;
+}
+
+.error,
+.success {
+  margin: 12px 0;
+  font-size: 11px;
+}
+
+.error {
+  color: #a14339;
+}
+
+.success {
+  color: #1b6b4b;
+}
+
+@media (max-width: 850px) {
+  .settingsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+:global(html[data-theme="dark"]) .card {
+  border-color: #27332b;
+  background: #111713;
+  box-shadow: none;
+}
+
+:global(html[data-theme="dark"]) .cardHeading h2,
+:global(html[data-theme="dark"]) .pictureActions > strong {
+  color: #e7efe8;
+}
+
+:global(html[data-theme="dark"]) .cardHeading p,
+:global(html[data-theme="dark"]) .help,
+:global(html[data-theme="dark"]) .pictureActions > span {
+  color: #a7b5aa;
+}
+
+:global(html[data-theme="dark"]) .pictureRow {
+  border-color: #29352d;
+}
+
+:global(html[data-theme="dark"]) .input {
+  border-color: #334239;
+  background: #0b100d;
+  color: #e7efe8;
+}
+
+:global(html[data-theme="dark"]) .input[readonly] {
+  background: #171e19;
+}
+
+:global(html[data-theme="dark"]) .label {
+  color: #c1cec4;
+}
+
+:global(html[data-theme="dark"]) .secondary {
+  border-color: #334239;
+  background: #171e19;
+  color: #d3ded5;
+}

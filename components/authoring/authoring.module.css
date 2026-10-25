@@ -46,6 +46,47 @@
   transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 
+.assessmentDelete {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #edf0ec;
+}
+
+.deleteAssessmentButton {
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid #e4c5c2;
+  border-radius: 7px;
+  background: #fff8f7;
+  color: #a14339;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.deleteAssessmentButton:hover:not(:disabled) {
+  border-color: #d8958d;
+  background: #fcf1ef;
+}
+
+.deleteAssessmentButton:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.assessmentDeleteError {
+  flex-basis: 100%;
+  margin: 0;
+  color: #a14339;
+  font-size: 10px;
+  text-align: right;
+}
+
 .assessmentCard:hover {
   transform: translateY(-2px);
   border-color: #c6d7c8;

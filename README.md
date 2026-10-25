@@ -43,7 +43,13 @@ For a local PostgreSQL-backed team setup, follow [TEAM-HANDOVER.md](TEAM-HANDOVE
 
 ## Coding practice and isolated execution
 
-The practice editor uses a locally served Monaco editor and stores per-language drafts in `.data/`. Sample runs and hidden-case submissions use the server-side Judge0 adapter; candidate code is never run on the application host. Without a configured Judge0 service, the editor and saving remain available, while execution returns an explicit unavailable-provider error.
+The signed-in `/practice` page is a static notice for the planned subscription-based interview practice feature. Candidates can open the separate blank code editor at `/practice/workspace` to write Python or JavaScript, provide standard input, and run arbitrary code. The editor uses locally served Monaco and stores per-language drafts in `.data/`. Candidate code is sent to the server-side Judge0 adapter and is never run on the application host. Without a configured Judge0 service, the editor and saving remain available while execution is disabled with an explicit unavailable-provider message.
+
+The older curated-problem practice API remains separate from this editor. Neither kind of practice run changes hiring assessment scores.
+
+## Account settings
+
+The signed-in Settings page lets users update their display name, upload a compressed profile picture, change their password, and keep their light/dark theme preference. Password changes require the current password and sign out other active sessions. Profile pictures are stored as private files in `.data/`; this local storage is not suitable for ephemeral or multi-replica deployments.
 
 Provision and review an isolated Judge0 service separately. Configure `JUDGE0_URL`, `JUDGE0_PYTHON_ID`, `JUDGE0_JAVASCRIPT_ID`, and, if required, `JUDGE0_AUTH_TOKEN`. The adapter requests network-off and time, memory, output-file, and process limits; these request fields do not certify sandbox isolation. Restrict network, privileges, and storage on the execution host, and test real success, wrong-answer, syntax-error, timeout, memory, and provider-failure outcomes.
 
@@ -60,6 +66,8 @@ Tests cover domain and backend rules; they do not certify a live database, mail 
 ## Persistence and deployment limits
 
 The standalone practice demo stores private JSON files in `.data/`; this is unsuitable for serverless, ephemeral, or multi-replica deployments. The authenticated assessment workflows use PostgreSQL and Prisma migrations. Use the reviewed migration workflow in the handover documentation; `db:push` is for local prototyping only.
+
+Deleting an assessment from the library archives it rather than hard-deleting it. Archived assessments are hidden from candidates and the active library, while their invitations, attempts, and audit history remain available for record retention.
 
 This is a development application, not a public recruitment service. Review authorization, operational limits, execution isolation, dependencies, and privacy requirements before any production use. Never use real candidate data in an unreviewed deployment.
 

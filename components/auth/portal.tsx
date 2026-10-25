@@ -3,10 +3,12 @@ import type { ReactNode } from "react";
 import type { PublicUser } from "@/lib/auth/contracts";
 import PortalNavigation from "./portal-navigation";
 import VerificationNotice from "./verification-notice";
+import { getProfilePicture } from "@/lib/server/profile-picture";
 import styles from "./identity.module.css";
 
-export default function Portal({ user, title, children }: { user: PublicUser; title: string; children: ReactNode }) {
+export default async function Portal({ user, title, children }: { user: PublicUser; title: string; children: ReactNode }) {
   const role = user.platformRole === "ADMIN" ? "Platform administrator" : user.memberships.length ? "Recruiter" : "Candidate";
+  const picture = await getProfilePicture(user.id);
 
   return <div className={styles.appShell}>
     <aside className={styles.sidebar}>
@@ -16,7 +18,7 @@ export default function Portal({ user, title, children }: { user: PublicUser; ti
       <div className={styles.workspaceLabel}>YOUR WORKSPACE</div>
       <PortalNavigation user={user}/>
       <div className={styles.sidebarFooter}>
-        <span className={styles.avatar}>{user.name.trim().split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase()}</span>
+        <span className={styles.avatar}>{picture ? <img src={picture} alt=""/> : user.name.trim().split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase()}</span>
         <span className={styles.userIdentity}><b>{user.name}</b><small>{role}</small></span>
       </div>
     </aside>

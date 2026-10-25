@@ -23,17 +23,23 @@ test("practice operation gate rejects overlapping writes and releases after fail
 });
 
 test("every public practice API requires account identity, not caller demo cookie", async () => {
-  for (const path of ["workspace/route.ts", "draft/route.ts", "evaluations/route.ts", "evaluations/[id]/route.ts"]) {
+  for (const path of ["workspace/route.ts", "practice/editor/route.ts", "practice/runs/route.ts", "practice/runs/[id]/route.ts", "draft/route.ts", "evaluations/route.ts", "evaluations/[id]/route.ts"]) {
     const source = await readFile(`app/api/${path}`, "utf8");
-    assert.match(source, /await practiceOwner\(req,/);
+    assert.match(source, /await practiceOwner\((?:req|request),/);
     assert.doesNotMatch(source, /rl_demo|session\(req\)/);
   }
   const page = await readFile("app/practice/page.tsx", "utf8");
   assert.match(page, /await requirePageUser\(\)/);
+  assert.match(page, /Interview practice is coming soon/);
+  const editorPage = await readFile("app/practice/workspace/page.tsx", "utf8");
+  assert.match(editorPage, /await requirePageUser\(\)/);
+  const candidatePage = await readFile("app/candidate/page.tsx", "utf8");
+  assert.match(candidatePage, /href="\/practice\/workspace"/);
   for (const path of ["draft", "evaluations"]) {
     const source = await readFile(`app/api/${path}/route.ts`, "utf8");
     assert.match(source, /mutationGuard\(req\)/);
   }
+  assert.match(await readFile("app/api/practice/runs/route.ts", "utf8"), /mutationGuard\(request\)/);
 });
 
 test("practice uses account identity, isolated storage and private grading", async () => {

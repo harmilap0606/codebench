@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { questionSchema, settingsSchema, assertEditable, ownerCanEdit, canGenerateAssessments } from "../lib/authoring/contracts";
-import { candidatePreview, type DraftDTO } from "../lib/authoring/types";
+import { canAddQuestion, candidatePreview, type DraftDTO } from "../lib/authoring/types";
 const mcq = { kind: "MCQ" as const, title: "Arrays", statement: "Which is true?", topic: "Arrays", difficulty: "EASY" as const, marks: "10", negativePenalty: "0", explanation: "PRIVATE_EXPLANATION", options: [{ text: "A", isCorrect: true }, { text: "B", isCorrect: false }] };
 const coding = { kind: "CODING" as const, title: "Pair total", statement: "Print the sum.", topic: "Arrays", difficulty: "EASY" as const, marks: "10", negativePenalty: "0" as const, inputFormat: "Two integers", outputFormat: "One integer", constraints: "Each value is bounded", cpuTimeMs: 2000, wallTimeMs: 5000, memoryKb: 128000,
   languages: [{ language: "python" as const, starterCode: "# starter", referenceSolution: "PRIVATE_REFERENCE" }],
@@ -28,6 +28,13 @@ test("settings validate date windows, counts, marks and topic targets", () => {
   assert.equal(settingsSchema.safeParse({ ...settings, targetMarks: "0" }).success, false);
   assert.equal(settingsSchema.safeParse({ ...settings, opensAt: "2026-01-02T00:00:00Z", closesAt: "2026-01-01T00:00:00Z" }).success, false);
   assert.equal(settingsSchema.safeParse({ ...settings, topicWeights: [{ topic: "Arrays", percent: 50 }] }).success, false);
+});
+test("question creation respects configured per-kind targets and the assessment cap", () => {
+  const configured = { desiredMcqCount: 2, desiredCodingCount: 0 };
+  assert.equal(canAddQuestion("MCQ", ["MCQ"], configured), true);
+  assert.equal(canAddQuestion("MCQ", ["MCQ", "MCQ"], configured), false);
+  assert.equal(canAddQuestion("CODING", ["MCQ"], configured), false);
+  assert.equal(canAddQuestion("MCQ", Array(20).fill("MCQ"), { desiredMcqCount: 20, desiredCodingCount: 0 }), false);
 });
 test("ownership excludes same-organization peers and revoked memberships", () => {
   const user = { id: "owner", platformRole: "CANDIDATE", memberships: [{ organizationId: "org" }] };

@@ -6,6 +6,14 @@ export const registrationSchema = z.object({
   password: z.string().min(12).max(128),
 }).strict();
 export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(128) }).strict();
+export const profileNameSchema = z.object({ name: z.string().trim().min(1).max(120) }).strict();
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: z.string().min(12).max(128),
+}).strict().refine(value => value.currentPassword !== value.newPassword, {
+  message: "Choose a new password that differs from your current password.",
+  path: ["newPassword"],
+});
 export const organizationSchema = z.object({ name: z.string().trim().min(1).max(160) }).strict();
 export const membershipSchema = z.object({ organizationId: z.string().uuid(), email: emailSchema }).strict();
 export type PublicUser = {

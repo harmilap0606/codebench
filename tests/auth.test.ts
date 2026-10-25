@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { registrationSchema, loginSchema, emailSchema, dashboardPath, sessionIsValid } from "../lib/auth/contracts";
+import { registrationSchema, loginSchema, emailSchema, profileNameSchema, changePasswordSchema, dashboardPath, sessionIsValid } from "../lib/auth/contracts";
 import { hashPassword, verifyPassword, newSessionToken, validSessionToken, tokenDigest, dummyPasswordHash } from "../lib/auth/crypto";
 
 test("registration normalizes identity and rejects injected privilege fields", () => {
@@ -13,6 +13,14 @@ test("password and email bounds reject invalid input", () => {
   assert.equal(registrationSchema.safeParse({ name: "A", email: "a@example.com", password: "short" }).success, false);
   assert.equal(loginSchema.safeParse({ email: "a@example.com", password: "x".repeat(129) }).success, false);
   assert.equal(emailSchema.safeParse("not an email").success, false);
+});
+test("profile and password settings validate their inputs strictly", () => {
+  assert.equal(profileNameSchema.safeParse({ name: " New Name " }).data?.name, "New Name");
+  assert.equal(profileNameSchema.safeParse({ name: "   " }).success, false);
+  assert.equal(profileNameSchema.safeParse({ name: "A".repeat(121) }).success, false);
+  assert.equal(changePasswordSchema.safeParse({ currentPassword: "old password", newPassword: "a unique new passphrase" }).success, true);
+  assert.equal(changePasswordSchema.safeParse({ currentPassword: "same password", newPassword: "same password" }).success, false);
+  assert.equal(changePasswordSchema.safeParse({ currentPassword: "old", newPassword: "short" }).success, false);
 });
 test("passwords use unique salts, verify correctly and reject malformed encodings", async () => {
   const password = "test-only long passphrase";
