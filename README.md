@@ -1,3 +1,9 @@
+# Current default: Aiven-only local browser on port 3001
+
+Use `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start-Project.ps1`. First initialization requires `-Initialize -MaintenanceConfirmed`. Start the existing Judge0 VM and SSH tunnel separately. No application PostgreSQL container is started. The older local-DB workflows below are historical; `compose.team.yaml` has been disabled. Tailscale is optional and commented in the startup script.
+
+---
+
 # CodeBench
 
 CodeBench is a Next.js hiring-assessment workspace with candidate and recruiter portals, assessment authoring, invitations, timed attempts, and a separate coding-practice area.

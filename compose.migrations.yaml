@@ -8,8 +8,9 @@ services:
       - .env.migrations
     volumes:
       - .:/app
-      - web_node_modules:/app/node_modules
+      - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+      - web_local_node_modules:/app/node_modules
     working_dir: /app
     command: ["node", "scripts/db-migrate.mjs", "check"]
 volumes:
-  web_node_modules:
+  web_local_node_modules:
