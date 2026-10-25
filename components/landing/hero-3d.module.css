@@ -906,6 +906,67 @@
   background: rgba(5, 150, 105, 0.07);
 }
 
+.tabPill,
+.windowStatus,
+.langBadge,
+.floatIconCheck {
+  border-color: var(--border-hover);
+  background: var(--blue-soft);
+  color: var(--accent-strong);
+}
+
+.ambientLight {
+  background: radial-gradient(ellipse at center, rgba(197, 138, 91, 0.16) 0%, rgba(154, 117, 96, 0.1) 35%, rgba(140, 101, 75, 0.05) 65%, transparent 80%);
+}
+
+.screenBezel {
+  box-shadow:
+    0 25px 60px -10px rgba(0, 0, 0, 0.95),
+    0 40px 120px -20px rgba(197, 138, 91, 0.12),
+    inset 0 1px 2px rgba(255, 255, 255, 0.2);
+}
+
+.dotMax,
+.statusLivePulse {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+.simRunBtn,
+.actionApprove,
+.publishBtn {
+  background: linear-gradient(135deg, var(--accent-strong), var(--accent)) !important;
+  color: var(--accent-contrast) !important;
+}
+
+.simRunBtn:hover {
+  background: var(--accent-strong) !important;
+}
+
+.scorePill strong,
+.checkDone,
+.termGreen,
+.floatIconCheck {
+  color: var(--accent-strong);
+}
+
+.barFill {
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+}
+
+.floatIconCheck {
+  border-color: var(--border-hover);
+}
+
+.tabBtn:hover {
+  color: var(--text-strong);
+}
+
+:global(html[data-theme="light"]) .tabBtn:hover {
+  color: var(--text-strong);
+  background: var(--blue-soft);
+}
+
 :global(html[data-theme="light"]) .tabActive {
   border-color: #c8e3d2 !important;
   background: #eaf6ee !important;

@@ -1,24 +1,24 @@
 .page {
-  --bg-deep: #06070a;
-  --bg-card: #0b0e15;
-  --bg-card-hover: #101520;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-glow: rgba(16, 185, 129, 0.35);
-  --emerald: #10b981;
-  --emerald-glow: #34d399;
-  --cyan: #06b6d4;
-  --violet: #8b5cf6;
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --text-dim: #64748b;
+  --bg-deep: #1c1a18;
+  --bg-card: #24211e;
+  --bg-card-hover: #2d2925;
+  --border-subtle: rgba(239, 222, 200, 0.12);
+  --border-glow: rgba(197, 138, 91, 0.24);
+  --emerald: #c58a5b;
+  --emerald-glow: #ddb184;
+  --cyan: #d2a47b;
+  --violet: #9a7560;
+  --text-main: #f6f1e9;
+  --text-muted: #b7ab9c;
+  --text-dim: #928679;
 
   min-height: 100vh;
   background-color: transparent;
   background-image:
-    radial-gradient(ellipse at 50% -10%, rgba(16, 185, 129, 0.16) 0%, transparent 60%),
-    radial-gradient(circle at 80% 30%, rgba(6, 182, 212, 0.11) 0%, transparent 45%),
-    radial-gradient(circle at 20% 70%, rgba(139, 92, 246, 0.09) 0%, transparent 50%),
-    linear-gradient(to bottom, rgba(6, 7, 10, 0.28), rgba(6, 7, 10, 0.7));
+    radial-gradient(ellipse at 50% -10%, rgba(197, 138, 91, 0.14) 0%, transparent 60%),
+    radial-gradient(circle at 80% 30%, rgba(154, 117, 96, 0.10) 0%, transparent 45%),
+    radial-gradient(circle at 20% 70%, rgba(140, 101, 75, 0.08) 0%, transparent 50%),
+    linear-gradient(to bottom, rgba(28, 26, 24, 0.28), rgba(28, 26, 24, 0.7));
   color: var(--text-main);
   font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   overflow-x: hidden;
@@ -93,7 +93,7 @@
   position: absolute;
   left: 50%;
   top: 42%;
-  border: 1px solid rgba(52, 211, 153, 0.08);
+  border: 1px solid rgba(221, 177, 132, 0.08);
   border-radius: 50%;
   transform: translate(-50%, -50%) rotate(-18deg);
 }
@@ -101,14 +101,14 @@
 .bgCanvas::before {
   width: min(88vw, 1100px);
   height: min(48vw, 600px);
-  box-shadow: 0 0 80px rgba(16, 185, 129, 0.025), inset 0 0 80px rgba(6, 182, 212, 0.025);
+  box-shadow: 0 0 80px rgba(197, 138, 91, 0.025), inset 0 0 80px rgba(154, 117, 96, 0.025);
   animation: orbitFloat 36s ease-in-out infinite alternate;
 }
 
 .bgCanvas::after {
   width: min(72vw, 900px);
   height: min(38vw, 480px);
-  border-color: rgba(6, 182, 212, 0.06);
+  border-color: rgba(154, 117, 96, 0.06);
   transform: translate(-50%, -50%) rotate(24deg);
   animation: orbitFloat 44s ease-in-out infinite alternate-reverse;
 }
@@ -127,7 +127,7 @@
   width: 820px;
   height: 820px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.13) 0%, transparent 68%);
+  background: radial-gradient(circle, rgba(197, 138, 91, 0.13) 0%, transparent 68%);
   animation: orbFloat1 18s ease-in-out infinite;
   filter: blur(2px);
 }
@@ -139,7 +139,7 @@
   width: 640px;
   height: 640px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(6, 182, 212, 0.10) 0%, transparent 65%);
+  background: radial-gradient(circle, rgba(154, 117, 96, 0.10) 0%, transparent 65%);
   animation: orbFloat2 22s ease-in-out infinite;
   filter: blur(3px);
 }
@@ -151,7 +151,7 @@
   width: 560px;
   height: 560px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.10) 0%, transparent 65%);
+  background: radial-gradient(circle, rgba(140, 101, 75, 0.09) 0%, transparent 65%);
   animation: orbFloat3 26s ease-in-out infinite;
   filter: blur(4px);
 }
@@ -163,7 +163,7 @@
   width: 380px;
   height: 380px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.07) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(197, 138, 91, 0.07) 0%, transparent 70%);
   animation: orbFloat4 20s ease-in-out infinite 4s;
   filter: blur(2px);
 }
@@ -174,8 +174,8 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--emerald, #10b981);
-  box-shadow: 0 0 8px 2px rgba(16, 185, 129, 0.5);
+  background: var(--emerald);
+  box-shadow: 0 0 8px 2px rgba(197, 138, 91, 0.4);
   animation: particleDrift 4.5s ease-in-out infinite;
 }
 
@@ -184,8 +184,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(to right, rgba(16, 185, 129, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(16, 185, 129, 0.025) 1px, transparent 1px);
+    linear-gradient(to right, rgba(197, 138, 91, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(197, 138, 91, 0.025) 1px, transparent 1px);
   background-size: 80px 80px;
   mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, black 0%, transparent 100%);
 }
@@ -199,9 +199,9 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(16, 185, 129, 0.35) 30%,
-    rgba(52, 211, 153, 0.6) 50%,
-    rgba(16, 185, 129, 0.35) 70%,
+    rgba(197, 138, 91, 0.35) 30%,
+    rgba(221, 177, 132, 0.5) 50%,
+    rgba(197, 138, 91, 0.35) 70%,
     transparent 100%
   );
   animation: scanMove 12s linear infinite 2s;
@@ -256,7 +256,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(11, 14, 21, 0.75);
+  background: rgba(36, 33, 30, 0.82);
   backdrop-filter: blur(18px);
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
@@ -282,12 +282,12 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  color: #022c22;
+  background: linear-gradient(135deg, #ddb184 0%, #c58a5b 100%);
+  color: #241b14;
   font-size: 13px;
   font-weight: 800;
   letter-spacing: -0.5px;
-  box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
+  box-shadow: 0 0 20px rgba(197, 138, 91, 0.22);
 }
 
 .brandInfo {
@@ -361,21 +361,21 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #022c22;
+  color: #241b14;
   font-size: 13px;
   font-weight: 700;
   padding: 8px 18px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+  background: linear-gradient(135deg, #ddb184 0%, #c58a5b 100%);
   border: none;
-  box-shadow: 0 4px 18px rgba(16, 185, 129, 0.35);
+  box-shadow: 0 4px 18px rgba(197, 138, 91, 0.25);
   transition: transform 160ms ease, box-shadow 160ms ease;
   text-decoration: none;
 }
 
 .createAccountBtn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 22px rgba(16, 185, 129, 0.5);
+  box-shadow: 0 6px 22px rgba(197, 138, 91, 0.34);
 }
 
 /* =========================================
@@ -403,8 +403,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(16, 185, 129, 0.08);
-  border: 1px solid rgba(16, 185, 129, 0.25);
+  background: rgba(197, 138, 91, 0.09);
+  border: 1px solid rgba(197, 138, 91, 0.25);
   padding: 4px 12px;
   border-radius: 9999px;
   width: fit-content;
@@ -437,7 +437,7 @@
 }
 
 .gradientHighlight {
-  background: linear-gradient(135deg, #ffffff 30%, #34d399 70%, #06b6d4 100%);
+  background: linear-gradient(135deg, #ffffff 30%, #ddb184 70%, #d2a47b 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -461,20 +461,20 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  color: #022c22;
+  background: linear-gradient(135deg, #ddb184 0%, #c58a5b 100%);
+  color: #241b14;
   font-size: 14px;
   font-weight: 700;
   padding: 12px 24px;
   border-radius: 10px;
   text-decoration: none;
-  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+  box-shadow: 0 8px 24px rgba(197, 138, 91, 0.25);
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
 .primaryHeroBtn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 32px rgba(16, 185, 129, 0.5);
+  box-shadow: 0 12px 32px rgba(197, 138, 91, 0.34);
 }
 
 .secondaryHeroBtn {
@@ -585,7 +585,7 @@
 
 .pillarCard:hover {
   transform: translateY(-4px);
-  border-color: rgba(16, 185, 129, 0.3);
+  border-color: rgba(197, 138, 91, 0.3);
   background: var(--bg-card-hover);
   box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.8);
 }
@@ -644,8 +644,8 @@
   font-size: 10px;
   font-weight: 700;
   color: var(--emerald-glow);
-  background: rgba(16, 185, 129, 0.1);
-  border: 1px solid rgba(16, 185, 129, 0.2);
+  background: rgba(197, 138, 91, 0.1);
+  border: 1px solid rgba(197, 138, 91, 0.2);
   padding: 4px 10px;
   border-radius: 6px;
   width: fit-content;
@@ -668,7 +668,7 @@
 }
 
 .portalCard {
-  background: linear-gradient(180deg, #0f131f 0%, #0a0d16 100%);
+  background: linear-gradient(180deg, #292521 0%, #211e1b 100%);
   border: 1px solid var(--border-subtle);
   border-radius: 18px;
   padding: 32px 28px;
@@ -842,9 +842,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(16, 185, 129, 0.1);
-  border: 1px solid rgba(16, 185, 129, 0.25);
-  color: #34d399;
+  background: rgba(197, 138, 91, 0.1);
+  border: 1px solid rgba(197, 138, 91, 0.25);
+  color: #ddb184;
   font-size: 11px;
   font-weight: 600;
   padding: 4px 12px;
@@ -875,31 +875,35 @@
 }
 
 :global(html[data-theme="light"]) .page {
-  --bg-deep: #f3f6f4;
-  --bg-card: #ffffff;
-  --bg-card-hover: #f6faf7;
-  --border-subtle: rgba(31, 41, 51, 0.13);
-  --border-glow: rgba(5, 150, 105, 0.24);
-  --text-main: #17231c;
-  --text-muted: #53645a;
-  --text-dim: #66766c;
+  --bg-deep: #f3eee6;
+  --bg-card: #fffdf9;
+  --bg-card-hover: #f7f1e8;
+  --border-subtle: rgba(66, 48, 32, 0.14);
+  --border-glow: rgba(155, 94, 55, 0.22);
+  --emerald: #9b5e37;
+  --emerald-glow: #78472c;
+  --cyan: #855333;
+  --violet: #8d6b54;
+  --text-main: #28221d;
+  --text-muted: #72685d;
+  --text-dim: #887c6f;
   background-color: transparent;
-  background-image: radial-gradient(ellipse at 50% -10%, rgba(16, 185, 129, 0.1) 0%, transparent 60%), linear-gradient(to bottom, rgba(248, 251, 249, 0.72), rgba(237, 243, 239, 0.88));
+  background-image: radial-gradient(ellipse at 50% -10%, rgba(155, 94, 55, 0.11) 0%, transparent 60%), linear-gradient(to bottom, rgba(255, 253, 249, 0.68), rgba(243, 238, 230, 0.9));
   color: var(--text-main);
 }
 
 :global(html[data-theme="light"]) .page::before {
-  background-image: linear-gradient(to right, rgba(21, 56, 37, 0.025) 1px, transparent 1px), linear-gradient(to bottom, rgba(21, 56, 37, 0.025) 1px, transparent 1px);
+  background-image: linear-gradient(to right, rgba(66, 48, 32, 0.025) 1px, transparent 1px), linear-gradient(to bottom, rgba(66, 48, 32, 0.025) 1px, transparent 1px);
 }
 
 :global(html[data-theme="light"]) .header {
-  border-color: #d9e3dc;
+  border-color: #e2d7ca;
   background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 10px 30px -10px rgba(25, 55, 37, 0.14);
+  box-shadow: 0 10px 30px -10px rgba(59, 42, 28, 0.12);
 }
 
 :global(html[data-theme="light"]) .header:hover {
-  border-color: #b8cfbf;
+  border-color: #d5bda6;
 }
 
 :global(html[data-theme="light"]) .brandTitle,
@@ -909,76 +913,76 @@
 :global(html[data-theme="light"]) .pillarCard h3,
 :global(html[data-theme="light"]) .portalCard h3,
 :global(html[data-theme="light"]) .teamCopy h3 {
-  color: #17231c;
+  color: #28221d;
 }
 
 :global(html[data-theme="light"]) .gradientHighlight {
-  background: linear-gradient(135deg, #14532d 20%, #059669 70%, #0891b2 100%);
+  background: linear-gradient(135deg, #453528 20%, #9b5e37 70%, #c58a5b 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 :global(html[data-theme="light"]) .signInBtn {
-  color: #1f2933;
+  color: #332c25;
 }
 
 :global(html[data-theme="light"]) .signInBtn:hover,
 :global(html[data-theme="light"]) .secondaryHeroBtn:hover {
-  border-color: #b8cfbf;
-  background: rgba(5, 150, 105, 0.06);
+  border-color: #d5bda6;
+  background: rgba(155, 94, 55, 0.06);
 }
 
 :global(html[data-theme="light"]) .secondaryHeroBtn {
-  border-color: #d9e3dc;
+  border-color: #e2d7ca;
   background: rgba(255, 255, 255, 0.68);
-  color: #1f2933;
+  color: #332c25;
 }
 
 :global(html[data-theme="light"]) .pillarCard,
 :global(html[data-theme="light"]) .portalCard {
-  border-color: #dce5df;
+  border-color: #e2d7ca;
   background: #fff;
-  box-shadow: 0 12px 28px rgba(25, 55, 37, 0.06);
+  box-shadow: 0 12px 28px rgba(59, 42, 28, 0.06);
 }
 
 :global(html[data-theme="light"]) .pillarCard:hover,
 :global(html[data-theme="light"]) .portalCard:hover {
-  border-color: #a8cbb5;
-  background: #f8fbf9;
+  border-color: #d5bda6;
+  background: #faf6f0;
 }
 
 :global(html[data-theme="light"]) .portalList li {
-  color: #34443a;
+  color: #50473e;
 }
 
 :global(html[data-theme="light"]) .portalBtn {
-  border-color: #d9e3dc;
-  background: #f4f8f5;
-  color: #26382d;
+  border-color: #e2d7ca;
+  background: #f8f3eb;
+  color: #332c25;
 }
 
 :global(html[data-theme="light"]) .portalBtn:hover {
-  border-color: #059669;
-  background: #059669;
-  color: #fff;
+  border-color: #9b5e37;
+  background: #9b5e37;
+  color: #fffaf4;
 }
 
 :global(html[data-theme="light"]) .teamSection {
-  border-color: #dce5df;
+  border-color: #e2d7ca;
   background: rgba(255, 255, 255, 0.78);
 }
 
 :global(html[data-theme="light"]) .memberPill {
-  border-color: #dce5df;
-  background: #f7faf8;
+  border-color: #e2d7ca;
+  background: #f8f3eb;
 }
 
 :global(html[data-theme="light"]) .memberName {
-  color: #26382d;
+  color: #332c25;
 }
 
 :global(html[data-theme="light"]) .statusIndicator {
-  color: #12643d;
+  color: #78472c;
 }
 
 /* =========================================
