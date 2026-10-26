@@ -112,20 +112,6 @@ export default async function HomePage() {
         <div className={styles.gridLine} />
         <div className={styles.scanLine} />
       </div>
-      {/* Top Luxury Editorial Corner Tags */}
-      <div className={styles.editorialTopBar}>
-        <div className={styles.editorialTag}>
-          <span>CodeBench</span>
-          <span>·</span>
-          <span>Recruitment Assessment Platform</span>
-        </div>
-        <div className={styles.editorialTag}>
-          <span>Provider-configured execution</span>
-          <span>·</span>
-          <span>Role-specific workflows</span>
-        </div>
-      </div>
-
       {/* Floating Glassmorphic Header */}
       <header className={styles.header}>
         <Link className={styles.brand} href="/" aria-label="CodeBench home">
