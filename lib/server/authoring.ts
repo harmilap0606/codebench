@@ -6,6 +6,7 @@ import { assertEditable, canGenerateAssessments, type QuestionInput, type Settin
 import { canAddQuestion, candidatePreview, type DraftDTO } from "../authoring/types";
 import type { PublicUser } from "../auth/contracts";
 export const detailInclude = { assessment: { include: { organization: true } }, topicWeights: true,
+  aiGenerationJobs: { where: { status: { in: ["QUEUED", "RUNNING", "NEEDS_REVIEW"] as const } }, select: { id: true, status: true, progress: true }, orderBy: { createdAt: "desc" as const }, take: 1 },
   items: { orderBy: { position: "asc" as const }, include: { questionVersion: { include: {
     options: { orderBy: { position: "asc" as const } }, tests: { orderBy: { position: "asc" as const } }, languages: true,
   } } } } } satisfies Prisma.AssessmentVersionInclude;
@@ -31,9 +32,14 @@ export async function loadAuthoringVersion(tx: Prisma.TransactionClient, user: P
   return version;
 }
 export function authoringDTO(version: Detail): DraftDTO {
+  const activeGenerationJob = version.aiGenerationJobs[0];
   return { id: version.id, assessmentId: version.assessmentId, organizationId: version.assessment.organizationId,
     organizationName: version.assessment.organization.name, ownerId: version.assessment.ownerId, version: version.version,
     revision: version.revision, state: version.state, updatedAt: version.updatedAt.toISOString(),
+    aiReviewJobId: version.aiGenerationJobs.find(job => job.status === "NEEDS_REVIEW")?.id ?? null,
+    aiGenerationJob: activeGenerationJob?.status === "QUEUED" || activeGenerationJob?.status === "RUNNING"
+      ? { id: activeGenerationJob.id, status: activeGenerationJob.status, progress: activeGenerationJob.progress }
+      : null,
     settings: { title: version.title, jobTitle: version.jobTitle, jobDescription: version.jobDescription, skills: version.skills,
       experienceLevel: version.experienceLevel, difficulty: version.difficulty, durationMinutes: version.durationMinutes,
       opensAt: version.opensAt?.toISOString() ?? null, closesAt: version.closesAt?.toISOString() ?? null,
@@ -112,18 +118,21 @@ async function mutateDraft(user: PublicUser, id: string, revision: number, work:
 }
 export async function saveSettings(user: PublicUser, id: string, revision: number, input: SettingsInput) {
   return mutateDraft(user, id, revision, async tx => {
-    const { topicWeights, opensAt, closesAt, ...fields } = input;
-    await tx.assessmentVersion.update({ where: { id }, data: { ...fields, opensAt: opensAt ? new Date(opensAt) : null, closesAt: closesAt ? new Date(closesAt) : null,
-      topicWeights: { deleteMany: {}, create: topicWeights } } });
+    await persistSettings(tx, id, input);
   });
 }
-function questionFields(q: QuestionInput) {
+export async function persistSettings(tx: Prisma.TransactionClient, id: string, input: SettingsInput) {
+  const { topicWeights, opensAt, closesAt, ...fields } = input;
+  await tx.assessmentVersion.update({ where: { id }, data: { ...fields, opensAt: opensAt ? new Date(opensAt) : null, closesAt: closesAt ? new Date(closesAt) : null,
+    topicWeights: { deleteMany: {}, create: topicWeights } } });
+}
+export function questionFields(q: QuestionInput) {
   return { kind: q.kind, title: q.title, statement: q.statement, topic: q.topic, difficulty: q.difficulty,
     explanation: q.kind === "MCQ" ? q.explanation : null, inputFormat: q.kind === "CODING" ? q.inputFormat : null,
     outputFormat: q.kind === "CODING" ? q.outputFormat : null, constraints: q.kind === "CODING" ? q.constraints : null,
     cpuTimeMs: q.kind === "CODING" ? q.cpuTimeMs : null, wallTimeMs: q.kind === "CODING" ? q.wallTimeMs : null, memoryKb: q.kind === "CODING" ? q.memoryKb : null };
 }
-function childFields(q: QuestionInput) {
+export function childFields(q: QuestionInput) {
   return { options: q.kind === "MCQ" ? q.options.map((o, index) => ({ ...o, position: index + 1 })) : [],
     tests: q.kind === "CODING" ? q.tests.map((t, index) => ({ ...t, position: index + 1 })) : [],
     languages: q.kind === "CODING" ? q.languages : [] };
@@ -140,6 +149,7 @@ export async function saveQuestion(user: PublicUser, id: string, revision: numbe
       // Keep the question kind stable to avoid accidental type conversion/data loss.
       if (item.questionVersion.kind !== q.kind) throw new ApiError(400, "Remove and recreate a draft question to change its type.");
       await tx.questionVersion.update({ where: { id: item.questionVersionId }, data: { ...questionFields(q),
+        origin: item.questionVersion.origin === "AI" ? "AI_EDITED" : item.questionVersion.origin,
         options: { deleteMany: {}, create: children.options }, tests: { deleteMany: {}, create: children.tests }, languages: { deleteMany: {}, create: children.languages } } });
       await tx.assessmentItem.update({ where: { id: item.id }, data: { marks: q.marks, negativePenalty: q.negativePenalty } });
     } else {

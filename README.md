@@ -8,6 +8,8 @@ Use `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start-Project.ps1
 
 CodeBench is a Next.js hiring-assessment workspace with candidate and recruiter portals, assessment authoring, invitations, timed attempts, and a separate coding-practice area.
 
+For the architecture, source-tree map, AI integration constraints, and current implementation boundaries, see [PROJECT_MAP.md](PROJECT_MAP.md).
+
 ## Product screens
 
 | Audience | Screen | What it covers |
@@ -40,6 +42,96 @@ npm run dev
 Open http://127.0.0.1:3000. The product overview and practice editor can be opened without a database. Database-backed account and assessment workflows need a configured `APP_ORIGIN`, PostgreSQL, and the appropriate workers/providers. Registration and verification email require `MAIL_OUTBOX_KEY` and `MAIL_PUBLIC_ORIGIN` in the web environment; actual delivery additionally requires the mail worker with its SMTP configuration.
 
 For a local PostgreSQL-backed team setup, follow [TEAM-HANDOVER.md](TEAM-HANDOVER.md). For the shared Aiven configuration, follow [TEAM-AIVEN.md](TEAM-AIVEN.md); its documented web address is http://127.0.0.1:3001. Keep private environment files and certificates out of source control.
+
+## AI assessment generation
+
+Recruiters can generate a complete assessment—settings, MCQs, coding questions,
+reference solutions, sample tests, and hidden tests—from a statement in an
+empty draft. Generation is queued for the separate AI worker. The worker checks
+the whole output and saves settings and questions in one transaction only if
+the draft revision and empty-question state are unchanged. Generated content
+is marked as AI-originated, must be reviewed and explicitly marked reviewed,
+and still requires the existing structural and Judge0 validation before
+publication. It is never published automatically. Drafts that already contain
+questions are not eligible for complete-assessment generation. Recruiters can
+also use the existing brief extractor without modifying the draft.
+
+Set `AI_ENABLED=true`, `AI_PROVIDER=ollama`, `AI_MODEL` to the exact local model
+name, and `AI_TIMEOUT_MS=300000`. Complete assessment generation currently
+supports Ollama; Gemini remains available for brief extraction. The Ollama API
+must be reachable from both the web container and the AI worker. Gemini brief
+extraction requires `AI_TIMEOUT_MS` to be at most `60000`.
+Assessment generation uses an 8K context, caps output at 6144 tokens, and asks
+Ollama to keep the model loaded for 10 minutes between requests. These reduce
+memory pressure and cold-start delay; actual generation time still depends on
+the host's CPU/GPU and the number and complexity of coding questions.
+
+The brief form supports browser speech-to-text in Chrome or Edge on localhost
+or HTTPS, with microphone permission and an available browser speech service.
+Choose a voice language; recognition reconnects after normal pauses and reports
+permission, microphone, and network errors in the form. Speech is handled by
+the browser's recognition service, not Ollama; the browser may send audio to
+that provider. The transcript is sent to the app only after the recruiter
+submits it. A browser speech `network` error can occur even when general internet
+works, for example when a VPN, proxy, or privacy blocker prevents access to the
+speech provider. See [.env.example](.env.example) for non-secret configuration
+names. Up to three AI jobs per organization may be active at once; no daily
+token quota is enforced.
+
+### Local Ollama on Windows with Docker Desktop
+
+Pull and check a small model from PowerShell:
+
+```powershell
+ollama pull qwen3:4b
+ollama list
+```
+
+For model files on `D:`, set the Windows user environment variable
+`OLLAMA_MODELS` to a folder such as `D:\Ollama\models` before pulling the model.
+Ollama must be restarted after changing its environment variables.
+
+The app container needs to reach Ollama on the Windows host. Set the Windows
+user environment variable `OLLAMA_HOST` to `0.0.0.0:11434`, then quit Ollama
+from its tray icon and relaunch it from Start. Ollama's local API does not
+authenticate clients: do not expose port 11434 to the public internet, and
+restrict access with the Windows firewall on untrusted networks.
+
+After the AI foundation migration is approved and applied by the designated
+maintainer (see [TEAM-AIVEN.md](TEAM-AIVEN.md)), add these values to the private
+`.env.local` file:
+
+```dotenv
+AI_ENABLED=true
+AI_PROVIDER=ollama
+AI_MODEL=qwen3:4b
+AI_TIMEOUT_MS=300000
+OLLAMA_BASE_URL=http://host.docker.internal:11434
+```
+
+Then build/start the website and AI worker from the repository directory:
+
+```powershell
+docker compose -f compose.dev.yaml -f compose.aiven.yaml -f compose.ai-generation.yaml -f compose.ai-generation.aiven.yaml up -d --build web ai-generation-worker
+```
+
+Check Ollama from the web container, then open an empty recruiter draft's
+**AI brief** panel and choose **Generate complete assessment**:
+
+```powershell
+docker compose -f compose.dev.yaml -f compose.aiven.yaml exec web node -e "fetch('http://host.docker.internal:11434/api/tags').then(async r => { console.log(r.status, await r.text()); process.exit(r.ok ? 0 : 1) }).catch(e => { console.error(e.message); process.exit(1) })"
+```
+
+The model files are stored by Ollama on the Windows host; neither the web nor
+worker container downloads or contains the model. Running the app directly on
+Windows instead of Docker uses `OLLAMA_BASE_URL=http://localhost:11434`. To
+check worker health and logs. The original brief is cleared from the job record
+when generation reaches a terminal state:
+
+```powershell
+docker compose -f compose.dev.yaml -f compose.aiven.yaml -f compose.ai-generation.yaml -f compose.ai-generation.aiven.yaml ps ai-generation-worker
+docker compose -f compose.dev.yaml -f compose.aiven.yaml -f compose.ai-generation.yaml -f compose.ai-generation.aiven.yaml logs --tail 100 ai-generation-worker
+```
 
 ## Coding practice and isolated execution
 

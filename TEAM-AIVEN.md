@@ -38,13 +38,18 @@ Do not start the default database Compose configuration for shared-Aiven work.
 ## Workers
 Coordinate worker ownership rather than starting every worker on every laptop.
 Mail requires approved SMTP configuration and the matching mail encryption key.
-Validation and grading require a reachable, authenticated Judge0 service.
+Validation and grading require a reachable, authenticated Judge0 service. AI
+assessment generation requires the separately coordinated AI worker and an
+Ollama instance reachable from Docker Desktop. The worker uses the same
+`AI_ENABLED`, `AI_PROVIDER`, `AI_MODEL`, and `OLLAMA_BASE_URL` settings as the
+web app; keep the local Ollama port private.
 The existing Judge0 VM and SSH tunnel are not included in this repository.
 Database hosting does not keep the website or workers running.
 
 The standalone email-verification feature adds migration
-`20261019000100_standalone_email_verification`. A designated maintainer must
-review and apply it before deploying the updated web app. Place the approved
+`20261019000100_standalone_email_verification`; the AI foundation adds
+`20261029000100_ai_agent_foundation`. A designated maintainer must review the
+pending migrations and apply them before deploying the updated web app. Place the approved
 `recruitlab_migrator` URLs for the `recruitlab` and `recruitlab_shadow`
 databases in the ignored `.env.migrations` file; never use `recruitlab_app`.
 Run the preflight, then apply only after it passes:
@@ -52,6 +57,13 @@ Run the preflight, then apply only after it passes:
 ```sh
 docker compose -f compose.dev.yaml -f compose.aiven.yaml -f compose.migrations.yaml run --rm migrate node scripts/db-migrate.mjs check
 docker compose -f compose.dev.yaml -f compose.aiven.yaml -f compose.migrations.yaml run --rm migrate node scripts/db-migrate.mjs apply
+```
+
+After the AI foundation migration is approved and applied, configure Ollama in
+the private `.env.local` file and start the AI worker alongside the web app:
+
+```powershell
+docker compose -f compose.dev.yaml -f compose.aiven.yaml -f compose.ai-generation.yaml -f compose.ai-generation.aiven.yaml up -d --build web ai-generation-worker
 ```
 
 After the migration, start the mail worker using the coordinated SMTP setup:

@@ -40,9 +40,13 @@ try {
   await client.gradeJob.count();
   await client.gradeQuestion.count();
   await client.gradeCase.count();
+  await client.aiGenerationJob.count();
+  await client.aiGeneratedItem.count();
+  await client.aiProposal.count();
+  await client.aiUsage.count();
   const triggers = await client.$queryRawUnsafe("SELECT tgname FROM pg_trigger WHERE NOT tgisinternal AND tgenabled <> 'D'");
   for (const name of ["guard_published_version","guard_assessment_item","guard_topic_weight","guard_frozen_question","guard_mcq_option","guard_question_test","guard_question_language","guard_validation_evidence","guard_validation_case","guard_invitation_publication","guard_candidate_attempt","guard_attempt_answer","guard_code_submission","guard_grading_job","guard_grading_question","guard_grading_case"]) if (!triggers.some(t=>t.tgname===name)) throw new Error("Publication immutability trigger missing or disabled.");
-  console.log("PASS: recruitlab_app authenticated, identity, authentication, authoring, validation, email, invitation, attempt and grading models readable, schema/migration/audit restrictions verified.");
+  console.log("PASS: recruitlab_app authenticated, identity, authentication, authoring, validation, email, invitation, attempt, grading and AI models readable, schema/migration/audit restrictions verified.");
   console.log("Database check did not create or list any user accounts.");
 } catch (error) {
   console.error(`Database check failed during ${stage}. Code: ${safeErrorCode(error)}.`);

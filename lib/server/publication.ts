@@ -26,7 +26,8 @@ export async function validationStatus(user: PublicUser, id: string) {
         catch {
             configurationNotice = "Judge0 configuration is incomplete; publishing is unavailable.";
         }
-        return { configurationNotice, revision: draft.revision, state: draft.state, structuralIssues: structuralIssues(draft), publishable: draft.state === "DRAFT" && ready, run: run ? { id: run.id, state: run.state, revision: run.revision, policyVersion: run.policyVersion, issues: run.issues, createdAt: run.createdAt, finishedAt: run.finishedAt, leaseUntil: run.leaseUntil, cases: run.cases } : null };
+        const aiReviewRequired = Boolean(draft.aiReviewJobId);
+        return { configurationNotice, aiReviewRequired, revision: draft.revision, state: draft.state, structuralIssues: structuralIssues(draft), publishable: draft.state === "DRAFT" && ready && !aiReviewRequired, run: run ? { id: run.id, state: run.state, revision: run.revision, policyVersion: run.policyVersion, issues: run.issues, createdAt: run.createdAt, finishedAt: run.finishedAt, leaseUntil: run.leaseUntil, cases: run.cases } : null };
     });
 }
 export async function queueValidation(user: PublicUser, id: string, revision: number) {
@@ -69,6 +70,12 @@ export async function publishAssessment(user: PublicUser, id: string, revision: 
         }
         if (draft.revision !== revision)
             throw new ApiError(409, "Draft changed. Reload before publishing.");
+        const unreviewedAiJob = await tx.aiGenerationJob.findFirst({
+            where: { assessmentVersionId: id, status: "NEEDS_REVIEW" },
+            select: { id: true },
+        });
+        if (unreviewedAiJob)
+            throw new ApiError(409, "Review the AI-generated assessment and mark it reviewed before publishing.");
         const run = await tx.assessmentValidation.findUnique({ where: { assessmentVersionId_revision: { assessmentVersionId: id, revision } } });
         if (!eligible(run, draft, profile()) || structuralIssues(draft).length)
             throw new ApiError(409, "Successful validation of the exact current revision is required.");

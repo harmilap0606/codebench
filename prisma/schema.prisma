@@ -28,6 +28,12 @@ enum MembershipRole {
   RECRUITER
 }
 
+enum RecruiterAccessRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
   id              String        @id @default(uuid()) @db.Uuid
   email           String        @unique @db.VarChar(254)
@@ -52,6 +58,26 @@ model User {
   requestedValidations AssessmentValidation[] @relation("ValidationRequestor")
   ownedQuestions       Question[]             @relation("QuestionOwner")
   emailVerifications   EmailVerification[]
+  recruiterAccessRequests         RecruiterAccessRequest[] @relation("RecruiterAccessApplicant")
+  reviewedRecruiterAccessRequests RecruiterAccessRequest[] @relation("RecruiterAccessReviewer")
+  aiGenerationJobs     AiGenerationJob[]       @relation("AiJobCreator")
+  aiGeneratedReviews   AiGeneratedItem[]       @relation("AiItemReviewer")
+  aiProposals          AiProposal[]            @relation("AiProposalCreator")
+}
+
+model RecruiterAccessRequest {
+  id               String                       @id @default(uuid()) @db.Uuid
+  userId           String                       @db.Uuid
+  organizationName String                       @db.VarChar(160)
+  status           RecruiterAccessRequestStatus @default(PENDING)
+  createdAt        DateTime                     @default(now()) @db.Timestamptz(3)
+  reviewedAt       DateTime?                    @db.Timestamptz(3)
+  reviewedById     String?                      @db.Uuid
+  user             User                         @relation("RecruiterAccessApplicant", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy       User?                        @relation("RecruiterAccessReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
 }
 
 model AuthSession {
@@ -80,6 +106,8 @@ model Organization {
   auditEvents AuditLog[]
   assessments Assessment[]
   questions   Question[]
+  aiJobs      AiGenerationJob[]
+  aiUsage     AiUsage[]
 }
 
 model Membership {
@@ -144,6 +172,12 @@ enum QuestionState {
   FROZEN
 }
 
+enum QuestionOrigin {
+  MANUAL
+  AI
+  AI_EDITED
+}
+
 enum Difficulty {
   EASY
   INTERMEDIATE
@@ -206,6 +240,8 @@ model AssessmentVersion {
   attempts           Attempt[]
   invitations        Invitation[]
   validations        AssessmentValidation[]
+  aiGenerationJobs   AiGenerationJob[]
+  aiProposals        AiProposal[]
 
   @@unique([assessmentId, version])
   @@index([state, updatedAt])
@@ -238,6 +274,8 @@ model QuestionVersion {
   questionId   String             @db.Uuid
   version      Int                @default(1)
   state        QuestionState      @default(DRAFT)
+  origin       QuestionOrigin    @default(MANUAL)
+  aiMeta       Json?
   kind         QuestionKind
   title        String             @db.VarChar(160)
   statement    String             @db.Text
@@ -257,6 +295,7 @@ model QuestionVersion {
   options      MCQOption[]
   tests        QuestionTestCase[]
   languages    QuestionLanguage[]
+  aiGeneratedItems AiGeneratedItem[]
 
   @@unique([questionId, version])
 }
@@ -382,6 +421,110 @@ model ValidationCase {
 
   @@unique([validationId, ordinal])
   @@index([validationId, state])
+}
+
+enum AiGenerationJobState {
+  QUEUED
+  RUNNING
+  NEEDS_REVIEW
+  COMPLETED
+  FAILED
+}
+
+enum AiGeneratedItemState {
+  PENDING
+  VERIFYING
+  VERIFIED
+  NEEDS_REVIEW
+  FAILED
+}
+
+enum AiProposalState {
+  PENDING
+  APPLIED
+  REJECTED
+}
+
+model AiGenerationJob {
+  id                  String               @id @default(uuid()) @db.Uuid
+  organizationId      String               @db.Uuid
+  assessmentVersionId String               @db.Uuid
+  createdById         String               @db.Uuid
+  status              AiGenerationJobState @default(QUEUED)
+  brief               Json
+  blueprint           Json?
+  revision            Int
+  progress            Int                  @default(0)
+  provider            String               @db.VarChar(40)
+  model               String               @db.VarChar(120)
+  promptVersion       String               @db.VarChar(80)
+  attempts            Int                  @default(0)
+  lockedAt            DateTime?            @db.Timestamptz(3)
+  lockedBy            String?              @db.VarChar(80)
+  error               String?              @db.VarChar(1000)
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
+  organization        Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  assessmentVersion   AssessmentVersion    @relation(fields: [assessmentVersionId], references: [id], onDelete: Restrict)
+  createdBy           User                 @relation("AiJobCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  items               AiGeneratedItem[]
+
+  @@index([organizationId, createdAt])
+  @@index([assessmentVersionId, createdAt])
+  @@index([status, lockedAt, createdAt])
+}
+
+model AiGeneratedItem {
+  id                String                 @id @default(uuid()) @db.Uuid
+  jobId             String                 @db.Uuid
+  slotIndex         Int
+  type              QuestionKind
+  status            AiGeneratedItemState  @default(PENDING)
+  questionVersionId String?                @db.Uuid
+  originalJson      Json
+  verification      Json?
+  repairCount       Int                    @default(0)
+  reviewedAt        DateTime?              @db.Timestamptz(3)
+  reviewedById      String?                @db.Uuid
+  createdAt         DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime               @updatedAt @db.Timestamptz(3)
+  job               AiGenerationJob        @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  questionVersion   QuestionVersion?       @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+  reviewedBy        User?                  @relation("AiItemReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  @@unique([jobId, slotIndex])
+  @@index([status, createdAt])
+  @@index([questionVersionId])
+}
+
+model AiProposal {
+  id                  String         @id @default(uuid()) @db.Uuid
+  assessmentVersionId String         @db.Uuid
+  createdById         String         @db.Uuid
+  toolCalls           Json
+  patch               Json
+  summary             String         @db.VarChar(2000)
+  status              AiProposalState @default(PENDING)
+  appliedAt           DateTime?      @db.Timestamptz(3)
+  createdAt           DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime       @updatedAt @db.Timestamptz(3)
+  assessmentVersion   AssessmentVersion @relation(fields: [assessmentVersionId], references: [id], onDelete: Restrict)
+  createdBy           User           @relation("AiProposalCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([assessmentVersionId, status, createdAt])
+}
+
+model AiUsage {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  day            DateTime     @db.Date
+  calls          Int          @default(0)
+  tokensIn       Int          @default(0)
+  tokensOut      Int          @default(0)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, day])
+  @@index([day])
 }
 
 enum InvitationState {
