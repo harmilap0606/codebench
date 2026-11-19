@@ -6,6 +6,7 @@ import { createReferenceExecution, pollReferenceExecution } from "../lib/server/
 import { executionProfile, sameProfile, POLICY, outcome, validationCompletion, validationTasks } from "../lib/validation/core";
 import type { DraftDTO } from "../lib/authoring/types";
 import { checkConnectionUrl } from "./db-safety.mjs";
+import { executionForTest } from "../lib/grading/source";
 const db = new PrismaClient(), owner = randomUUID();
 let stopping = false;
 for (const s of ["SIGTERM", "SIGINT"] as const)
@@ -49,6 +50,7 @@ async function step(id: string) {
     // Extend/check eligibility BEFORE an external call. Never submit a stale revision.
     if (!await commit(async () => { }))
         return false;
+    let unconfiguredLanguage: string | undefined;
     try {
         if (run.policyVersion !== POLICY || !sameProfile(run.executionProfile, executionProfile())) {
             await finish("UNAVAILABLE", ["Worker execution settings differ from the queued validation. Restore matching settings or save a new draft revision."]);
@@ -77,7 +79,13 @@ async function step(id: string) {
             throw new Error("Invalid private task");
         if (!task.judgeToken) {
             const p = executionProfile();
-            const token = await createReferenceExecution({ languageId: p[task.language], source: language.referenceSolution, stdin: test.input, cpuTimeMs: q.cpuTimeMs, wallTimeMs: q.wallTimeMs, memoryKb: q.memoryKb });
+            const languageId = p.languageIds[task.language];
+            if (!languageId) {
+                unconfiguredLanguage = task.language;
+                throw new Error("LANGUAGE_NOT_CONFIGURED");
+            }
+            const execution = executionForTest(language.referenceSolution, language.executionMode, language.testHarnessCode, test.input);
+            const token = await createReferenceExecution({ languageId, ...execution, cpuTimeMs: q.cpuTimeMs, wallTimeMs: q.wallTimeMs, memoryKb: q.memoryKb });
             await commit(async (tx) => { await tx.validationCase.update({ where: { id: task.id }, data: { state: "RUNNING", judgeToken: token, submittedAt: new Date(), verdict: "PENDING" } }); });
             return true;
         }
@@ -95,9 +103,12 @@ async function step(id: string) {
         }
         return true;
     }
-    catch {
+    catch (error) {
         // Never log provider bodies, URLs with credentials, hidden fixtures or source.
-        await finish("UNAVAILABLE", ["Execution service unavailable or returned an invalid response. Restore service and retry validation."]);
+        const issues = error instanceof Error && error.message === "LANGUAGE_NOT_CONFIGURED" && unconfiguredLanguage
+            ? [`Configure the Judge0 language ID for ${unconfiguredLanguage} before validating this assessment.`]
+            : ["Execution service unavailable or returned an invalid response. Restore service and retry validation."];
+        await finish("UNAVAILABLE", issues);
         return false;
     }
 }

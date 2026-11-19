@@ -46,23 +46,25 @@ model User {
   createdAt       DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
 
-  attempts             Attempt[]
-  sessions             AuthSession[]
-  memberships          Membership[]           @relation("Member")
-  issuedMemberships    Membership[]           @relation("Grantor")
-  createdOrganizations Organization[]         @relation("OrganizationCreator")
-  auditEvents          AuditLog[]             @relation("AuditActor")
-  ownedAssessments     Assessment[]           @relation("AssessmentOwner")
-  issuedInvitations    Invitation[]           @relation("InvitationIssuer")
-  receivedInvitations  Invitation[]           @relation("InvitationCandidate")
-  requestedValidations AssessmentValidation[] @relation("ValidationRequestor")
-  ownedQuestions       Question[]             @relation("QuestionOwner")
-  emailVerifications   EmailVerification[]
+  attempts                        Attempt[]
+  sessions                        AuthSession[]
+  memberships                     Membership[]             @relation("Member")
+  issuedMemberships               Membership[]             @relation("Grantor")
+  createdOrganizations            Organization[]           @relation("OrganizationCreator")
+  auditEvents                     AuditLog[]               @relation("AuditActor")
+  ownedAssessments                Assessment[]             @relation("AssessmentOwner")
+  issuedInvitations               Invitation[]             @relation("InvitationIssuer")
+  receivedInvitations             Invitation[]             @relation("InvitationCandidate")
+  requestedValidations            AssessmentValidation[]   @relation("ValidationRequestor")
+  ownedQuestions                  Question[]               @relation("QuestionOwner")
+  emailVerifications              EmailVerification[]
   recruiterAccessRequests         RecruiterAccessRequest[] @relation("RecruiterAccessApplicant")
   reviewedRecruiterAccessRequests RecruiterAccessRequest[] @relation("RecruiterAccessReviewer")
-  aiGenerationJobs     AiGenerationJob[]       @relation("AiJobCreator")
-  aiGeneratedReviews   AiGeneratedItem[]       @relation("AiItemReviewer")
-  aiProposals          AiProposal[]            @relation("AiProposalCreator")
+  aiGenerationJobs                AiGenerationJob[]        @relation("AiJobCreator")
+  aiGeneratedReviews              AiGeneratedItem[]        @relation("AiItemReviewer")
+  aiProposals                     AiProposal[]             @relation("AiProposalCreator")
+  scoringRubrics                  ScoringRubric[]
+  leaderboardOverrides            EvaluationOverride[]     @relation("LeaderboardOverrideActor")
 }
 
 model RecruiterAccessRequest {
@@ -187,6 +189,23 @@ enum Difficulty {
 enum CodingLanguage {
   python
   javascript
+  typescript
+  c
+  cpp
+  csharp
+  java
+  go
+  rust
+  kotlin
+  php
+  swift
+  sql
+}
+
+enum CodingExecutionMode {
+  SCRIPT
+  FUNCTION
+  SQL
 }
 
 enum TestVisibility {
@@ -209,39 +228,42 @@ model Assessment {
 }
 
 model AssessmentVersion {
-  id                 String                  @id @default(uuid()) @db.Uuid
-  assessmentId       String                  @db.Uuid
-  version            Int                     @default(1)
-  state              AssessmentState         @default(DRAFT)
-  revision           Int                     @default(1)
+  id                  String                  @id @default(uuid()) @db.Uuid
+  assessmentId        String                  @db.Uuid
+  version             Int                     @default(1)
+  state               AssessmentState         @default(DRAFT)
+  revision            Int                     @default(1)
   // Requirements belong to this version, so publication can freeze them with rules.
-  title              String                  @db.VarChar(160)
-  jobTitle           String                  @db.VarChar(160)
-  jobDescription     String                  @db.Text
-  skills             String[]
-  experienceLevel    String                  @db.VarChar(100)
-  difficulty         Difficulty              @default(INTERMEDIATE)
-  durationMinutes    Int                     @default(60)
-  opensAt            DateTime?               @db.Timestamptz(3)
-  closesAt           DateTime?               @db.Timestamptz(3)
-  targetMarks        Decimal                 @default(100) @db.Decimal(10, 2)
-  desiredMcqCount    Int                     @default(1)
-  desiredCodingCount Int                     @default(1)
-  supportedLanguages CodingLanguage[]
-  attemptLimit       Int                     @default(1)
-  negativeMarking    Boolean                 @default(false)
-  resultVisibility   String                  @default("RECRUITER_ONLY") @db.VarChar(40)
-  publishedAt        DateTime?               @db.Timestamptz(3)
-  createdAt          DateTime                @default(now()) @db.Timestamptz(3)
-  updatedAt          DateTime                @updatedAt @db.Timestamptz(3)
-  assessment         Assessment              @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
-  items              AssessmentItem[]
-  topicWeights       AssessmentTopicWeight[]
-  attempts           Attempt[]
-  invitations        Invitation[]
-  validations        AssessmentValidation[]
-  aiGenerationJobs   AiGenerationJob[]
-  aiProposals        AiProposal[]
+  title               String                  @db.VarChar(160)
+  jobTitle            String                  @db.VarChar(160)
+  jobDescription      String                  @db.Text
+  skills              String[]
+  experienceLevel     String                  @db.VarChar(100)
+  difficulty          Difficulty              @default(INTERMEDIATE)
+  durationMinutes     Int                     @default(60)
+  opensAt             DateTime?               @db.Timestamptz(3)
+  closesAt            DateTime?               @db.Timestamptz(3)
+  targetMarks         Decimal                 @default(100) @db.Decimal(10, 2)
+  desiredMcqCount     Int                     @default(1)
+  desiredCodingCount  Int                     @default(1)
+  supportedLanguages  CodingLanguage[]
+  attemptLimit        Int                     @default(1)
+  negativeMarking     Boolean                 @default(false)
+  resultVisibility    String                  @default("RECRUITER_ONLY") @db.VarChar(40)
+  publishedAt         DateTime?               @db.Timestamptz(3)
+  createdAt           DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime                @updatedAt @db.Timestamptz(3)
+  assessment          Assessment              @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  items               AssessmentItem[]
+  topicWeights        AssessmentTopicWeight[]
+  attempts            Attempt[]
+  invitations         Invitation[]
+  validations         AssessmentValidation[]
+  aiGenerationJobs    AiGenerationJob[]
+  aiProposals         AiProposal[]
+  scoringRubrics      ScoringRubric[]
+  leaderboardEntries  LeaderboardEntry[]
+  evaluationOverrides EvaluationOverride[]
 
   @@unique([assessmentId, version])
   @@index([state, updatedAt])
@@ -270,31 +292,31 @@ model Question {
 }
 
 model QuestionVersion {
-  id           String             @id @default(uuid()) @db.Uuid
-  questionId   String             @db.Uuid
-  version      Int                @default(1)
-  state        QuestionState      @default(DRAFT)
-  origin       QuestionOrigin    @default(MANUAL)
-  aiMeta       Json?
-  kind         QuestionKind
-  title        String             @db.VarChar(160)
-  statement    String             @db.Text
-  topic        String             @db.VarChar(80)
-  difficulty   Difficulty
-  explanation  String?            @db.Text
-  inputFormat  String?            @db.Text
-  outputFormat String?            @db.Text
-  constraints  String?            @db.Text
-  cpuTimeMs    Int?
-  wallTimeMs   Int?
-  memoryKb     Int?
-  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime           @updatedAt @db.Timestamptz(3)
-  question     Question           @relation(fields: [questionId], references: [id], onDelete: Restrict)
-  items        AssessmentItem[]
-  options      MCQOption[]
-  tests        QuestionTestCase[]
-  languages    QuestionLanguage[]
+  id               String             @id @default(uuid()) @db.Uuid
+  questionId       String             @db.Uuid
+  version          Int                @default(1)
+  state            QuestionState      @default(DRAFT)
+  origin           QuestionOrigin     @default(MANUAL)
+  aiMeta           Json?
+  kind             QuestionKind
+  title            String             @db.VarChar(160)
+  statement        String             @db.Text
+  topic            String             @db.VarChar(80)
+  difficulty       Difficulty
+  explanation      String?            @db.Text
+  inputFormat      String?            @db.Text
+  outputFormat     String?            @db.Text
+  constraints      String?            @db.Text
+  cpuTimeMs        Int?
+  wallTimeMs       Int?
+  memoryKb         Int?
+  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @db.Timestamptz(3)
+  question         Question           @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  items            AssessmentItem[]
+  options          MCQOption[]
+  tests            QuestionTestCase[]
+  languages        QuestionLanguage[]
   aiGeneratedItems AiGeneratedItem[]
 
   @@unique([questionId, version])
@@ -350,12 +372,14 @@ model QuestionTestCase {
 }
 
 model QuestionLanguage {
-  id                String          @id @default(uuid()) @db.Uuid
-  questionVersionId String          @db.Uuid
+  id                String              @id @default(uuid()) @db.Uuid
+  questionVersionId String              @db.Uuid
   language          CodingLanguage
-  starterCode       String          @db.Text
-  referenceSolution String          @db.Text
-  questionVersion   QuestionVersion @relation(fields: [questionVersionId], references: [id], onDelete: Cascade)
+  executionMode     CodingExecutionMode @default(SCRIPT)
+  starterCode       String              @db.Text
+  testHarnessCode   String              @default("") @db.Text
+  referenceSolution String              @db.Text
+  questionVersion   QuestionVersion     @relation(fields: [questionVersionId], references: [id], onDelete: Cascade)
 
   @@unique([questionVersionId, language])
 }
@@ -475,22 +499,22 @@ model AiGenerationJob {
 }
 
 model AiGeneratedItem {
-  id                String                 @id @default(uuid()) @db.Uuid
-  jobId             String                 @db.Uuid
+  id                String               @id @default(uuid()) @db.Uuid
+  jobId             String               @db.Uuid
   slotIndex         Int
   type              QuestionKind
-  status            AiGeneratedItemState  @default(PENDING)
-  questionVersionId String?                @db.Uuid
+  status            AiGeneratedItemState @default(PENDING)
+  questionVersionId String?              @db.Uuid
   originalJson      Json
   verification      Json?
-  repairCount       Int                    @default(0)
-  reviewedAt        DateTime?              @db.Timestamptz(3)
-  reviewedById      String?                @db.Uuid
-  createdAt         DateTime               @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime               @updatedAt @db.Timestamptz(3)
-  job               AiGenerationJob        @relation(fields: [jobId], references: [id], onDelete: Restrict)
-  questionVersion   QuestionVersion?       @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
-  reviewedBy        User?                  @relation("AiItemReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  repairCount       Int                  @default(0)
+  reviewedAt        DateTime?            @db.Timestamptz(3)
+  reviewedById      String?              @db.Uuid
+  createdAt         DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @db.Timestamptz(3)
+  job               AiGenerationJob      @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  questionVersion   QuestionVersion?     @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+  reviewedBy        User?                @relation("AiItemReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
 
   @@unique([jobId, slotIndex])
   @@index([status, createdAt])
@@ -498,18 +522,18 @@ model AiGeneratedItem {
 }
 
 model AiProposal {
-  id                  String         @id @default(uuid()) @db.Uuid
-  assessmentVersionId String         @db.Uuid
-  createdById         String         @db.Uuid
+  id                  String            @id @default(uuid()) @db.Uuid
+  assessmentVersionId String            @db.Uuid
+  createdById         String            @db.Uuid
   toolCalls           Json
   patch               Json
-  summary             String         @db.VarChar(2000)
-  status              AiProposalState @default(PENDING)
-  appliedAt           DateTime?      @db.Timestamptz(3)
-  createdAt           DateTime       @default(now()) @db.Timestamptz(3)
-  updatedAt           DateTime       @updatedAt @db.Timestamptz(3)
+  summary             String            @db.VarChar(2000)
+  status              AiProposalState   @default(PENDING)
+  appliedAt           DateTime?         @db.Timestamptz(3)
+  createdAt           DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime          @updatedAt @db.Timestamptz(3)
   assessmentVersion   AssessmentVersion @relation(fields: [assessmentVersionId], references: [id], onDelete: Restrict)
-  createdBy           User           @relation("AiProposalCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdBy           User              @relation("AiProposalCreator", fields: [createdById], references: [id], onDelete: Restrict)
 
   @@index([assessmentVersionId, status, createdAt])
 }
@@ -590,14 +614,14 @@ model EmailOutbox {
 }
 
 model EmailVerification {
-  id          String                      @id @default(uuid()) @db.Uuid
-  userId      String                      @db.Uuid
-  tokenHash   String                      @unique @db.Char(64)
-  expiresAt   DateTime                    @db.Timestamptz(3)
-  consumedAt  DateTime?                   @db.Timestamptz(3)
-  createdAt   DateTime                    @default(now()) @db.Timestamptz(3)
-  user        User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  outbox      EmailVerificationOutbox?
+  id         String                   @id @default(uuid()) @db.Uuid
+  userId     String                   @db.Uuid
+  tokenHash  String                   @unique @db.Char(64)
+  expiresAt  DateTime                 @db.Timestamptz(3)
+  consumedAt DateTime?                @db.Timestamptz(3)
+  createdAt  DateTime                 @default(now()) @db.Timestamptz(3)
+  user       User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outbox     EmailVerificationOutbox?
 
   @@index([userId, createdAt])
   @@index([expiresAt])
@@ -631,23 +655,25 @@ enum AttemptState {
 }
 
 model Attempt {
-  id                  String            @id @default(uuid()) @db.Uuid
-  invitationId        String            @unique @db.Uuid
-  candidateId         String            @db.Uuid
-  assessmentVersionId String            @db.Uuid
-  state               AttemptState      @default(IN_PROGRESS)
-  revision            Int               @default(0)
-  startedAt           DateTime          @db.Timestamptz(3)
-  deadlineAt          DateTime          @db.Timestamptz(3)
-  finalizedAt         DateTime?         @db.Timestamptz(3)
-  createdAt           DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt           DateTime          @updatedAt @db.Timestamptz(3)
-  invitation          Invitation        @relation(fields: [invitationId], references: [id], onDelete: Restrict)
-  candidate           User              @relation(fields: [candidateId], references: [id], onDelete: Restrict)
-  assessmentVersion   AssessmentVersion @relation(fields: [assessmentVersionId], references: [id], onDelete: Restrict)
+  id                  String               @id @default(uuid()) @db.Uuid
+  invitationId        String               @unique @db.Uuid
+  candidateId         String               @db.Uuid
+  assessmentVersionId String               @db.Uuid
+  state               AttemptState         @default(IN_PROGRESS)
+  revision            Int                  @default(0)
+  startedAt           DateTime             @db.Timestamptz(3)
+  deadlineAt          DateTime             @db.Timestamptz(3)
+  finalizedAt         DateTime?            @db.Timestamptz(3)
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
+  invitation          Invitation           @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+  candidate           User                 @relation(fields: [candidateId], references: [id], onDelete: Restrict)
+  assessmentVersion   AssessmentVersion    @relation(fields: [assessmentVersionId], references: [id], onDelete: Restrict)
   answers             AttemptAnswer[]
   codeSubmissions     CodeSubmission[]
   gradeJobs           GradeJob[]
+  leaderboardEntry    LeaderboardEntry?
+  evaluationOverrides EvaluationOverride[]
 
   @@unique([candidateId, assessmentVersionId])
   @@index([state, deadlineAt])
@@ -701,26 +727,39 @@ enum GradeState {
   CANCELLED
 }
 
+enum LeaderboardEntryState {
+  PROVISIONAL
+  READY
+}
+
+enum CodeEvaluationState {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
 model GradeJob {
-  id               String          @id @default(uuid()) @db.Uuid
-  attemptId        String          @db.Uuid
-  requestKey       String          @unique @db.VarChar(100)
-  kind             GradeKind
-  state            GradeState      @default(QUEUED)
-  policyVersion    String          @db.VarChar(100)
-  executionProfile Json
-  maximumMarks     Decimal         @db.Decimal(10, 2)
-  totalMarks       Decimal?        @db.Decimal(10, 2)
-  attempts         Int             @default(0)
-  nextAttemptAt    DateTime        @default(now()) @db.Timestamptz(3)
-  leaseOwner       String?         @db.VarChar(80)
-  leaseUntil       DateTime?       @db.Timestamptz(3)
-  errorCode        String?         @db.VarChar(100)
-  finishedAt       DateTime?       @db.Timestamptz(3)
-  createdAt        DateTime        @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime        @updatedAt @db.Timestamptz(3)
-  attempt          Attempt         @relation(fields: [attemptId], references: [id], onDelete: Restrict)
-  questions        GradeQuestion[]
+  id                 String             @id @default(uuid()) @db.Uuid
+  attemptId          String             @db.Uuid
+  requestKey         String             @unique @db.VarChar(100)
+  kind               GradeKind
+  state              GradeState         @default(QUEUED)
+  policyVersion      String             @db.VarChar(100)
+  executionProfile   Json
+  maximumMarks       Decimal            @db.Decimal(10, 2)
+  totalMarks         Decimal?           @db.Decimal(10, 2)
+  attempts           Int                @default(0)
+  nextAttemptAt      DateTime           @default(now()) @db.Timestamptz(3)
+  leaseOwner         String?            @db.VarChar(80)
+  leaseUntil         DateTime?          @db.Timestamptz(3)
+  errorCode          String?            @db.VarChar(100)
+  finishedAt         DateTime?          @db.Timestamptz(3)
+  createdAt          DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @db.Timestamptz(3)
+  attempt            Attempt            @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  questions          GradeQuestion[]
+  leaderboardEntries LeaderboardEntry[]
 
   @@index([state, nextAttemptAt, leaseUntil, updatedAt])
   @@index([attemptId, kind])
@@ -740,6 +779,7 @@ model GradeQuestion {
   option           MCQOption?      @relation(fields: [optionId], references: [id], onDelete: Restrict)
   codeSubmission   CodeSubmission? @relation(fields: [codeSubmissionId], references: [id], onDelete: Restrict)
   cases            GradeCase[]
+  codeEvaluation   CodeEvaluation?
 
   @@unique([jobId, itemId])
 }
@@ -763,4 +803,80 @@ model GradeCase {
   testCase     QuestionTestCase    @relation(fields: [testCaseId], references: [id], onDelete: Restrict)
 
   @@unique([questionId, testCaseId])
+}
+
+model CodeEvaluation {
+  id              String              @id @default(uuid()) @db.Uuid
+  gradeQuestionId String              @unique @db.Uuid
+  language        CodingLanguage
+  sourceDigest    String              @db.Char(64)
+  analyzerVersion String              @db.VarChar(80)
+  state           CodeEvaluationState @default(PENDING)
+  metrics         Json?
+  attempts        Int                 @default(0)
+  leaseOwner      String?             @db.VarChar(80)
+  leaseUntil      DateTime?           @db.Timestamptz(3)
+  errorCode       String?             @db.VarChar(100)
+  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @db.Timestamptz(3)
+  computedAt      DateTime?           @db.Timestamptz(3)
+  gradeQuestion   GradeQuestion       @relation(fields: [gradeQuestionId], references: [id], onDelete: Restrict)
+
+  @@index([state, leaseUntil, createdAt])
+}
+
+model ScoringRubric {
+  id                  String            @id @default(uuid()) @db.Uuid
+  assessmentVersionId String            @db.Uuid
+  version             Int
+  correctnessWeight   Int
+  runtimeWeight       Int
+  createdById         String            @db.Uuid
+  createdAt           DateTime          @default(now()) @db.Timestamptz(3)
+  assessmentVersion   AssessmentVersion @relation(fields: [assessmentVersionId], references: [id], onDelete: Restrict)
+  createdBy           User              @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([assessmentVersionId, version])
+  @@index([assessmentVersionId, createdAt])
+}
+
+model LeaderboardEntry {
+  id                  String                @id @default(uuid()) @db.Uuid
+  attemptId           String                @unique @db.Uuid
+  assessmentVersionId String                @db.Uuid
+  gradeJobId          String?               @db.Uuid
+  rubricVersion       Int
+  correctnessScore    Decimal?              @db.Decimal(5, 2)
+  runtimeScore        Decimal?              @db.Decimal(5, 2)
+  score               Decimal?              @db.Decimal(5, 2)
+  rank                Int?
+  tieGroup            Int?
+  state               LeaderboardEntryState @default(PROVISIONAL)
+  breakdown           Json
+  inputDigest         String                @db.Char(64)
+  computedAt          DateTime              @default(now()) @db.Timestamptz(3)
+  attempt             Attempt               @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  assessmentVersion   AssessmentVersion     @relation(fields: [assessmentVersionId], references: [id], onDelete: Restrict)
+  gradeJob            GradeJob?             @relation(fields: [gradeJobId], references: [id], onDelete: Restrict)
+
+  @@index([assessmentVersionId, rank])
+  @@index([assessmentVersionId, state])
+}
+
+model EvaluationOverride {
+  id                  String            @id @default(uuid()) @db.Uuid
+  attemptId           String            @db.Uuid
+  assessmentVersionId String            @db.Uuid
+  rubricVersion       Int
+  beforeScore         Decimal?          @db.Decimal(5, 2)
+  afterScore          Decimal           @db.Decimal(5, 2)
+  reason              String            @db.VarChar(1000)
+  actorId             String            @db.Uuid
+  createdAt           DateTime          @default(now()) @db.Timestamptz(3)
+  attempt             Attempt           @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  assessmentVersion   AssessmentVersion @relation(fields: [assessmentVersionId], references: [id], onDelete: Restrict)
+  actor               User              @relation("LeaderboardOverrideActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([attemptId, rubricVersion, createdAt])
+  @@index([assessmentVersionId, createdAt])
 }

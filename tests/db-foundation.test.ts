@@ -61,3 +61,46 @@ test("recruiter access migration matches the deployed table and is allowlisted",
   assert.match(sql, /FOREIGN KEY \("userId"\).*ON DELETE CASCADE/);
   assert.match(sql, /FOREIGN KEY \("reviewedById"\).*ON DELETE SET NULL/);
 });
+test("leaderboard migration is additive and its tables are preflight-allowlisted", () => {
+  const name = "20261103000100_leaderboard_foundation";
+  const sql = readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
+  assert.ok(migrationNames.includes(name));
+  for (const table of ["ScoringRubric", "LeaderboardEntry", "EvaluationOverride"])
+    assert.ok(foundationTables.includes(table));
+  assert.doesNotMatch(sql, /\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i);
+  for (const table of ["ScoringRubric", "LeaderboardEntry", "EvaluationOverride"])
+    assert.match(sql, new RegExp(`CREATE TABLE "${table}"`));
+  assert.match(sql, /LeaderboardEntry_attemptId_key/);
+  assert.match(sql, /FOREIGN KEY \("actorId"\)[\s\S]*?ON DELETE RESTRICT/);
+});
+test("function-coding migration preserves all existing questions as complete programs", () => {
+  const name = "20261103000200_function_based_coding";
+  const sql = readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
+  assert.ok(migrationNames.includes(name));
+  assert.doesNotMatch(sql, /\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i);
+  assert.match(sql, /CREATE TYPE "CodingExecutionMode" AS ENUM \('SCRIPT', 'FUNCTION'\)/);
+  assert.match(sql, /"executionMode" "CodingExecutionMode" NOT NULL DEFAULT 'SCRIPT'/);
+  assert.match(sql, /"testHarnessCode" TEXT NOT NULL DEFAULT ''/);
+  assert.match(sql, /QuestionLanguage_function_harness/);
+});
+test("static code metrics migration stores bounded, hash-bound advisory evidence", () => {
+  const name = "20261116000100_static_code_metrics";
+  const sql = readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
+  assert.ok(migrationNames.includes(name));
+  assert.ok(foundationTables.includes("CodeEvaluation"));
+  assert.doesNotMatch(sql, /\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i);
+  assert.match(sql, /CREATE TYPE "CodeEvaluationState"/);
+  assert.match(sql, /CREATE TABLE "CodeEvaluation"/);
+  assert.match(sql, /CodeEvaluation_source_digest_hex/);
+  assert.match(sql, /CodeEvaluation_attempts_bounded/);
+  assert.match(sql, /FOREIGN KEY \("gradeQuestionId"\)[\s\S]*ON DELETE RESTRICT/);
+});
+test("multilingual assessment migration only adds Judge0-backed language and SQL modes", () => {
+  const name = "20261117000100_multilingual_assessments";
+  const sql = readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
+  assert.ok(migrationNames.includes(name));
+  assert.doesNotMatch(sql, /\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i);
+  for (const language of ["typescript", "c", "cpp", "csharp", "java", "go", "rust", "kotlin", "php", "swift", "sql"])
+    assert.match(sql, new RegExp(`ADD VALUE IF NOT EXISTS '${language}'`));
+  assert.match(sql, /ALTER TYPE "CodingExecutionMode" ADD VALUE IF NOT EXISTS 'SQL'/);
+});

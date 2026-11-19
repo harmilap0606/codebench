@@ -13,6 +13,11 @@ import {
   type SpeechEventLike,
 } from "@/lib/ai/speech";
 import type { DraftDTO } from "@/lib/authoring/types";
+import {
+  ASSESSMENT_LANGUAGES,
+  MAX_ASSESSMENT_LANGUAGES,
+  type AssessmentLanguage,
+} from "@/lib/assessment-languages";
 import styles from "./authoring.module.css";
 
 const extractionTimeoutMs = 330000;
@@ -28,6 +33,7 @@ type GenerationJob = {
   id: string;
   status: "QUEUED" | "RUNNING" | "NEEDS_REVIEW" | "COMPLETED" | "FAILED";
   progress: number;
+  retryAvailable?: boolean;
   error?: string | null;
   draft?: DraftDTO;
 };
@@ -182,6 +188,25 @@ export default function AiBriefForm({
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Unable to queue assessment generation.");
+      const job = result as GenerationJob;
+      setGenerationJob(job);
+      setGenerationJobId(job.id);
+      onJobChangeRef.current(job);
+    } catch (cause) {
+      setGenerationError(cause instanceof Error ? cause.message : "Unable to connect.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function retryGeneration() {
+    if (generationJob?.status !== "RUNNING") return;
+    setBusy(true);
+    setGenerationError("");
+    try {
+      const response = await fetch(`/api/ai/generation-jobs/${generationJob.id}`, { method: "POST" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Unable to restart assessment generation.");
       const job = result as GenerationJob;
       setGenerationJob(job);
       setGenerationJobId(job.id);
@@ -364,9 +389,9 @@ export default function AiBriefForm({
         editable assessment in the background, or extract an editable brief
         without changing the draft.
       </p>
-      {!canGenerate && !generationJob && (
+      {!canGenerate && (!generationJob || generationJob.status === "FAILED") && (
         <p className={styles.notice}>
-          Complete assessment generation is available only in an empty draft without another job awaiting review.
+          Complete assessment generation is available only when this draft has no saved questions and no AI-generated content awaiting review. Remove saved questions or finish the pending review before generating again.
         </p>
       )}
       {generationError && generationJob?.status !== "FAILED" && <p className={styles.error} role="alert">{generationError}</p>}
@@ -375,10 +400,25 @@ export default function AiBriefForm({
           <p>{generationJob.status === "QUEUED" ? "Assessment generation is queued…" : "Generating and checking the complete assessment…"} {generationJob.progress}%</p>
           <progress max={100} value={generationJob.progress} aria-label="Assessment generation progress" />
           <p className={styles.small}>This runs in the AI worker. The draft stays unchanged until all settings and questions pass structural and consistency checks.</p>
+          {generationJob.status === "RUNNING" && (
+            <div>
+              <p className={styles.small}>If this job is stuck, check whether it can be restarted with the saved brief.</p>
+              <button type="button" className={`${styles.button} ${styles.secondary}`} disabled={busy} onClick={retryGeneration}>
+                {busy ? "Checking generation…" : "Retry / restart generation"}
+              </button>
+            </div>
+          )}
         </div>
       )}
       {generationJob?.status === "FAILED" && (
-        <p className={styles.error} role="alert">{generationJob.error ?? "Generation failed. The draft was not changed."}</p>
+        <>
+          <p className={styles.error} role="alert">{generationJob.error ?? "Generation failed. The draft was not changed."}</p>
+          <p className={styles.small}>
+            {text.trim()
+              ? "After fixing the AI service, select Generate again below."
+              : "The failed job did not retain its brief. Enter the brief again below, then select Generate again."}
+          </p>
+        </>
       )}
       <form onSubmit={extract}>
         <label className={styles.label} htmlFor="ai-brief-source">Recruiter brief</label>
@@ -407,7 +447,7 @@ export default function AiBriefForm({
           <button type="button" className={styles.button}
             disabled={busy || listening || !text.trim() || !canGenerate || generationJob?.status === "QUEUED" || generationJob?.status === "RUNNING"}
             onClick={generateAssessment}>
-            {busy ? "Starting generation…" : "Generate complete assessment"}
+            {busy ? "Starting generation…" : generationJob?.status === "FAILED" ? "Generate again" : "Generate complete assessment"}
           </button>
           <button type="submit" className={`${styles.button} ${styles.secondary}`} disabled={busy || listening || !text.trim()}>
             {busy ? "Working…" : "Extract brief"}
@@ -518,10 +558,11 @@ export default function AiBriefForm({
                 value={brief.durationMinutes ?? ""} onChange={(event) => update("durationMinutes", event.target.value === "" ? undefined : Number(event.target.value))} />
             </label>
             <label className={styles.label}>
-              Coding languages
+              Coding languages (up to {MAX_ASSESSMENT_LANGUAGES}; use keys such as cpp or csharp)
               <input className={styles.input} value={listValue(brief.languages)}
                 onChange={(event) => {
-                  const values = event.target.value.split(",").map((part) => part.trim().toLowerCase()).filter((part): part is "python" | "javascript" => part === "python" || part === "javascript");
+                  const supported = new Set<string>(ASSESSMENT_LANGUAGES);
+                  const values = [...new Set(event.target.value.split(",").map((part) => part.trim().toLowerCase()).filter((part): part is AssessmentLanguage => supported.has(part)))];
                   update("languages", values.length ? values : undefined);
                 }} />
             </label>

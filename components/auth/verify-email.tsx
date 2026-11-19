@@ -26,7 +26,7 @@ export default function VerifyEmail() {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error ?? "Unable to verify this email.");
         setVerified(true);
-        setMessage("Your email is verified. You can continue to CodeBench.");
+        setMessage("Your email is verified. To see the assessment, return to its invitation email, sign in with the invited address, review the invitation, and choose Accept assignment. Verification alone does not accept an invitation.");
       } catch (error) {
         setMessage(error instanceof Error ? error.message : "Unable to verify this email.");
       }

@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { ASSESSMENT_LANGUAGES } from "../assessment-languages";
 import { ApiError } from "../server/http";
 import { generationBriefSchema, sanitizeBriefText, type GenerationBrief } from "./contracts";
 import type { AiProvider } from "./mock";
@@ -24,7 +25,7 @@ const responseSchema = {
       },
       required: ["enabled"],
     },
-    languages: { type: "array", items: { type: "string", enum: ["python", "javascript"] } },
+    languages: { type: "array", items: { type: "string", enum: ASSESSMENT_LANGUAGES } },
     durationMinutes: { type: "integer" },
     extraConstraints: { type: "string" },
     toneStyle: { type: "string" },

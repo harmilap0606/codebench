@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import type { PublicUser } from "../auth/contracts";
 import { db } from "./db";
 import { ApiError } from "./http";
-import { loadAuthoringVersion } from "./authoring";
+import { assertScope } from "./authoring";
 import { newToken, tokenHash, encryptPayload, publicOrigin, effectiveExpiry, type MailPayload } from "../invitations/core";
 function configuredOrigin() { try {
     return publicOrigin();
@@ -12,9 +12,17 @@ catch {
     throw new ApiError(503, "Invitation email configuration is incomplete or does not match the application origin.");
 } }
 async function lockVersion(tx: Prisma.TransactionClient, id: string) { await tx.$queryRaw `SELECT id FROM "AssessmentVersion" WHERE id=${id}::uuid FOR UPDATE`; }
-async function published(tx: Prisma.TransactionClient, user: PublicUser, id: string) { const v = await loadAuthoringVersion(tx, user, id); if (v.state !== "PUBLISHED")
+async function loadInvitationVersion(tx: Prisma.TransactionClient, user: PublicUser, id: string) {
+    const version = await tx.assessmentVersion.findUnique({ where: { id }, select: { state: true, title: true, closesAt: true, assessment: { select: { organizationId: true, ownerId: true, archivedAt: true, organization: { select: { name: true } } } } } });
+    if (!version || version.assessment.archivedAt)
+        throw new ApiError(404, "Assessment workspace not found.");
+    await assertScope(tx, user.id, version.assessment.organizationId, version.assessment.ownerId);
+    return version;
+}
+async function published(tx: Prisma.TransactionClient, user: PublicUser, id: string) { const v = await loadInvitationVersion(tx, user, id); if (v.state !== "PUBLISHED")
     throw new ApiError(409, "Publish a validated assessment version before inviting candidates."); return v; }
 const mailSelect = { state: true, attempts: true, lastErrorCode: true, sentAt: true, createdAt: true } satisfies Prisma.EmailOutboxSelect;
+const txOptions = { timeout: 15000, maxWait: 10000 };
 function safeInvitation(i: {
     id: string;
     email: string;
@@ -32,7 +40,7 @@ function safeInvitation(i: {
         createdAt: Date;
     }[];
 }) { return { id: i.id, email: i.email, state: i.state === "PENDING" && i.expiresAt <= new Date() ? "EXPIRED" : i.state, generation: i.generation, expiresAt: i.expiresAt, acceptedAt: i.acceptedAt, revokedAt: i.revokedAt, createdAt: i.createdAt, delivery: i.emails[0] ?? null }; }
-export async function listInvitations(user: PublicUser, id: string) { return db.$transaction(async (tx) => { await loadAuthoringVersion(tx, user, id); const rows = await tx.invitation.findMany({ where: { assessmentVersionId: id }, include: { emails: { orderBy: { generation: "desc" }, take: 1, select: mailSelect } }, orderBy: { createdAt: "desc" }, take: 100 }); return { invitations: rows.map(safeInvitation) }; }); }
+export async function listInvitations(user: PublicUser, id: string) { return db.$transaction(async (tx) => { await loadInvitationVersion(tx, user, id); const rows = await tx.invitation.findMany({ where: { assessmentVersionId: id }, include: { emails: { orderBy: { generation: "desc" }, take: 1, select: mailSelect } }, orderBy: { createdAt: "desc" }, take: 100 }); return { invitations: rows.map(safeInvitation) }; }, txOptions); }
 function payload(to: string, title: string, organization: string, origin: string, token: string, expiresAt: Date): MailPayload { return { to, title, organization, link: `${origin}/invitations/accept#token=${token}`, expiresAt: expiresAt.toISOString() }; }
 async function mailBudget(tx: Prisma.TransactionClient, organizationId: string, amount: number) {
     await tx.$queryRaw `SELECT pg_advisory_xact_lock(hashtext(${"recruitlab-mail-budget:" + organizationId}))::text`;
@@ -72,7 +80,7 @@ export async function createInvitations(user: PublicUser, id: string, emails: st
         }
         await tx.auditLog.create({ data: { actorId: user.id, organizationId: v.assessment.organizationId, action: "ASSESSMENT_INVITATIONS_QUEUED", entityType: "AssessmentVersion", entityId: id, details: { createdCount: created.length, existingCount: existing.length } } });
         return { created, existing };
-    }, { timeout: 15000 });
+    }, txOptions);
 }
 export async function resendInvitation(user: PublicUser, versionId: string, id: string, hours: number) {
     const origin = configuredOrigin();
@@ -104,7 +112,7 @@ export async function resendInvitation(user: PublicUser, versionId: string, id: 
         await tx.emailOutbox.create({ data: { invitationId: id, generation, encryptedPayload: encryptPayload(payload(inv.email, v.title, v.assessment.organization.name, origin, secret.token, expiresAt)) } });
         await tx.auditLog.create({ data: { actorId: user.id, organizationId: v.assessment.organizationId, action: "ASSESSMENT_INVITATION_RESENT", entityType: "Invitation", entityId: id, details: { generation } } });
         return { id };
-    });
+    }, txOptions);
 }
 export async function revokeInvitation(user: PublicUser, versionId: string, id: string) {
     return db.$transaction(async (tx) => {
@@ -120,7 +128,7 @@ export async function revokeInvitation(user: PublicUser, versionId: string, id: 
             await tx.auditLog.create({ data: { actorId: user.id, organizationId: v.assessment.organizationId, action: "ASSESSMENT_INVITATION_REVOKED", entityType: "Invitation", entityId: id } });
         }
         return { id };
-    });
+    }, txOptions);
 }
 async function eligibleRecipient(tx: Prisma.TransactionClient, user: PublicUser, hash: string) {
     const inv = await tx.invitation.findUnique({ where: { tokenHash: hash }, include: { assessmentVersion: { include: { assessment: { include: { organization: true } } } } } });
@@ -131,7 +139,7 @@ async function eligibleRecipient(tx: Prisma.TransactionClient, user: PublicUser,
         throw new ApiError(404, "Invitation unavailable.");
     return inv;
 }
-export async function inspectInvitation(user: PublicUser, token: string) { return db.$transaction(async (tx) => { const i = await eligibleRecipient(tx, user, tokenHash(token)); return { title: i.assessmentVersion.title, organization: i.assessmentVersion.assessment.organization.name, durationMinutes: i.assessmentVersion.durationMinutes, maximumMarks: i.assessmentVersion.targetMarks.toFixed(2), expiresAt: i.expiresAt, state: i.state }; }); }
+export async function inspectInvitation(user: PublicUser, token: string) { return db.$transaction(async (tx) => { const i = await eligibleRecipient(tx, user, tokenHash(token)); return { title: i.assessmentVersion.title, organization: i.assessmentVersion.assessment.organization.name, durationMinutes: i.assessmentVersion.durationMinutes, maximumMarks: i.assessmentVersion.targetMarks.toFixed(2), expiresAt: i.expiresAt, state: i.state }; }, txOptions); }
 export async function acceptInvitation(user: PublicUser, token: string) {
     return db.$transaction(async (tx) => {
         const hash = tokenHash(token);
@@ -147,7 +155,7 @@ export async function acceptInvitation(user: PublicUser, token: string) {
         if (verified.count) await tx.emailVerification.updateMany({ where: { userId: user.id, consumedAt: null }, data: { consumedAt: new Date() } });
         await tx.auditLog.create({ data: { actorId: user.id, organizationId: inv.assessmentVersion.assessment.organizationId, action: "ASSESSMENT_INVITATION_ACCEPTED", entityType: "Invitation", entityId: inv.id } });
         return { id: inv.id };
-    });
+    }, txOptions);
 }
 export async function candidateAssignments(user: PublicUser) { return db.invitation.findMany({ where: { candidateId: user.id, state: "ACCEPTED", assessmentVersion: { state: "PUBLISHED", assessment: { archivedAt: null, organization: { status: "ACTIVE" } } } }, select: { id: true, acceptedAt: true, assessmentVersion: { select: { title: true, version: true, durationMinutes: true, opensAt: true, closesAt: true, targetMarks: true, assessment: { select: { organization: { select: { name: true } } } } } } }, orderBy: { acceptedAt: "desc" }, take: 100 }); }
 export async function candidateAssessment(user: PublicUser, id: string) {
@@ -158,5 +166,5 @@ export async function candidateAssessment(user: PublicUser, id: string) {
             throw new ApiError(404, "Assigned assessment not found.");
         const v = inv.assessmentVersion;
         return { invitationId: id, version: v.version, organization: v.assessment.organization.name, opensAt: v.opensAt, closesAt: v.closesAt, assessment: { title: v.title, durationMinutes: v.durationMinutes, totalMarks: v.targetMarks.toFixed(2), supportedLanguages: v.supportedLanguages } };
-    });
+    }, txOptions);
 }

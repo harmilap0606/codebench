@@ -6,6 +6,7 @@ import portalStyles from "@/components/auth/identity.module.css";
 import { requirePageUser } from "@/lib/server/auth";
 import { candidateAssessment } from "@/lib/server/invitations";
 import { ApiError, uuidPattern } from "@/lib/server/http";
+import { assessmentLanguageCatalog } from "@/lib/assessment-languages";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
       <div className={styles.detailGrid}>
         {data.opensAt && <div className={styles.detailItem}><span>Opens (UTC)</span><strong>{data.opensAt.toLocaleString("en-US", { timeZone: "UTC" })}</strong></div>}
         {data.closesAt && <div className={styles.detailItem}><span>Closes (UTC)</span><strong>{data.closesAt.toLocaleString("en-US", { timeZone: "UTC" })}</strong></div>}
-        <div className={styles.detailItem}><span>Languages</span><strong>{data.assessment.supportedLanguages.join(" · ")}</strong></div>
+        <div className={styles.detailItem}><span>Languages</span><strong>{data.assessment.supportedLanguages.map(language => assessmentLanguageCatalog[language].label).join(" · ")}</strong></div>
         <div className={styles.detailItem}><span>Attempts</span><strong>One per published version</strong></div>
       </div>
       <p className={styles.notice}>Questions are delivered only after an authorized attempt starts. Answer keys, hidden tests, and reference solutions remain private.</p>

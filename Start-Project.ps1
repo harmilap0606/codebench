@@ -51,7 +51,7 @@ if ($Initialize) {
    --entrypoint node recruitlab-development-web:latest '--input-type=module'
  if ($LASTEXITCODE -ne 0) { throw 'Shared queue check failed. Existing services were not stopped.' }
  # Agree no new shared traffic during the preflight and mode switch.
- dc stop web validation-worker grading-worker attempt-worker mail-worker
+ dc stop web validation-worker grading-worker analysis-worker attempt-worker mail-worker
  $names=@(& docker ps -a --format '{{.Names}}')
  if ($LASTEXITCODE -ne 0) { throw 'Could not list existing containers.' }
  $gateway='false'
@@ -80,7 +80,7 @@ for ($i=0;$i -lt 60;$i++) {
 if (-not $healthy) { dc logs --tail 30 web;throw 'Web did not become healthy. No new workers started by this step.' }
 dc exec -T web node scripts/db-check.mjs
 dc exec -T web node scripts/check-aiven-judge.mjs
-dc up -d --no-deps validation-worker grading-worker attempt-worker mail-worker
+dc up -d --no-deps validation-worker grading-worker analysis-worker attempt-worker mail-worker
 dc ps
 if ($Initialize) {
  @{LockHash=$lockHash;Mode='Aiven-local-3001'} | ConvertTo-Json |

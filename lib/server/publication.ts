@@ -4,7 +4,7 @@ import type { PublicUser } from "../auth/contracts";
 import { db } from "./db";
 import { ApiError } from "./http";
 import { assertCanGenerateAssessments, authoringDTO, loadAuthoringVersion } from "./authoring";
-import { POLICY, contentDigest, eligible, executionProfile, structuralIssues, validationTasks } from "../validation/core";
+import { POLICY, contentDigest, eligible, executionProfile, sameValidationContent, structuralIssues, validationTasks } from "../validation/core";
 async function lock(tx: Prisma.TransactionClient, id: string) { await tx.$queryRaw `SELECT id FROM "AssessmentVersion" WHERE id=${id}::uuid FOR UPDATE`; }
 function profile() { try {
     return executionProfile();
@@ -40,11 +40,15 @@ export async function queueValidation(user: PublicUser, id: string, revision: nu
         const existing = await tx.assessmentValidation.findUnique({ where: { assessmentVersionId_revision: { assessmentVersionId: id, revision } } });
         if (existing) {
             if (existing.state === "UNAVAILABLE") {
+                if (!sameValidationContent(existing, draft))
+                    throw new ApiError(409, "The draft content changed after this validation. Reload and validate the current draft revision.");
                 if (existing.policyVersion !== POLICY || !eligible({ ...existing, state: "PASSED" }, draft, configured))
-                    throw new ApiError(409, "Execution settings changed. Save the draft as a new revision before validating again.");
-                await tx.validationCase.updateMany({ where: { validationId: existing.id, state: { in: ["UNAVAILABLE", "RUNNING"] } }, data: { state: "PENDING", judgeToken: null, submittedAt: null, statusId: null, verdict: null } });
+                    throw new ApiError(409, "Judge0 execution settings changed since this validation. Save the draft to a new revision before retrying.");
+                await tx.validationCase.updateMany({ where: { validationId: existing.id }, data: { state: "PENDING", judgeToken: null, submittedAt: null, statusId: null, verdict: null, time: null, memory: null } });
                 await tx.assessmentValidation.update({ where: { id: existing.id }, data: { state: "QUEUED", leaseOwner: null, leaseUntil: null, finishedAt: null, issues: [] } });
                 await tx.auditLog.create({ data: { actorId: user.id, organizationId: draft.organizationId, action: "ASSESSMENT_VALIDATION_RETRIED", entityType: "AssessmentValidation", entityId: existing.id } });
+            } else if (existing.state === "FAILED") {
+                throw new ApiError(409, "Validation failed for this saved revision. Review the reported issues, correct the affected question or settings, and save to create a new draft revision. You do not need a new assessment version.");
             }
             return { id: existing.id };
         }
@@ -107,7 +111,7 @@ export async function clonePublished(user: PublicUser, id: string) {
             const q = item.questionVersion;
             const identity = await tx.question.create({ data: { organizationId: v.assessment.organizationId, ownerId: v.assessment.ownerId } });
             const copy = await tx.questionVersion.create({ data: { questionId: identity.id, kind: q.kind, title: q.title, statement: q.statement, topic: q.topic, difficulty: q.difficulty, explanation: q.explanation, inputFormat: q.inputFormat, outputFormat: q.outputFormat, constraints: q.constraints, cpuTimeMs: q.cpuTimeMs, wallTimeMs: q.wallTimeMs, memoryKb: q.memoryKb,
-                    options: { create: q.options.map(o => ({ position: o.position, text: o.text, isCorrect: o.isCorrect })) }, tests: { create: q.tests.map(t => ({ position: t.position, visibility: t.visibility, input: t.input, expectedOutput: t.expectedOutput, explanation: t.explanation, weight: t.weight })) }, languages: { create: q.languages.map(l => ({ language: l.language, starterCode: l.starterCode, referenceSolution: l.referenceSolution })) } } });
+                    options: { create: q.options.map(o => ({ position: o.position, text: o.text, isCorrect: o.isCorrect })) }, tests: { create: q.tests.map(t => ({ position: t.position, visibility: t.visibility, input: t.input, expectedOutput: t.expectedOutput, explanation: t.explanation, weight: t.weight })) }, languages: { create: q.languages.map(l => ({ language: l.language, executionMode: l.executionMode, starterCode: l.starterCode, testHarnessCode: l.testHarnessCode, referenceSolution: l.referenceSolution })) } } });
             await tx.assessmentItem.create({ data: { assessmentVersionId: next.id, questionVersionId: copy.id, position: item.position, marks: item.marks, negativePenalty: item.negativePenalty } });
         }
         await tx.assessment.update({ where: { id: v.assessmentId }, data: { updatedAt: new Date() } });

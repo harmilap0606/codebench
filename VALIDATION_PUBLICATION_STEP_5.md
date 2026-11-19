@@ -27,7 +27,7 @@ This incremental patch follows the successful Step 4 authoring migration and smo
 - Topic targets, if supplied, must match actual marks by topic; they are not another score multiplier.
 - Coding: existing bounded limits, allowed languages, nonempty references, samples, positive-weight hidden cases and zero-weight samples.
 - Policy identifier records output comparison and the planned weighted-hidden grading convention. This milestone does NOT award candidate scores. Candidate grading will use maximum marks × passed hidden weight / total hidden weight, with a defined rounding policy before that feature ships. MCQ penalties and test weights are frozen now.
-- No custom checker, function-signature harness or floating-point tolerance is implemented; stdin/stdout only.
+- No custom checker or floating-point tolerance is implemented. Later coding modes preserve Python/JavaScript function harnesses, add complete-program SCRIPT execution for other languages, and run SQL queries against a fresh SQLite database populated by each test's fixture SQL.
 - The execution fingerprint covers endpoint and language IDs; policy changes invalidate eligibility. After changing the Judge0 installation/runtime version, save and revalidate affected drafts rather than reusing old evidence. Automatic remote image/version attestation is not implemented.
 
 ## Durability, retries and bounds
@@ -98,7 +98,7 @@ docker compose -f compose.dev.yaml exec web node scripts/db-check.mjs
 The database check must pass and verify all nine immutability triggers are enabled.
 
 ## Start worker
-Keep Ubuntu/Judge0 and the Windows SSH tunnel running. Existing .env.local must contain the already verified JUDGE0_AUTH_TOKEN, JUDGE0_PYTHON_ID=71, JUDGE0_JAVASCRIPT_ID=63 and app DATABASE_URL. Do not copy migration credentials into runtime settings.
+Keep Ubuntu/Judge0 and the Windows SSH tunnel running. Existing .env.local must contain the already verified JUDGE0_AUTH_TOKEN, JUDGE0_PYTHON_ID=71, JUDGE0_JAVASCRIPT_ID=63 and app DATABASE_URL. Configure additional language IDs from that Judge0 instance's `/languages` endpoint when those languages are selected; IDs vary by installation. Do not copy migration credentials into runtime settings.
 ```powershell
 docker compose -f compose.worker.yaml up -d validation-worker
 docker compose -f compose.worker.yaml ps

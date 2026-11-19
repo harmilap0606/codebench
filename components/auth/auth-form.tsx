@@ -19,7 +19,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
   return <main className={`${styles.shell} ${styles.authShell}`}><header className={styles.header}><Link className={styles.brand} href="/">CodeBench</Link><Link href="/practice">Practice workspace</Link></header>
     <section className={styles.card}><h1>{registration ? "Create your account" : "Welcome back"}</h1><p className={styles.muted}>{registration ? "Every new account starts as a candidate. Recruiter access is granted by an administrator." : "Sign in to access your recruitment workspace."}</p>
-      <form onSubmit={submit}>
+      <form method="post" onSubmit={submit}>
         {registration && <><label className={styles.label} htmlFor="name">Full name</label><input className={styles.input} id="name" name="name" autoComplete="name" maxLength={120} required disabled={busy}/></>}
         <label className={styles.label} htmlFor="email">Email</label><input className={styles.input} id="email" name="email" type="email" autoComplete="username" maxLength={254} required disabled={busy}/>
         <label className={styles.label} htmlFor="password">Password</label><input className={styles.input} id="password" name="password" type="password" autoComplete={registration ? "new-password" : "current-password"} minLength={registration ? 12 : 1} maxLength={128} required disabled={busy}/>

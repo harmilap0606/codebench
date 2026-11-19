@@ -15,8 +15,23 @@ import {
   blankCode,
   GRADING_POLICY,
 } from "../lib/grading/core";
+import { executionForTest } from "../lib/grading/source";
 const owner = randomUUID(),
   sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const workerJobInclude = {
+  ...jobInclude,
+  questions: {
+    ...jobInclude.questions,
+    include: {
+      ...jobInclude.questions.include,
+      item: {
+        include: {
+          questionVersion: { include: { languages: true } },
+        },
+      },
+    },
+  },
+} satisfies Prisma.GradeJobInclude;
 let stop = false;
 for (const signal of ["SIGINT", "SIGTERM"])
   process.on(signal, () => {
@@ -122,7 +137,7 @@ function load(tx: Prisma.TransactionClient, id: string) {
   return tx.gradeJob.findUniqueOrThrow({
     where: { id },
     include: {
-      ...jobInclude,
+      ...workerJobInclude,
       attempt: {
         include: {
           candidate: true,
@@ -266,10 +281,21 @@ async function step(id: string) {
   if (!token) {
     const source = q.codeSubmission;
     if (!source) throw Error("MISSING_FINAL_SOURCE");
+    const language = q.item.questionVersion.languages.find(
+      (item) => item.language === source.language,
+    );
+    if (!language) throw Error("MISSING_QUESTION_LANGUAGE");
+    const languageId = profile.languageIds[source.language];
+    if (!languageId) throw Error("LANGUAGE_NOT_CONFIGURED");
+    const execution = executionForTest(
+      source.sourceCode,
+      language.executionMode,
+      language.testHarnessCode,
+      c.testCase.input,
+    );
     token = await createReferenceExecution({
-      languageId: profile[source.language],
-      source: source.sourceCode,
-      stdin: c.testCase.input,
+      languageId,
+      ...execution,
       cpuTimeMs: q.item.questionVersion.cpuTimeMs!,
       wallTimeMs: q.item.questionVersion.wallTimeMs!,
       memoryKb: q.item.questionVersion.memoryKb!,

@@ -78,7 +78,7 @@ export async function startAttempt(user: PublicUser, id: string) {
         return { attempt: await receipt(tx, a, now) };
     }, txOptions);
 }
-const candidateItemSelect = { id: true, position: true, marks: true, negativePenalty: true, questionVersion: { select: { kind: true, title: true, statement: true, inputFormat: true, outputFormat: true, constraints: true, cpuTimeMs: true, wallTimeMs: true, memoryKb: true, options: { orderBy: { position: 'asc' }, select: { id: true, position: true, text: true } }, tests: { where: { visibility: 'SAMPLE' }, orderBy: { position: 'asc' }, select: { position: true, input: true, expectedOutput: true, explanation: true } }, languages: { select: { language: true, starterCode: true } } } } } satisfies Prisma.AssessmentItemSelect;
+const candidateItemSelect = { id: true, position: true, marks: true, negativePenalty: true, questionVersion: { select: { kind: true, title: true, statement: true, inputFormat: true, outputFormat: true, constraints: true, cpuTimeMs: true, wallTimeMs: true, memoryKb: true, options: { orderBy: { position: 'asc' }, select: { id: true, position: true, text: true } }, tests: { where: { visibility: 'SAMPLE' }, orderBy: { position: 'asc' }, select: { position: true, input: true, expectedOutput: true, explanation: true } }, languages: { select: { language: true, executionMode: true, starterCode: true } } } } } satisfies Prisma.AssessmentItemSelect;
 export async function attemptDetails(user: PublicUser, id: string) {
     return db.$transaction(async (tx) => {
         const { a: loaded, inv } = await owned(tx, user, id), now = await databaseNow(tx), a = await expireAttempt(tx, loaded, now), v = inv.assessmentVersion;

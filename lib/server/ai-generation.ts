@@ -5,6 +5,7 @@ import { z } from "zod";
 import { sanitizeBriefText } from "../ai/contracts";
 import { getAssessmentGenerator } from "../ai/provider";
 import { ASSESSMENT_PROMPT_VERSION } from "../ai/prompts/assessment-v1";
+import { generationRetryAvailable, generationLeaseMs } from "../ai/generation-retry";
 import { assertEditable } from "../authoring/contracts";
 import type { PublicUser } from "../auth/contracts";
 import { db } from "./db";
@@ -19,8 +20,6 @@ import {
 } from "./authoring";
 
 const briefSchema = z.object({ text: z.string().min(1).max(16000) }).strict();
-const leaseMs = 6 * 60 * 1000;
-
 function assertRevision(state: string, revision: number, expected: number) {
   try {
     assertEditable(state, revision, expected);
@@ -43,6 +42,15 @@ export async function enqueueAssessmentGeneration(
     assertRevision(version.state, version.revision, input.revision);
     if (version.items.length) {
       throw new ApiError(409, "Generate only into an empty draft. Remove its saved questions or choose another draft.");
+    }
+    const functionCodingColumns = await tx.$queryRaw<{ column_name: string }[]>`
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'QuestionLanguage'
+        AND column_name IN ('executionMode', 'testHarnessCode')`;
+    if (functionCodingColumns.length !== 2) {
+      throw new ApiError(503, "The database is missing function-only coding support. A maintainer must apply migration 20261103000200_function_based_coding before generating coding assessments.");
     }
     const existing = await tx.aiGenerationJob.findFirst({
       where: {
@@ -100,6 +108,7 @@ export async function getAssessmentGenerationStatus(user: PublicUser, id: string
       progress: true,
       error: true,
       updatedAt: true,
+      lockedAt: true,
     },
   });
   if (!job || job.createdById !== user.id) throw new ApiError(404, "Generation job not found.");
@@ -115,8 +124,75 @@ export async function getAssessmentGenerationStatus(user: PublicUser, id: string
     progress: job.progress,
     error: job.error,
     updatedAt: job.updatedAt.toISOString(),
+    retryAvailable: generationRetryAvailable(job.status, job.lockedAt),
     ...(draft ? { draft } : {}),
   };
+}
+
+export async function retryStaleAssessmentGenerationJob(user: PublicUser, id: string) {
+  assertCanGenerateAssessments(user);
+  return db.$transaction(async (tx) => {
+    const initial = await tx.aiGenerationJob.findUnique({
+      where: { id },
+      select: { assessmentVersionId: true, createdById: true },
+    });
+    if (!initial || initial.createdById !== user.id) throw new ApiError(404, "Generation job not found.");
+
+    await tx.$queryRaw`SELECT id FROM "AssessmentVersion" WHERE id=${initial.assessmentVersionId}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "AiGenerationJob" WHERE id=${id}::uuid FOR UPDATE`;
+    const job = await tx.aiGenerationJob.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        assessmentVersionId: true,
+        organizationId: true,
+        createdById: true,
+        status: true,
+        revision: true,
+        brief: true,
+        lockedAt: true,
+        lockedBy: true,
+      },
+    });
+    if (!job || job.createdById !== user.id) throw new ApiError(404, "Generation job not found.");
+    if (!generationRetryAvailable(job.status, job.lockedAt)) {
+      throw new ApiError(409, "Generation is still active. You can restart it after its worker lease expires.");
+    }
+
+    const version = await loadAuthoringVersion(tx, user, job.assessmentVersionId);
+    assertRevision(version.state, version.revision, job.revision);
+    if (version.items.length) {
+      throw new ApiError(409, "The draft is no longer empty. The old generation cannot be restarted.");
+    }
+    if (!briefSchema.safeParse(job.brief).success) {
+      throw new ApiError(409, "The saved brief is unavailable. Enter it again to start a new generation.");
+    }
+
+    const updated = await tx.aiGenerationJob.updateMany({
+      where: { id, status: "RUNNING", lockedAt: job.lockedAt, lockedBy: job.lockedBy },
+      data: {
+        status: "QUEUED",
+        progress: 0,
+        attempts: 0,
+        lockedAt: null,
+        lockedBy: null,
+        error: null,
+      },
+    });
+    if (updated.count !== 1) throw new ApiError(409, "The generation job changed. Refresh the page and try again.");
+
+    await tx.auditLog.create({
+      data: {
+        actorId: user.id,
+        organizationId: job.organizationId,
+        action: "AI_ASSESSMENT_GENERATION_RESTARTED",
+        entityType: "AiGenerationJob",
+        entityId: id,
+        details: { revision: job.revision },
+      },
+    });
+    return { id, status: "QUEUED" as const, progress: 0, retryAvailable: false };
+  }, { maxWait: 20000, timeout: 15000 });
 }
 
 export async function markAssessmentGenerationReviewed(user: PublicUser, id: string, revision: number) {
@@ -124,9 +200,9 @@ export async function markAssessmentGenerationReviewed(user: PublicUser, id: str
   return db.$transaction(async (tx) => {
     const job = await tx.aiGenerationJob.findUnique({
       where: { id },
-      select: { id: true, assessmentVersionId: true, organizationId: true, createdById: true, status: true },
+      select: { id: true, assessmentVersionId: true, organizationId: true, status: true },
     });
-    if (!job || job.createdById !== user.id) throw new ApiError(404, "Generation job not found.");
+    if (!job) throw new ApiError(404, "Generation job not found.");
     await tx.$queryRaw`SELECT id FROM "AssessmentVersion" WHERE id=${job.assessmentVersionId}::uuid FOR UPDATE`;
     const version = await loadAuthoringVersion(tx, user, job.assessmentVersionId);
     assertRevision(version.state, version.revision, revision);
@@ -168,7 +244,7 @@ async function workerEligibility(tx: Prisma.TransactionClient, id: string, owner
     },
   });
   if (!job || job.status !== "RUNNING" || job.lockedBy !== owner || !job.lockedAt
-    || Date.now() - job.lockedAt.getTime() > leaseMs) return { valid: false as const };
+    || Date.now() - job.lockedAt.getTime() > generationLeaseMs) return { valid: false as const };
 
   const [creator, membership] = await Promise.all([
     tx.user.findUnique({ where: { id: job.createdById }, select: { status: true, platformRole: true } }),
@@ -194,7 +270,7 @@ async function workerEligibility(tx: Prisma.TransactionClient, id: string, owner
 export async function claimAssessmentGenerationJob(owner: string) {
   return db.$transaction(async (tx) => {
     await tx.aiGenerationJob.updateMany({
-      where: { status: "RUNNING", attempts: { gte: 3 }, lockedAt: { lt: new Date(Date.now() - leaseMs) } },
+      where: { status: "RUNNING", attempts: { gte: 3 }, lockedAt: { lt: new Date(Date.now() - generationLeaseMs) } },
       data: {
         status: "FAILED",
         progress: 100,
@@ -209,7 +285,7 @@ export async function claimAssessmentGenerationJob(owner: string) {
       SET status='RUNNING', "lockedAt"=now(), "lockedBy"=${owner}, attempts=attempts+1, progress=10, "updatedAt"=now()
       WHERE id=(
         SELECT id FROM "AiGenerationJob"
-        WHERE attempts<3 AND (status='QUEUED' OR (status='RUNNING' AND ("lockedAt" IS NULL OR "lockedAt"<now()-interval '6 minutes')))
+        WHERE attempts<3 AND (status='QUEUED' OR (status='RUNNING' AND ("lockedAt" IS NULL OR "lockedAt"<now()-(${generationLeaseMs} * interval '1 millisecond'))))
         ORDER BY "createdAt" LIMIT 1 FOR UPDATE SKIP LOCKED
       )
       RETURNING id`;
@@ -320,11 +396,22 @@ export async function processAssessmentGenerationJob(id: string, owner: string) 
       });
     }, { maxWait: 20000, timeout: 30000 });
   } catch (error) {
+    const code = error instanceof Prisma.PrismaClientKnownRequestError
+      ? error.code
+      : typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"
+        ? error.code
+        : undefined;
     const message = error instanceof ApiError
       ? error.message
-      : error instanceof Prisma.PrismaClientKnownRequestError
+      : code === "P2022"
+        ? "The database is missing a required column. A maintainer must apply migration 20261103000200_function_based_coding before saving coding assessments."
+        : error instanceof Prisma.PrismaClientKnownRequestError
         ? "The database could not save the generated assessment. No partial content was saved; check database connectivity before retrying."
         : "The AI generation worker failed unexpectedly. No partial content was saved; check the worker before retrying.";
+    console.error("AI assessment generation failed.", {
+      errorName: error instanceof Error ? error.name : "UnknownError",
+      ...(code ? { code } : {}),
+    });
     await failJob(id, owner, message);
   }
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ASSESSMENT_LANGUAGES, MAX_ASSESSMENT_LANGUAGES } from "../assessment-languages";
 
 const difficultySchema = z.enum(["EASY", "INTERMEDIATE", "HARD"]);
 const marksSchema = z.string().regex(/^\d{1,6}(\.\d{1,2})?$/).refine((value) => Number(value) > 0);
@@ -16,7 +17,7 @@ export const generationBriefSchema = z.object({
     enabled: z.boolean(),
     penalty: marksSchema.optional(),
   }).strict().optional(),
-  languages: z.array(z.enum(["python", "javascript"])).min(1).max(2)
+  languages: z.array(z.enum(ASSESSMENT_LANGUAGES)).min(1).max(MAX_ASSESSMENT_LANGUAGES)
     .refine((value) => new Set(value).size === value.length, "Duplicate languages.")
     .optional(),
   durationMinutes: z.number().int().min(1).max(240).optional(),
@@ -46,7 +47,7 @@ const missingPrompts: Record<string, string> = {
   marksPerCoding: "How many marks should each coding question carry?",
   negativeMarking: "Should incorrect MCQ answers have a penalty?",
   negativeMarkingPenalty: "What penalty should apply to an incorrect MCQ answer?",
-  languages: "Which coding languages should be allowed: Python, JavaScript, or both?",
+  languages: "Which coding languages should be allowed (up to five): Python, JavaScript, TypeScript, C, C++, C#, Java, Go, Rust, Kotlin, PHP, Swift, or SQL?",
   durationMinutes: "How long should candidates have, in minutes?",
 };
 

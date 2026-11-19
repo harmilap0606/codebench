@@ -1,20 +1,30 @@
 import { createHash } from "node:crypto";
 import { questionSchema, settingsSchema } from "../authoring/contracts";
 import type { DraftDTO } from "../authoring/types";
-export const POLICY = "reference-validation-v1:trim-end-crlf:weighted-hidden";
+import { ASSESSMENT_LANGUAGES, assessmentLanguageCatalog, type AssessmentLanguage } from "../assessment-languages";
+export const POLICY = "reference-validation-v3:multilingual-sql-fixtures:function-harness:trim-end-crlf:weighted-hidden";
 export type Profile = {
-    python: number;
-    javascript: number;
+    languageIds: Partial<Record<AssessmentLanguage, number>>;
     endpoint: string;
 };
 export function executionProfile(env: Record<string, string | undefined> = process.env): Profile {
     const endpoint = new URL(env.JUDGE0_URL ?? "");
     if (!["http:", "https:"].includes(endpoint.protocol) || endpoint.username || endpoint.password || endpoint.search || endpoint.hash)
         throw new Error("Invalid execution configuration");
-    const python = Number(env.JUDGE0_PYTHON_ID), javascript = Number(env.JUDGE0_JAVASCRIPT_ID);
-    if (![python, javascript].every(n => Number.isSafeInteger(n) && n > 0) || !env.JUDGE0_AUTH_TOKEN)
+    if (!env.JUDGE0_AUTH_TOKEN)
         throw new Error("Missing execution configuration");
-    return { python, javascript, endpoint: endpoint.toString().replace(/\/$/, "") };
+    const languageIds: Partial<Record<AssessmentLanguage, number>> = {};
+    for (const language of ASSESSMENT_LANGUAGES) {
+        const rawId = env[assessmentLanguageCatalog[language].judge0Env];
+        if (rawId === undefined || rawId.trim() === "") continue;
+        const id = Number(rawId);
+        if (!Number.isSafeInteger(id) || id <= 0)
+            throw new Error("Invalid execution language configuration");
+        languageIds[language] = id;
+    }
+    if (!languageIds.python || !languageIds.javascript)
+        throw new Error("Missing execution configuration");
+    return { languageIds, endpoint: endpoint.toString().replace(/\/$/, "") };
 }
 function canonical(value: unknown): unknown { if (Array.isArray(value))
     return value.map(canonical); if (value && typeof value === "object")
@@ -30,8 +40,26 @@ export function structuralIssues(draft: DraftDTO): string[] {
     if (!draft.items.length || draft.items.length > 20)
         issues.push("Provide 1–20 questions.");
     for (const [i, item] of draft.items.entries()) {
-        if (!questionSchema.safeParse(item.question).success) {
-            issues.push(`Question ${i + 1} has invalid content or configuration.`);
+        const parsed = questionSchema.safeParse(item.question);
+        if (!parsed.success) {
+            const details = parsed.error.issues.flatMap(issue => {
+                if (issue.code === "invalid_union") {
+                    return issue.errors.flatMap(branch => branch.map(nested => `${nested.path.join(".") || "content"}: ${nested.message}`));
+                }
+                const [field, languageIndex, property] = issue.path;
+                if (field === "languages" && typeof languageIndex === "number" && typeof property === "string") {
+                    const language = item.question.kind === "CODING"
+                        ? item.question.languages[languageIndex]?.language ?? `language ${languageIndex + 1}`
+                        : `language ${languageIndex + 1}`;
+                    const label = property === "testHarnessCode" ? "test harness"
+                        : property === "starterCode" ? "starter function"
+                        : property === "referenceSolution" ? "reference solution"
+                        : property;
+                    return [`${language} ${label}: ${issue.message}`];
+                }
+                return [`${issue.path.join(".") || "content"}: ${issue.message}`];
+            });
+            issues.push(`Question ${i + 1}: ${[...new Set(details)].slice(0, 4).join("; ")}`);
             continue;
         }
         const q = item.question;
@@ -71,7 +99,14 @@ export function outcome(statusId: number, stdout: string | null, expected: strin
     const names: Record<number, string> = { 4: "OUTPUT_MISMATCH", 5: "TIME_LIMIT_EXCEEDED", 6: "COMPILATION_ERROR", 7: "RUNTIME_SIGSEGV", 8: "RUNTIME_SIGXFSZ", 9: "RUNTIME_SIGFPE", 10: "RUNTIME_SIGABRT", 11: "RUNTIME_NZEC", 12: "RUNTIME_OTHER" };
     return { state: "FAILED" as const, verdict: names[statusId] ?? "REFERENCE_EXECUTION_FAILED" };
 }
-export function sameProfile(a: unknown, b: Profile) { const x = a as Profile | null; return Boolean(x && x.python === b.python && x.javascript === b.javascript && x.endpoint === b.endpoint); }
+export function sameProfile(a: unknown, b: Profile) {
+    if (!a || typeof a !== "object" || Array.isArray(a)) return false;
+    const x = a as Partial<Profile>;
+    if (!x.languageIds || typeof x.languageIds !== "object" || x.endpoint !== b.endpoint) return false;
+    const normalized = (ids: Partial<Record<AssessmentLanguage, number>>) =>
+        Object.fromEntries(Object.entries(ids).sort(([left], [right]) => left.localeCompare(right)));
+    return JSON.stringify(normalized(x.languageIds)) === JSON.stringify(normalized(b.languageIds));
+}
 export function eligible(v: {
     state: string;
     revision: number;
@@ -79,6 +114,9 @@ export function eligible(v: {
     policyVersion: string;
     executionProfile: unknown;
 } | null, d: DraftDTO, p: Profile) { return Boolean(v && v.state === "PASSED" && v.revision === d.revision && v.digest === contentDigest(d) && v.policyVersion === POLICY && sameProfile(v.executionProfile, p)); }
+export function sameValidationContent(v: { revision: number; digest: string }, d: DraftDTO) {
+    return v.revision === d.revision && v.digest === contentDigest(d);
+}
 export function validationCompletion(states: string[]): "RUNNING" | "UNAVAILABLE" | "FAILED" | "PASSED" {
     if (states.some(s => s === "UNAVAILABLE"))
         return "UNAVAILABLE";

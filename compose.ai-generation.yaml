@@ -1,5 +1,8 @@
 name: recruitlab-development
 services:
+  web:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
   ai-generation-worker:
     image: recruitlab-development-web:latest
     init: true
@@ -11,6 +14,8 @@ services:
     environment:
       OLLAMA_BASE_URL: "http://host.docker.internal:11434"
       NEXT_TELEMETRY_DISABLED: "1"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - .:/app
       - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro

@@ -6,6 +6,7 @@
     "dev": "next dev --webpack --hostname 127.0.0.1",
     "build": "npm run vendor && prisma generate && next build --webpack",
     "start": "next start --hostname 127.0.0.1",
+    "worker:static-analysis": "node --conditions=react-server --import tsx scripts/analysis-worker.ts",
     "worker:ai-generation": "node --conditions=react-server --import tsx scripts/ai-generation-worker.ts",
     "vendor": "node scripts/vendor-monaco.mjs",
     "postinstall": "npm run vendor",
@@ -15,6 +16,8 @@
     "db:push": "prisma db push"
   },
   "dependencies": {
+    "@lezer/javascript": "1.5.6",
+    "@lezer/python": "1.1.19",
     "@monaco-editor/react": "4.7.0",
     "@prisma/client": "6.12.0",
     "monaco-editor": "0.57.0",

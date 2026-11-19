@@ -187,7 +187,9 @@ async function main() {
       languages: [
         {
           language: "python",
+          executionMode: "SCRIPT",
           starterCode: "# Read stdin",
+          testHarnessCode: "",
           referenceSolution:
             "# PRIVATE_ATTEMPT_REFERENCE\nimport sys\nprint(sum(map(int,sys.stdin.read().split())))",
         },

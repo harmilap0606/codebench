@@ -3,10 +3,11 @@ import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { ApiError } from "./http";
 import { assertEditable, canGenerateAssessments, type QuestionInput, type SettingsInput } from "../authoring/contracts";
+import { generationRetryAvailable } from "../ai/generation-retry";
 import { canAddQuestion, candidatePreview, type DraftDTO } from "../authoring/types";
 import type { PublicUser } from "../auth/contracts";
 export const detailInclude = { assessment: { include: { organization: true } }, topicWeights: true,
-  aiGenerationJobs: { where: { status: { in: ["QUEUED", "RUNNING", "NEEDS_REVIEW"] as const } }, select: { id: true, status: true, progress: true }, orderBy: { createdAt: "desc" as const }, take: 1 },
+  aiGenerationJobs: { where: { status: { in: ["QUEUED", "RUNNING", "NEEDS_REVIEW", "FAILED", "COMPLETED"] as const } }, select: { id: true, status: true, progress: true, lockedAt: true, error: true }, orderBy: { createdAt: "desc" as const }, take: 1 },
   items: { orderBy: { position: "asc" as const }, include: { questionVersion: { include: {
     options: { orderBy: { position: "asc" as const } }, tests: { orderBy: { position: "asc" as const } }, languages: true,
   } } } } } satisfies Prisma.AssessmentVersionInclude;
@@ -14,7 +15,7 @@ type Detail = Prisma.AssessmentVersionGetPayload<{ include: typeof detailInclude
 export function assertCanGenerateAssessments(user: PublicUser) {
   if (!canGenerateAssessments(user)) throw new ApiError(403, "Only recruiters can create or publish assessments.");
 }
-async function assertScope(tx: Prisma.TransactionClient, userId: string, organizationId: string, ownerId?: string) {
+export async function assertScope(tx: Prisma.TransactionClient, userId: string, organizationId: string, ownerId?: string) {
   const [user, organization] = await Promise.all([
     tx.user.findUnique({ where: { id: userId }, select: { status: true, platformRole: true } }),
     tx.organization.findUnique({ where: { id: organizationId }, select: { status: true } }),
@@ -37,8 +38,9 @@ export function authoringDTO(version: Detail): DraftDTO {
     organizationName: version.assessment.organization.name, ownerId: version.assessment.ownerId, version: version.version,
     revision: version.revision, state: version.state, updatedAt: version.updatedAt.toISOString(),
     aiReviewJobId: version.aiGenerationJobs.find(job => job.status === "NEEDS_REVIEW")?.id ?? null,
-    aiGenerationJob: activeGenerationJob?.status === "QUEUED" || activeGenerationJob?.status === "RUNNING"
-      ? { id: activeGenerationJob.id, status: activeGenerationJob.status, progress: activeGenerationJob.progress }
+    aiGenerationJob: activeGenerationJob?.status === "QUEUED" || activeGenerationJob?.status === "RUNNING" || activeGenerationJob?.status === "FAILED"
+      ? { id: activeGenerationJob.id, status: activeGenerationJob.status, progress: activeGenerationJob.progress,
+        retryAvailable: generationRetryAvailable(activeGenerationJob.status, activeGenerationJob.lockedAt), error: activeGenerationJob.error }
       : null,
     settings: { title: version.title, jobTitle: version.jobTitle, jobDescription: version.jobDescription, skills: version.skills,
       experienceLevel: version.experienceLevel, difficulty: version.difficulty, durationMinutes: version.durationMinutes,
@@ -54,7 +56,7 @@ export function authoringDTO(version: Detail): DraftDTO {
       const question: QuestionInput = q.kind === "MCQ" ? { ...common, kind: "MCQ", explanation: q.explanation ?? "", options: q.options.map(o => ({ text: o.text, isCorrect: o.isCorrect })) }
         : { ...common, kind: "CODING", negativePenalty: "0", inputFormat: q.inputFormat ?? "", outputFormat: q.outputFormat ?? "", constraints: q.constraints ?? "",
           cpuTimeMs: q.cpuTimeMs ?? 2000, wallTimeMs: q.wallTimeMs ?? 5000, memoryKb: q.memoryKb ?? 128000,
-          languages: q.languages.map(l => ({ language: l.language, starterCode: l.starterCode, referenceSolution: l.referenceSolution })),
+          languages: q.languages.map(l => ({ language: l.language, executionMode: l.executionMode, starterCode: l.starterCode, testHarnessCode: l.testHarnessCode, referenceSolution: l.referenceSolution })),
           tests: q.tests.map(t => ({ visibility: t.visibility, input: t.input, expectedOutput: t.expectedOutput, explanation: t.explanation ?? "", weight: t.weight })) };
       return { id: item.id, position: item.position, question };
     }) };

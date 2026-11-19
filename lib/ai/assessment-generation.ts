@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { questionSchema, settingsSchema } from "../authoring/contracts";
+import { ASSESSMENT_LANGUAGES, MAX_ASSESSMENT_LANGUAGES } from "../assessment-languages";
 
 const amountPattern = /^[0-9]{1,6}(\.[0-9]{1,2})?$/;
 const amountJsonPattern = "^[0-9]{1,6}([.][0-9]{1,2})?$";
@@ -128,9 +129,29 @@ export const completeAssessmentSchema = z.object({
     }
     if (question.kind === "CODING") {
       const generatedLanguages = new Set(question.languages.map((language) => language.language));
+      const generatedSqlQuestion = generatedLanguages.has("sql");
+      const requiredLanguages = generatedSqlQuestion
+        ? ["sql" as const]
+        : settings.supportedLanguages.filter((language) => language !== "sql");
       if (question.languages.some((language) => !settings.supportedLanguages.includes(language.language))
-        || settings.supportedLanguages.some((language) => !generatedLanguages.has(language))) {
-        ctx.addIssue({ code: "custom", path: ["questions", index, "languages"], message: "Every coding question must provide a solution for each enabled assessment language." });
+        || requiredLanguages.some((language) => !generatedLanguages.has(language))
+        || (generatedSqlQuestion && question.languages.length !== 1)) {
+        ctx.addIssue({ code: "custom", path: ["questions", index, "languages"], message: "Each coding question must include every enabled programming language, or use SQL alone as a separate question mode." });
+      }
+      for (const [languageIndex, language] of question.languages.entries()) {
+        const expectedMode = language.language === "sql"
+          ? "SQL"
+          : ["python", "javascript"].includes(language.language) ? "FUNCTION" : "SCRIPT";
+        if (language.executionMode !== expectedMode
+          || (expectedMode === "FUNCTION" && (!language.starterCode.trim() || !language.testHarnessCode.trim()))
+          || (expectedMode === "SCRIPT" && !language.starterCode.trim())
+          || (expectedMode === "SQL" && question.tests.some((test) => !test.input.trim()))) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["questions", index, "languages", languageIndex],
+            message: "The language requires its supported execution mode, complete starter/reference code, and valid test fixtures.",
+          });
+        }
       }
     }
   }
@@ -181,7 +202,7 @@ export const generatedAssessmentJsonSchema = {
         targetMarks: { type: "string", pattern: amountJsonPattern },
         desiredMcqCount: { type: "integer", minimum: 0, maximum: 20 },
         desiredCodingCount: { type: "integer", minimum: 0, maximum: 20 },
-        supportedLanguages: { type: "array", minItems: 1, maxItems: 2, items: { type: "string", enum: ["python", "javascript"] } },
+        supportedLanguages: { type: "array", minItems: 1, maxItems: MAX_ASSESSMENT_LANGUAGES, items: { type: "string", enum: ASSESSMENT_LANGUAGES } },
         attemptLimit: { type: "integer", enum: [1] },
         negativeMarking: { type: "boolean" },
         resultVisibility: { type: "string", enum: ["RECRUITER_ONLY", "AFTER_SUBMISSION", "AFTER_CLOSE"] },
@@ -240,15 +261,17 @@ export const generatedAssessmentJsonSchema = {
               cpuTimeMs: { type: "integer", minimum: 100, maximum: 5000 },
               wallTimeMs: { type: "integer", minimum: 100, maximum: 10000 },
               memoryKb: { type: "integer", minimum: 64000, maximum: 128000 },
-              languages: { type: "array", minItems: 1, maxItems: 2, items: {
+              languages: { type: "array", minItems: 1, maxItems: MAX_ASSESSMENT_LANGUAGES, items: {
                 type: "object",
                 additionalProperties: false,
                 properties: {
-                  language: { type: "string", enum: ["python", "javascript"] },
-                  starterCode: { type: "string" },
-                  referenceSolution: { type: "string" },
+                  language: { type: "string", enum: ASSESSMENT_LANGUAGES },
+                  executionMode: { type: "string", enum: ["FUNCTION", "SCRIPT", "SQL"] },
+                  starterCode: { type: "string", minLength: 1, maxLength: 32000 },
+                  testHarnessCode: { type: "string", maxLength: 16000 },
+                  referenceSolution: { type: "string", maxLength: 32000 },
                 },
-                required: ["language", "starterCode", "referenceSolution"],
+                required: ["language", "executionMode", "starterCode", "testHarnessCode", "referenceSolution"],
               } },
               tests: { type: "array", minItems: 2, maxItems: 25, items: {
                 type: "object",

@@ -1,6 +1,10 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { SCORING_NOTICE } from "@/lib/grading/core";
+import {
+  sortAttemptsByMarks,
+  type ResultsSortOrder,
+} from "@/lib/grading/sort-results";
 import s from "@/components/authoring/authoring.module.css";
 type Result = {
   title: string;
@@ -36,7 +40,8 @@ type Result = {
 export default function AuthorResults({ versionId }: { versionId: string }) {
   const [result, setResult] = useState<Result | null>(null),
     [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [sortOrder, setSortOrder] = useState<ResultsSortOrder>("desc");
   const load = useCallback(async () => {
     try {
       const r = await fetch(`/api/assessment-versions/${versionId}/results`, {
@@ -74,6 +79,10 @@ export default function AuthorResults({ versionId }: { versionId: string }) {
       setBusy(false);
     }
   }
+  const sortedAttempts = result
+    ? sortAttemptsByMarks(result.attempts, sortOrder)
+    : [];
+
   return (
     <>
       <p>{SCORING_NOTICE}</p>
@@ -87,12 +96,28 @@ export default function AuthorResults({ versionId }: { versionId: string }) {
           {error}
         </p>
       )}
-      <button
-        className={`${s.button} ${s.secondary}`}
-        onClick={() => void load()}
-      >
-        Refresh results
-      </button>
+      <div className={s.toolbar}>
+        <label className={s.resultsSort}>
+          Sort by marks
+          <select
+            className={s.select}
+            value={sortOrder}
+            onChange={(event) =>
+              setSortOrder(event.target.value === "asc" ? "asc" : "desc")
+            }
+          >
+            <option value="desc">Highest to lowest</option>
+            <option value="asc">Lowest to highest</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          className={`${s.button} ${s.secondary}`}
+          onClick={() => void load()}
+        >
+          Refresh results
+        </button>
+      </div>
       {!result ? (
         <p>Loading results…</p>
       ) : (
@@ -101,7 +126,7 @@ export default function AuthorResults({ versionId }: { versionId: string }) {
             {result.title} · version {result.version}
           </h2>
           {result.attempts.length === 0 && <p>No candidate attempts yet.</p>}
-          {result.attempts.map((a) => (
+          {sortedAttempts.map((a) => (
             <section className={s.panel} key={a.id}>
               <h3>{a.name}</h3>
               <p>{a.email}</p>

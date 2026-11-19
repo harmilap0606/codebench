@@ -279,6 +279,15 @@
   font-weight: 700;
 }
 
+.resultsSort {
+  display: grid;
+  gap: 5px;
+  min-width: 190px;
+  color: #49564d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .input,
 .select,
 .textarea {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ASSESSMENT_LANGUAGES, type AssessmentExecutionMode, type AssessmentLanguage } from '../assessment-languages';
 export const MAX_SOURCE_BYTES = 32 * 1024;
 export const MAX_CODE_REVISIONS = 2000;
 export const startRequest = z.object({}).strict();
@@ -6,7 +7,7 @@ const source = z.string().refine(v => new TextEncoder().encode(v).length <= MAX_
 const revision = z.number().int().min(0).max(1000000);
 export const answerRequest = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('MCQ'), revision, optionId: z.uuid().nullable() }).strict(),
-    z.object({ kind: z.literal('CODING'), revision, language: z.enum(['python', 'javascript']), sourceCode: source }).strict(),
+    z.object({ kind: z.literal('CODING'), revision, language: z.enum(ASSESSMENT_LANGUAGES), sourceCode: source }).strict(),
 ]);
 export const submitRequest = z.object({ revision }).strict();
 export type AnswerInput = z.infer<typeof answerRequest>;
@@ -65,14 +66,15 @@ export type CandidateQuestion = {
         explanation: string | null;
     }[];
     languages: {
-        language: 'python' | 'javascript';
+        language: AssessmentLanguage;
+        executionMode: AssessmentExecutionMode;
         starterCode: string;
     }[];
     answer: {
         revision: number;
         optionId: string | null;
         codeSubmission: {
-            language: 'python' | 'javascript';
+            language: AssessmentLanguage;
             sourceCode: string;
         } | null;
     };

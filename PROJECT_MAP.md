@@ -17,14 +17,22 @@ assessments. Its core path is:
    membership.
 2. A recruiter creates a draft assessment and authors MCQ/coding questions.
 3. The versioned draft is structurally checked and its reference solutions run
-   against configured test cases by the validation worker and Judge0.
+   against configured test cases by the validation worker and Judge0. New
+   function-mode coding questions keep the candidate's solution function
+   separate from a private per-language stdin/parser/call/print harness; legacy
+   questions continue to run as complete stdin/stdout programs. Assessment
+   languages are cataloged separately from the Python/JavaScript practice
+   subset; TypeScript, C, C++, C#, Java, Go, Rust, Kotlin, PHP and Swift use
+   SCRIPT mode, while SQL is a separate SQLite fixture/query mode.
 4. A recruiter reviews and publishes the exact validated revision. Published
    versions and question versions are frozen.
 5. Candidates receive email invitations, accept them while signed in with the
    invited email, and complete one timed attempt with server-saved answers.
 6. A separate grading worker runs final saved code against hidden cases and
-   computes deterministic scores. Recruiters see answer/code evidence; candidate
-   score visibility follows the published assessment rule.
+   computes deterministic scores. A separate bounded parser records advisory
+   Python/JavaScript syntax metrics; these do not affect scores or ranks.
+   Recruiters see answer/code evidence; candidate score visibility follows the
+   published assessment rule.
 
 There is also a separate signed-in practice editor and an older curated-problem
 practice API. Practice activity does not affect hiring-assessment scores.
@@ -51,11 +59,11 @@ Developer" is not evidence of an implemented AI runtime.
   Judge0 service through `lib/server/judge.ts`. It is not executed in the web
   process. Request-side limits do not by themselves prove the Judge0 host is
   securely isolated.
-- **Workers:** `scripts/ai-generation-worker.ts`, `validation-worker.ts`, `grading-worker.ts`,
-  `attempt-worker.ts` and `mail-worker.ts` are separate Node processes. Slow work
-  is persisted in PostgreSQL, claimed with expiring leases/row locks, and
-  updated by workers; worker calls should not be replaced by long synchronous
-  HTTP requests.
+- **Workers:** `scripts/ai-generation-worker.ts`, `validation-worker.ts`,
+  `grading-worker.ts`, `analysis-worker.ts`, `attempt-worker.ts` and
+  `mail-worker.ts` are separate Node processes. Slow work is persisted in
+  PostgreSQL, claimed with expiring leases/row locks, and updated by workers;
+  worker calls should not be replaced by long synchronous HTTP requests.
 - **Practice persistence:** the separate practice/editor path uses private JSON
   files under `.data/`, not the assessment schema. This storage is not suitable
   for ephemeral or multi-replica deployment.
@@ -108,6 +116,17 @@ client component. New server-only provider code should follow the existing
 - Published versions are immutable. Changes start from a cloned next draft.
 - Candidate answers use per-answer revision checks and immutable code submission
   revisions. The server/database clock controls attempt deadlines.
+- Function-mode submissions contain only candidate function code. Validation
+  and grading append the versioned private test harness; the candidate API
+  returns only the starter function and execution mode, never the harness or
+  reference solution. Existing `SCRIPT` questions retain their complete-program
+  execution behavior.
+- `lib/assessment-languages.ts` is the assessment catalog for labels, Monaco
+  IDs, default modes and per-instance Judge0 environment variable names. At
+  most five languages can be enabled per assessment. SQL must be the sole
+  language on its question and runs with a per-test fixture in a fresh SQLite
+  database. Practice remains Python/JavaScript-only; syntax metrics remain
+  parser-backed only for those same two languages.
 - Existing scoring is deterministic: MCQ rules plus weighted hidden-test
   execution, integer hundredths and defined rounding. Infrastructure errors
   remain unscored/retryable; they must not be presented as candidate failure or
@@ -202,6 +221,9 @@ client component. New server-only provider code should follow the existing
   validation/publication, invitations/email, attempts and grading foundations.
 - `migrations/20261019000100_standalone_email_verification`: verification
   lifecycle/outbox.
+- `migrations/20261103000200_function_based_coding`: adds function-only
+  submissions and private test harnesses while defaulting existing questions
+  to the unchanged complete-program mode.
 - `migration_lock.toml`: Prisma provider lock.
 - Apply reviewed migrations using the repository's migration workflow. Do not
   reset shared data, edit already-applied migrations, or use `db push` against

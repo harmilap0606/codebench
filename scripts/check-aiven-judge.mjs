@@ -26,12 +26,29 @@
     throw new Error("Unexpected language-list response.");
   }
 
-  for (const [label, variable] of [
-    ["Python", "JUDGE0_PYTHON_ID"],
-    ["JavaScript", "JUDGE0_JAVASCRIPT_ID"]
+  for (const [label, variable, expectedName, required] of [
+    ["Python", "JUDGE0_PYTHON_ID", /python/i, true],
+    ["JavaScript", "JUDGE0_JAVASCRIPT_ID", /javascript/i, true],
+    ["TypeScript", "JUDGE0_TYPESCRIPT_ID", /typescript/i, false],
+    ["C", "JUDGE0_C_ID", /^C(?:\s|\()/i, false],
+    ["C++", "JUDGE0_CPP_ID", /C\+\+/i, false],
+    ["C#", "JUDGE0_CSHARP_ID", /C#|C Sharp/i, false],
+    ["Java", "JUDGE0_JAVA_ID", /^Java(?:\s|\()/i, false],
+    ["Go", "JUDGE0_GO_ID", /\bGo\b/i, false],
+    ["Rust", "JUDGE0_RUST_ID", /rust/i, false],
+    ["Kotlin", "JUDGE0_KOTLIN_ID", /kotlin/i, false],
+    ["PHP", "JUDGE0_PHP_ID", /php/i, false],
+    ["Swift", "JUDGE0_SWIFT_ID", /swift/i, false],
+    ["SQL", "JUDGE0_SQL_ID", /sql.*sqlite|sqlite.*sql/i, false]
   ]) {
-    const id = Number(process.env[variable]);
-    const match = languages.find(language => language.id === id);
+    const rawId = process.env[variable]?.trim();
+    if (!rawId) {
+      if (required) throw new Error(label + " language ID is required.");
+      console.log(label + " language ID is not configured; assessment execution is unavailable.");
+      continue;
+    }
+    const id = Number(rawId);
+    const match = languages.find(language => language.id === id && expectedName.test(language.name));
 
     if (!Number.isInteger(id) || id <= 0 || !match) {
       throw new Error(label + " language ID is missing or unavailable.");

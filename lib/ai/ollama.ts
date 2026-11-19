@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { ASSESSMENT_LANGUAGES } from "../assessment-languages";
 import { ApiError } from "../server/http";
 import {
   completeAssessmentSchema,
@@ -31,7 +32,7 @@ const responseSchema = {
       },
       required: ["enabled"],
     },
-    languages: { type: "array", items: { type: "string", enum: ["python", "javascript"] } },
+    languages: { type: "array", items: { type: "string", enum: ASSESSMENT_LANGUAGES } },
     durationMinutes: { type: "integer" },
     extraConstraints: { type: "string" },
     toneStyle: { type: "string" },
@@ -43,6 +44,14 @@ const ollamaResponseSchema = z.object({
     role: z.literal("assistant"),
     content: z.string().max(512 * 1024),
   }),
+});
+const ollamaStreamChunkSchema = z.object({
+  message: z.object({
+    role: z.literal("assistant"),
+    content: z.string().max(512 * 1024),
+  }).optional(),
+  done: z.boolean().optional(),
+  error: z.string().optional(),
 });
 
 async function readJsonBounded(response: Response, maxBytes = 64 * 1024): Promise<unknown> {
@@ -65,6 +74,71 @@ async function readJsonBounded(response: Response, maxBytes = 64 * 1024): Promis
   } catch {
     throw new ApiError(502, "Ollama returned an invalid response. No draft was changed.");
   }
+}
+
+async function readOllamaStream(response: Response, maxBytes: number): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) throw new ApiError(502, "Ollama returned an empty response. No draft was changed.");
+
+  const decoder = new TextDecoder();
+  let pending = "";
+  let bytes = 0;
+  let contentBytes = 0;
+  let content = "";
+  let done = false;
+
+  const readLine = (line: string) => {
+    if (!line.trim()) return;
+    let payload: unknown;
+    try {
+      payload = JSON.parse(line) as unknown;
+    } catch {
+      throw new ApiError(502, "Ollama returned an invalid response. No draft was changed.");
+    }
+    const parsed = ollamaStreamChunkSchema.safeParse(payload);
+    if (!parsed.success) throw new ApiError(502, "Ollama returned no valid structured response. No draft was changed.");
+    if (parsed.data.error) throw new ApiError(502, "Ollama reported an error while generating the response. No draft was changed.");
+    if (parsed.data.message) {
+      contentBytes += Buffer.byteLength(parsed.data.message.content);
+      if (contentBytes > 512 * 1024) {
+        throw new ApiError(502, "Ollama response exceeded the allowed size. No draft was changed.");
+      }
+      content += parsed.data.message.content;
+    }
+    if (parsed.data.done) done = true;
+  };
+
+  try {
+    while (true) {
+      const { done: streamEnded, value } = await reader.read();
+      if (streamEnded) break;
+      bytes += value.byteLength;
+      if (bytes > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        throw new ApiError(502, "Ollama response exceeded the allowed size. No draft was changed.");
+      }
+
+      pending += decoder.decode(value, { stream: true });
+      let newline = pending.indexOf("\n");
+      while (newline !== -1) {
+        readLine(pending.slice(0, newline));
+        pending = pending.slice(newline + 1);
+        newline = pending.indexOf("\n");
+      }
+    }
+    pending += decoder.decode();
+    readLine(pending);
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+
+  if (!done || !content) {
+    throw new ApiError(502, "Ollama ended the response before generation completed. No draft was changed.");
+  }
+  return content;
 }
 
 function configuration() {
@@ -96,8 +170,8 @@ function configuration() {
   }
 
   const timeoutMs = Number(process.env.AI_TIMEOUT_MS ?? "300000");
-  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 300000) {
-    throw new ApiError(503, "AI_TIMEOUT_MS must be between 1000 and 300000 for local model inference.");
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 600000) {
+    throw new ApiError(503, "AI_TIMEOUT_MS must be between 1000 and 600000 for local model inference.");
   }
   return { model, baseUrl: url.origin, timeoutMs };
 }
@@ -112,6 +186,7 @@ async function ollamaChat(
   maxOutputTokens: number,
   contextTokens = 8192,
   maxResponseBytes = 64 * 1024,
+  stream = false,
 ): Promise<string> {
   let response: Response;
   try {
@@ -123,7 +198,7 @@ async function ollamaChat(
         keep_alive: "10m",
         messages: [{ role: "system", content: system }, { role: "user", content: user }],
         format,
-        stream: false,
+        stream,
         think: false,
         options: { temperature: 0, num_predict: maxOutputTokens, num_ctx: contextTokens },
       }),
@@ -143,6 +218,18 @@ async function ollamaChat(
       throw new ApiError(502, `Ollama could not find model "${model}". Pull it first with: ollama pull ${model}`);
     }
     throw new ApiError(502, `Ollama request failed (HTTP ${response.status}). Check the local Ollama service and model.`);
+  }
+
+  if (stream) {
+    try {
+      return await readOllamaStream(response, maxResponseBytes);
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      if (error instanceof Error && error.name === "TimeoutError") {
+        throw new ApiError(504, `Ollama inference timed out after ${Math.round(timeoutMs / 1000)} seconds. Thinking is disabled; try a smaller model or increase AI_TIMEOUT_MS.`);
+      }
+      throw new ApiError(502, "Ollama response stream was interrupted. Check the local Ollama service and model.");
+    }
   }
 
   let payload: unknown;
@@ -171,7 +258,8 @@ export async function generateCompleteAssessment(text: string): Promise<Complete
     generatedAssessmentJsonSchema,
     6144,
     8192,
-    512 * 1024,
+    4 * 1024 * 1024,
+    true,
   );
   let output: unknown;
   try {

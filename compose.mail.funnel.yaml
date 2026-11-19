@@ -1,5 +1,5 @@
 services:
   mail-worker:
     environment:
-      APP_ORIGIN: "https://laptop-bhsmnhq2.tail931157.ts.net"
-      MAIL_PUBLIC_ORIGIN: "https://laptop-bhsmnhq2.tail931157.ts.net"
+      APP_ORIGIN: "https://rahul-victus.tail931157.ts.net"
+      MAIL_PUBLIC_ORIGIN: "https://rahul-victus.tail931157.ts.net"

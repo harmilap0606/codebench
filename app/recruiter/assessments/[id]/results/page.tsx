@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import Portal from "@/components/auth/portal";
 import AuthorResults from "@/components/grading/author-results";
 import { requirePageUser } from "@/lib/server/auth";
@@ -22,7 +23,11 @@ export default async function ResultsPage({
   return (
     <Portal user={user} title="Assessment results">
       <p>
-        <a href={`/recruiter/assessments/${id}`}>Back to assessment</a>
+        <Link href={`/recruiter/assessments/${id}`}>Back to assessment</Link>
+        {" · "}
+        <Link href={`/recruiter/assessments/${id}/leaderboard`}>
+          View leaderboard
+        </Link>
       </p>
       <AuthorResults versionId={id} />
     </Portal>

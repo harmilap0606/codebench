@@ -20,6 +20,16 @@ import { difficultyRubrics } from "../lib/ai/rubrics";
 import { getAiProvider } from "../lib/ai/provider";
 import { ASSESSMENT_GENERATION_SYSTEM_PROMPT } from "../lib/ai/prompts/assessment-v1";
 import { collectSpeechTranscript, speechRecognitionErrorMessage } from "../lib/ai/speech";
+import { generationLeaseMs, generationRetryAvailable } from "../lib/ai/generation-retry";
+
+test("AI generation retry is available only after the running job lease expires", () => {
+  const now = Date.now();
+  assert.equal(generationRetryAvailable("RUNNING", new Date(now - generationLeaseMs - 1), now), true);
+  assert.equal(generationRetryAvailable("RUNNING", new Date(now - generationLeaseMs + 1), now), false);
+  assert.equal(generationRetryAvailable("RUNNING", null, now), true);
+  assert.equal(generationRetryAvailable("QUEUED", new Date(now - generationLeaseMs * 2), now), false);
+  assert.equal(generationRetryAvailable("FAILED", new Date(now - generationLeaseMs * 2), now), false);
+});
 
 function completeAssessmentFixture() {
   return {
@@ -62,18 +72,24 @@ function completeAssessmentFixture() {
       {
         kind: "CODING",
         title: "Sum two integers",
-        statement: "Read two integers and print their sum.",
+        statement: "Implement add(a, b) to return the sum of two integers.",
         topic: "Basics",
         difficulty: "INTERMEDIATE",
         marks: "5",
         negativePenalty: "0",
-        inputFormat: "Two space-separated integers.",
-        outputFormat: "Print their sum.",
+        inputFormat: "Two space-separated integers on one line.",
+        outputFormat: "Print the sum returned by add.",
         constraints: "Both values are between -1000 and 1000.",
         cpuTimeMs: 1000,
         wallTimeMs: 2000,
         memoryKb: 64000,
-        languages: [{ language: "python", starterCode: "", referenceSolution: "a, b = map(int, input().split())\nprint(a + b)" }],
+        languages: [{
+          language: "python",
+          executionMode: "FUNCTION",
+          starterCode: "def add(a, b):\n    pass",
+          testHarnessCode: "import sys\na, b = map(int, sys.stdin.read().split())\nprint(add(a, b))",
+          referenceSolution: "def add(a, b):\n    return a + b",
+        }],
         tests: [
           { visibility: "SAMPLE", input: "2 3\n", expectedOutput: "5\n", explanation: "Positive values.", weight: 0 },
           { visibility: "HIDDEN", input: "-4 9\n", expectedOutput: "5\n", explanation: "Mixed-sign values.", weight: 1 },
@@ -98,6 +114,10 @@ test("assessment generation defaults only to question types not specified by the
   assert.match(ASSESSMENT_GENERATION_SYSTEM_PROMPT, /specifies only coding questions, set MCQ count to 0/);
   assert.match(ASSESSMENT_GENERATION_SYSTEM_PROMPT, /specifies only MCQs, set coding count to 0/);
   assert.match(ASSESSMENT_GENERATION_SYSTEM_PROMPT, /only when the brief specifies neither a count nor a question type/);
+  assert.match(ASSESSMENT_GENERATION_SYSTEM_PROMPT, /Python and JavaScript coding questions must use FUNCTION execution mode/);
+  assert.match(ASSESSMENT_GENERATION_SYSTEM_PROMPT, /Other programming languages must use SCRIPT execution mode/);
+  assert.match(ASSESSMENT_GENERATION_SYSTEM_PROMPT, /SQL questions must use SQL execution mode/);
+  assert.match(ASSESSMENT_GENERATION_SYSTEM_PROMPT, /no more than five languages per assessment/);
 });
 
 test("speech transcripts preserve typed text and separate final from interim words", () => {
@@ -160,6 +180,16 @@ test("full assessment schema requires counts, marks, exact MCQ shape, and enable
   assert.ok(codingLanguage);
   codingLanguage.language = "javascript";
   assert.equal(completeAssessmentSchema.safeParse(wrongLanguages).success, false);
+  const missingHarness = structuredClone(assessment);
+  const codingWithoutHarness = missingHarness.questions[1];
+  assert.ok(codingWithoutHarness && "languages" in codingWithoutHarness && Array.isArray(codingWithoutHarness.languages));
+  codingWithoutHarness.languages[0]!.testHarnessCode = "";
+  assert.equal(completeAssessmentSchema.safeParse(missingHarness).success, false);
+  const fullProgramReference = structuredClone(assessment);
+  const legacyCoding = fullProgramReference.questions[1];
+  assert.ok(legacyCoding && "languages" in legacyCoding && Array.isArray(legacyCoding.languages));
+  legacyCoding.languages[0]!.executionMode = "SCRIPT";
+  assert.equal(completeAssessmentSchema.safeParse(fullProgramReference).success, false);
   const scheduled = {
     ...assessment,
     settings: {
@@ -176,7 +206,18 @@ test("Ollama structured output constrains marks and penalties to plain decimal s
   const schema = generatedAssessmentJsonSchema as {
     properties: {
       settings: { properties: { targetMarks: { pattern?: string } } };
-      questions: { items: { anyOf: Array<{ properties: { marks: { pattern?: string }; negativePenalty: { pattern?: string } } }> } };
+      questions: { items: { anyOf: Array<{ properties: {
+        marks: { pattern?: string };
+        negativePenalty: { pattern?: string };
+        languages?: { items: {
+          required?: string[];
+          properties: {
+            executionMode?: { enum?: string[] };
+            starterCode?: { minLength?: number };
+            testHarnessCode?: { maxLength?: number };
+          };
+        } };
+      } }> } };
     };
   };
   const amountPattern = "^[0-9]{1,6}([.][0-9]{1,2})?$";
@@ -185,6 +226,13 @@ test("Ollama structured output constrains marks and penalties to plain decimal s
     assert.equal(question.properties.marks.pattern, amountPattern);
     if (!("enum" in question.properties.negativePenalty)) {
       assert.equal(question.properties.negativePenalty.pattern, amountPattern);
+    }
+    if (question.properties.languages) {
+      const language = question.properties.languages.items;
+      assert.deepEqual(language.properties.executionMode?.enum, ["FUNCTION", "SCRIPT", "SQL"]);
+      assert.equal(language.properties.starterCode?.minLength, 1);
+      assert.equal(language.properties.testHarnessCode?.maxLength, 16000);
+      assert.ok(language.required?.includes("testHarnessCode"));
     }
   }
 });
@@ -315,7 +363,11 @@ test("Ollama assessment JSON schema forbids extra object properties and bounds q
         additionalProperties?: boolean;
         properties: {
           options?: { items: { additionalProperties?: boolean } };
-          languages?: { items: { additionalProperties?: boolean } };
+          languages?: { items: { additionalProperties?: boolean; required?: string[]; properties: {
+            executionMode?: { enum?: string[] };
+            starterCode?: { minLength?: number };
+            testHarnessCode?: { maxLength?: number };
+          } } };
           tests?: { items: { additionalProperties?: boolean } };
           cpuTimeMs?: { minimum?: number; maximum?: number };
           wallTimeMs?: { minimum?: number; maximum?: number };
@@ -345,7 +397,8 @@ test("brief schema rejects unknown fields and preserves missing values instead o
   assert.deepEqual(generationBriefSchema.parse({ roleTitle: "Engineer" }), { roleTitle: "Engineer" });
   assert.equal(generationBriefSchema.safeParse({ roleTitle: "Engineer", seniority: "junior" }).success, false);
   assert.equal(generationBriefSchema.safeParse({ level: "MEDIUM" }).success, false);
-  assert.equal(generationBriefSchema.safeParse({ languages: ["rust"] }).success, false);
+  assert.equal(generationBriefSchema.safeParse({ languages: ["rust"] }).success, true);
+  assert.equal(generationBriefSchema.safeParse({ languages: ["python", "javascript", "typescript", "rust", "sql", "go"] }).success, false);
 });
 
 test("missing brief requirements produce no more than three follow-up questions", () => {
@@ -475,7 +528,7 @@ test("Ollama provider uses local structured chat and validates the returned brie
   process.env.AI_ENABLED = "true";
   process.env.AI_PROVIDER = "ollama";
   process.env.AI_MODEL = "qwen2.5:3b";
-  process.env.AI_TIMEOUT_MS = "120000";
+  process.env.AI_TIMEOUT_MS = "500000";
   process.env.OLLAMA_BASE_URL = "http://host.docker.internal:11434";
 
   try {
@@ -539,39 +592,58 @@ test("Ollama generates and validates a complete assessment using bounded structu
     OLLAMA_BASE_URL: process.env.OLLAMA_BASE_URL,
   };
   process.env.AI_MODEL = "qwen3:4b";
-  process.env.AI_TIMEOUT_MS = "120000";
+  process.env.AI_TIMEOUT_MS = "500000";
   process.env.OLLAMA_BASE_URL = "http://host.docker.internal:11434";
   const expected = completeAssessmentFixture();
 
   try {
     let request: { url: string; init?: RequestInit } | undefined;
+    const streamedResponse = (content: string) => {
+      const payload = new TextEncoder().encode([
+        JSON.stringify({ message: { role: "assistant", content: content.slice(0, 73) }, done: false }),
+        JSON.stringify({ message: { role: "assistant", content: content.slice(73) }, done: true }),
+        "",
+      ].join("\n"));
+      return new Response(new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(payload.slice(0, 11));
+          controller.enqueue(payload.slice(11, 127));
+          controller.enqueue(payload.slice(127));
+          controller.close();
+        },
+      }), { headers: { "Content-Type": "application/x-ndjson" } });
+    };
     globalThis.fetch = async (input, init) => {
       request = { url: String(input), init };
-      return new Response(JSON.stringify({
-        message: { role: "assistant", content: JSON.stringify(expected) },
-      }), { headers: { "Content-Type": "application/json" } });
+      return streamedResponse(JSON.stringify(expected));
     };
 
     assert.deepEqual(await generateCompleteAssessment("Backend engineer test task"), expected);
     assert.equal(request?.url, "http://host.docker.internal:11434/api/chat");
     const body = JSON.parse(String(request?.init?.body)) as {
       keep_alive: string;
+      stream: boolean;
       think: boolean;
       format: { type: string };
       options: { num_predict: number; num_ctx: number };
       messages: Array<{ role: string; content: string }>;
     };
     assert.equal(body.keep_alive, "10m");
+    assert.equal(body.stream, true);
     assert.equal(body.think, false);
     assert.equal(body.format.type, "object");
     assert.equal(body.options.num_predict, 6144);
     assert.equal(body.options.num_ctx, 8192);
     assert.deepEqual(body.messages.map((message) => message.role), ["system", "user"]);
 
-    globalThis.fetch = async () => new Response(JSON.stringify({
-      message: { role: "assistant", content: JSON.stringify({ ...expected, extra: true }) },
-    }));
+    globalThis.fetch = async () => streamedResponse(JSON.stringify({ ...expected, extra: true }));
     await assert.rejects(() => generateCompleteAssessment("Backend engineer"), /did not meet the required structure/);
+
+    globalThis.fetch = async () => new Response(`${JSON.stringify({
+      message: { role: "assistant", content: JSON.stringify(expected) },
+      done: false,
+    })}\n`);
+    await assert.rejects(() => generateCompleteAssessment("Backend engineer"), /ended the response before generation completed/);
   } finally {
     globalThis.fetch = originalFetch;
     for (const [key, value] of Object.entries(previousEnvironment)) {
