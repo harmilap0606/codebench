@@ -291,16 +291,16 @@
 }
 
 .summary {
-  border-color: #514033;
+  border-color: #174b3b;
   background:
-    radial-gradient(circle at 85% 20%, rgba(197, 138, 91, 0.12), transparent 16rem),
-    linear-gradient(118deg, #403128, #302720 80%);
+    radial-gradient(circle at 85% 20%, rgba(33, 198, 149, 0.14), transparent 16rem),
+    linear-gradient(118deg, #102b24, #111a20 80%);
 }
 
 .summary h2,
 .summary p,
 .summary > p:last-child {
-  color: #f1ece4;
+  color: #f1f8f3;
 }
 
 .navigation {
@@ -346,23 +346,23 @@
 }
 
 :global(html[data-theme="light"]) .summary {
-  border-color: #dfc9b2;
+  border-color: #b9d9c4;
   background:
-    radial-gradient(circle at 85% 20%, rgba(155, 94, 55, 0.1), transparent 16rem),
-    linear-gradient(118deg, #efe0cf, #f5ece2 80%);
-  box-shadow: 0 14px 34px rgba(65, 44, 27, 0.08);
+    radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.12), transparent 16rem),
+    linear-gradient(118deg, #e6f4e9, #f4faf6 80%);
+  box-shadow: 0 14px 34px rgba(32, 53, 43, 0.08);
 }
 
 :global(html[data-theme="light"]) .summary h2,
 :global(html[data-theme="light"]) .summary p,
 :global(html[data-theme="light"]) .summary > p:last-child {
-  color: #33271d;
+  color: #26382d;
 }
 
 :global(html[data-theme="light"]) .timer {
-  border-color: #ddc8b2;
-  background: #fffaf4b8;
-  color: #503a29 !important;
+  border-color: #b9d9c4;
+  background: #ffffffa8;
+  color: #17452e !important;
 }
 
 :global(html[data-theme]) .navigation button:hover {

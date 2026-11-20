@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "Create thoughtful assessments, invite candidates, and review their work in one focused hiring workspace.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" data-scroll-behavior="smooth" data-theme="dark" suppressHydrationWarning>
+  return <html lang="en" data-scroll-behavior="smooth" data-theme="light" suppressHydrationWarning>
     <body><ThemeSync />{children}</body>
   </html>;
 }

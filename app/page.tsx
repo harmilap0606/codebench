@@ -2,9 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import styles from "./landing.module.css";
 import { currentUser } from "@/lib/server/auth";
-import Hero3D from "@/components/landing/hero-3d";
 import InteractiveSandbox from "@/components/landing/interactive-sandbox";
-import TypewriterText from "@/components/landing/typewriter";
 
 export const dynamic = "force-dynamic";
 
@@ -81,12 +79,25 @@ const ROLES = [
   },
 ];
 
-const TEAM = [
-  { name: "Harmilap Singh Rekhi", role: "Team Leader · Project Lead", id: "2410993278" },
-  { name: "Rahul Kumar Goyal", role: "AI & ML Developer", id: "2410993315" },
-  { name: "Shivam Jindal", role: "Backend Developer", id: "2410992975" },
-  { name: "Harshit Mishra", role: "Frontend Developer", id: "2410993282" },
-];
+const FEATURES = [
+  { icon: "code", label: "Coding Practice\n& Contests" },
+  { icon: "layers", label: "Skill\nAssessments" },
+  { icon: "people", label: "Recruiter\nDashboard" },
+  { icon: "analytics", label: "Performance\nAnalytics" },
+] as const;
+
+type LandingIconName = (typeof FEATURES)[number]["icon"] | "building" | "trophy";
+
+function LandingIcon({ name }: { name: LandingIconName }) {
+  return <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {name === "code" && <><path d="m11 8-8 8 8 8M21 8l8 8-8 8M18 5l-4 22"/></>}
+    {name === "layers" && <><path d="m16 4 12 6-12 6L4 10l12-6ZM4 16l12 6 12-6M4 22l12 6 12-6"/></>}
+    {name === "people" && <><circle cx="12" cy="10" r="3"/><circle cx="22" cy="11" r="2.5"/><path d="M4 26v-2a8 8 0 0 1 16 0v2M21 19a6 6 0 0 1 7 6v1"/></>}
+    {name === "analytics" && <><path d="M5 27V17h5v10M14 27V11h5v16M23 27V5h5v22"/></>}
+    {name === "building" && <><path d="M5 27V6h15v21M20 14h7v13"/><path d="M9 10h2M15 10h2M9 15h2M15 15h2M9 20h2M15 20h2M23 19h1M23 23h1"/></>}
+    {name === "trophy" && <><path d="M9 5h14v6a7 7 0 0 1-14 0V5ZM9 8H4v3a6 6 0 0 0 6 6M23 8h5v3a6 6 0 0 1-6 6M16 18v6M11 27h10M13 24h6"/></>}
+  </svg>;
+}
 
 export default async function HomePage() {
   if (process.env.DATABASE_URL) {
@@ -115,27 +126,27 @@ export default async function HomePage() {
       {/* Floating Glassmorphic Header */}
       <header className={styles.header}>
         <Link className={styles.brand} href="/" aria-label="CodeBench home">
-          <div className={styles.brandMark}>CB</div>
+          <div className={styles.brandMark} aria-hidden="true">&lt;/&gt;</div>
           <div className={styles.brandInfo}>
-            <span className={styles.brandTitle}>CodeBench</span>
+            <span className={styles.brandTitle}>CodeBench.</span>
             <span className={styles.brandSubtitle}>Hiring Intelligence</span>
           </div>
         </Link>
 
         <nav className={styles.headerNav} aria-label="Main navigation">
-          <a className={styles.navLink} href="#hero-demo">3D Showcase</a>
-          <a className={styles.navLink} href="#playground">Live Sandbox</a>
-          <a className={styles.navLink} href="#architecture">Architecture</a>
-          <a className={styles.navLink} href="#portals">Portals</a>
-          <Link className={styles.navLink} href="/practice">Practice IDE</Link>
+          <Link className={styles.navLink} href="/">Home</Link>
+          <Link className={styles.navLink} href="/practice">Practice</Link>
+          <Link className={styles.navLink} href="/recruiter">Recruit</Link>
+          <Link className={styles.navLink} href="/admin">Companies</Link>
+          <a className={styles.navLink} href="#architecture">Resources ▾</a>
         </nav>
 
         <div className={styles.headerActions}>
           <Link className={styles.signInBtn} href="/login">
-            Sign In
+            Log In
           </Link>
           <Link className={styles.createAccountBtn} href="/register">
-            Get Started <span aria-hidden="true">→</span>
+            Sign Up
           </Link>
         </div>
       </header>
@@ -145,68 +156,58 @@ export default async function HomePage() {
         <div className={styles.heroCopy}>
           <div className={styles.eyebrowBadge}>
             <span className={styles.eyebrowDot} />
-            <span className={styles.eyebrowText}>Coding Assessments · Candidate Experience · Review</span>
+            <span className={styles.eyebrowText}>The Coding &amp; Hiring Platform</span>
           </div>
 
           <h1 className={styles.heroTitle}>
-            <TypewriterText
-              startDelay={400}
-              speed={36}
-              cursor
-              segments={[
-                { text: "Engineering Hiring, " },
-                { text: "Elevated by High Signal.", className: styles.gradientHighlight },
-              ]}
-            />
+            <span>Code. Practice.</span>
+            <br />
+            <span className={styles.gradientHighlight}>Get Hired.</span>
           </h1>
 
           <p className={styles.heroLede}>
-            <TypewriterText
-              startDelay={2500}
-              speed={14}
-              cursor={false}
-              segments={[
-                {
-                  text: "Create role-focused assessments, invite candidates, and review their work. Run coding practice through the execution provider configured for your environment.",
-                },
-              ]}
-            />
+            A unified platform for students to sharpen their skills and
+            for recruiters to discover, assess, and hire top talent.
           </p>
 
           <div className={styles.heroActions}>
             <Link className={styles.primaryHeroBtn} href="/register">
-              <span>Get started</span>
-              <span aria-hidden="true">→</span>
+              <span>Start Practicing</span>
             </Link>
-            <Link className={styles.secondaryHeroBtn} href="/practice">
-              <span>Try Practice IDE</span>
-              <span aria-hidden="true">↗</span>
+            <Link className={styles.secondaryHeroBtn} href="/recruiter/assessments">
+              <span>Hire Talent</span>
             </Link>
           </div>
 
-          {/* Metric Stats Pills */}
-          <div className={styles.heroStats}>
-            <div className={styles.statItem}>
-              <span className={styles.statNumber}>Python</span>
-              <span className={styles.statLabel}>Practice language</span>
-            </div>
-            <div className={styles.statItem}>
-              <span className={styles.statNumber}>JavaScript</span>
-              <span className={styles.statLabel}>Practice language</span>
-            </div>
-            <div className={styles.statItem}>
-              <span className={styles.statNumber}>Sample</span>
-              <span className={styles.statLabel}>Practice runs</span>
-            </div>
-            <div className={styles.statItem}>
-              <span className={styles.statNumber}>Role-based</span>
-              <span className={styles.statLabel}>Assessment portals</span>
-            </div>
+          <div className={styles.quickFeatures}>
+            {FEATURES.map((feature) => (
+              <div className={styles.quickFeature} key={feature.label}>
+                <span className={styles.quickFeatureIcon}><LandingIcon name={feature.icon} /></span>
+                <span>{feature.label}</span>
+              </div>
+            ))}
           </div>
+
         </div>
 
-        {/* 3D Interactive Laptop Display */}
-        <Hero3D />
+        <div className={styles.heroStats}>
+          <div className={styles.statItem}>
+            <span className={styles.statIcon}><LandingIcon name="people" /></span>
+            <span className={styles.statCopy}><span className={styles.statNumber}>10K+</span><span className={styles.statLabel}>Active Learners</span></span>
+          </div>
+          <div className={styles.statItem}>
+            <span className={styles.statIcon}><LandingIcon name="building" /></span>
+            <span className={styles.statCopy}><span className={styles.statNumber}>200+</span><span className={styles.statLabel}>Hiring Companies</span></span>
+          </div>
+          <div className={styles.statItem}>
+            <span className={styles.statIcon}><LandingIcon name="code" /></span>
+            <span className={styles.statCopy}><span className={styles.statNumber}>5K+</span><span className={styles.statLabel}>Practice Problems</span></span>
+          </div>
+          <div className={styles.statItem}>
+            <span className={styles.statIcon}><LandingIcon name="trophy" /></span>
+            <span className={styles.statCopy}><span className={styles.statNumber}>50+</span><span className={styles.statLabel}>Coding Contests</span></span>
+          </div>
+        </div>
       </section>
 
       {/* Interactive Sandbox Playground */}
@@ -269,40 +270,31 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Team Roster & Attribution (PRD Alignment) */}
-      <section className={styles.teamSection}>
-        <div className={styles.teamCopy}>
-          <h3>CodeBench Engineering Team</h3>
-          <p>
-            CodeBench brings assessment authoring, candidate workflows, and recruiter review together while leaving final evaluation with authorized users.
-          </p>
-        </div>
-        <div className={styles.teamRoster}>
-          {TEAM.map((m) => (
-            <div className={styles.memberPill} key={m.id}>
-              <span className={styles.memberName}>{m.name}</span>
-              <span className={styles.memberRole}>{m.role}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Luxury Footer */}
+      {/* Footer */}
       <footer className={styles.footer}>
-        <div className={styles.footerLeft}>
+        <div className={styles.footerTop}>
+          <div className={styles.footerBrand}>
+            <div className={styles.brandMark} aria-hidden="true">&lt;/&gt;</div>
+            <div>
+              <strong>CodeBench.</strong>
+              <span>The coding and hiring platform</span>
+            </div>
+          </div>
           <div className={styles.statusIndicator}>
             <span className={styles.statusIndicatorDot} />
-            <span>Execution and database availability depend on environment configuration</span>
+            <span>Platform status</span>
           </div>
-          <span>© CodeBench Platform. All rights reserved.</span>
         </div>
 
-        <nav className={styles.footerNav} aria-label="Footer navigation">
-          <Link href="/practice">Practice IDE</Link>
-          <Link href="/login">Candidate Login</Link>
-          <Link href="/recruiter/assessments">Recruiter Portal</Link>
-          <Link href="/admin">Admin Console</Link>
-        </nav>
+        <div className={styles.footerBottom}>
+          <nav className={styles.footerNav} aria-label="Footer navigation">
+            <Link href="/practice">Practice</Link>
+            <Link href="/login">Log in</Link>
+            <Link href="/recruiter/assessments">Recruiters</Link>
+            <Link href="/admin">Organizations</Link>
+          </nav>
+          <span>© {new Date().getFullYear()} CodeBench. All rights reserved.</span>
+        </div>
       </footer>
     </main>
   );

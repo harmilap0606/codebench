@@ -105,7 +105,7 @@
 .assessmentCardHead h2 {
   margin: 0;
   color: #293b30;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   font-size: 20px;
   font-weight: 500;
   letter-spacing: -0.45px;
@@ -184,7 +184,7 @@
 .panel h2 {
   margin: 0 0 9px;
   color: #2e3a32;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   font-size: 20px;
   font-weight: 500;
   letter-spacing: -0.4px;
@@ -1166,7 +1166,7 @@
 .assessmentDetailPage .heading {
   border-color: var(--border);
   background: var(--surface);
-  box-shadow: 0 10px 28px rgba(38, 29, 21, 0.08);
+  box-shadow: 0 10px 28px rgba(38, 86, 57, 0.08);
 }
 
 .assessmentCard:hover {

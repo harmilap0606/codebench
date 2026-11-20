@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "rahuls-victus.tail931157.ts.net"],
   poweredByHeader: false,
+  experimental: {
+    agentUpgrade: "security",
+  },
 
   async headers() {
     return [

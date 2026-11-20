@@ -21,7 +21,7 @@
 .cardHeading h2 {
   margin: 0;
   color: #2e3a32;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   font-size: 20px;
   font-weight: 500;
 }
@@ -210,7 +210,7 @@
 .card {
   border-color: var(--border);
   background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--accent) 4%, var(--surface)));
-  box-shadow: 0 10px 28px rgba(38, 29, 21, 0.08);
+  box-shadow: 0 10px 28px rgba(38, 86, 57, 0.08);
 }
 
 .cardHeading h2,

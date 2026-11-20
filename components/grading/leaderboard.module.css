@@ -19,7 +19,7 @@
 
 .header h1 {
   margin: 3px 0;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   font-size: clamp(24px, 4vw, 36px);
   font-weight: 500;
 }
