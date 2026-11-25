@@ -937,6 +937,38 @@
   color: var(--text);
 }
 
+/* Candidate-safe preview question: stack each spec section under its label. */
+.assessmentDetailPage .previewQuestion {
+  display: block;
+  padding: 18px 20px;
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+
+.assessmentDetailPage .previewQuestion h3 {
+  margin: 0 0 8px;
+}
+
+.assessmentDetailPage .previewQuestion h4 {
+  margin: 18px 0 8px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.assessmentDetailPage .previewQuestion .pre {
+  margin: 0;
+}
+
+.assessmentDetailPage .previewQuestion > div {
+  margin-top: 18px;
+}
+
+.assessmentDetailPage .previewQuestion p {
+  margin: 8px 0 0;
+}
+
 @media (max-width: 650px) {
   .assessmentDetailPage .panel {
     padding: 20px 18px;
