@@ -92,7 +92,18 @@ export default function DraftEditor({ initial, isAdmin = false }: { initial: Dra
     </div>
     {error && <p className={styles.error} role="alert">{error}</p>}
     <ValidationPanel draft={draft} dirty={dirty} isAdmin={isAdmin} onEditQuestion={itemId=>{const item=draft.items.find(candidate=>candidate.id===itemId);if(item)switchMode(item.question.kind,item);}} onPublished={next=>{saved(next);setMessage("Published and frozen. Create a new draft version for further changes.");}}/>
-    {draft.aiReviewJobId && draft.state === "DRAFT" && !isAdmin && <section className={styles.panel}><h2>Review AI-generated content</h2><p>Review every assessment setting, answer key, coding solution, sample and hidden test. Mark it reviewed only after you have checked the saved content. The existing validation worker must still validate this exact revision before publication.</p>{dirty && <p className={styles.notice}>Save or discard your unsaved changes before marking this assessment reviewed.</p>}{reviewError && <p className={styles.error} role="alert">{reviewError}</p>}<button type="button" className={styles.button} disabled={busy || dirty} onClick={reviewGenerated}>{busy ? "Saving review…" : "I reviewed the generated assessment"}</button></section>}
+    {draft.aiReviewJobId && draft.state === "DRAFT" && !isAdmin && <section className={styles.aiReviewPanel}>
+      <div className={styles.aiReviewHead}>
+        <h2 className={styles.aiReviewTitle}>Review AI-generated content</h2>
+        <span className={styles.aiReviewChip}>Needs review</span>
+      </div>
+      <p className={styles.aiReviewText}>Review every assessment setting, answer key, coding solution, sample and hidden test. Mark it reviewed only after you have checked the saved content. The existing validation worker must still validate this exact revision before publication.</p>
+      {dirty && <p className={styles.aiReviewNotice}>Save or discard your unsaved changes before marking this assessment reviewed.</p>}
+      {reviewError && <p className={styles.aiReviewError} role="alert">{reviewError}</p>}
+      <div className={styles.aiReviewActions}>
+        <button type="button" className={styles.aiReviewButton} disabled={busy || dirty} onClick={reviewGenerated}>{busy ? "Saving review…" : "I reviewed the generated assessment"}</button>
+      </div>
+    </section>}
     {draft.state === "PUBLISHED" && !isAdmin && <RecruiterInvitations versionId={draft.id}/>}
     {draft.aiGenerationJob && draft.state === "DRAFT" && <section className={styles.notice} aria-live="polite">
       <p>AI assessment generation is {draft.aiGenerationJob.status.toLowerCase()}{draft.aiGenerationJob.status === "FAILED" ? "." : ` · ${draft.aiGenerationJob.progress}%`}</p>

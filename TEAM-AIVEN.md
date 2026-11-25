@@ -20,8 +20,8 @@ Required web configuration:
 - .certs/aiven-ca.pem
 
 Use recruitlab_app for the running application, not avnadmin or the migrator.
-The current pool budget is 2 connections per web process and 1 per worker.
-Coordinate the total against Aiven's connection limit.
+The current pool budget is 5 connections per web process and 2 per worker.
+Coordinate the total against Aiven's connection limit (currently 100).
 
 Each teammate's current public IP must be allowed in Aiven.
 Keep certificate verification enabled.

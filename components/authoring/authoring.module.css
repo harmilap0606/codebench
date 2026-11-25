@@ -946,6 +946,10 @@
   background: var(--surface-2);
 }
 
+.assessmentDetailPage .previewQuestion + .previewQuestion {
+  margin-top: 18px;
+}
+
 .assessmentDetailPage .previewQuestion h3 {
   margin: 0 0 8px;
 }
@@ -969,8 +973,121 @@
   margin: 8px 0 0;
 }
 
+/* AI-generated content review — dedicated card matching the validation panel. */
+.assessmentDetailPage .aiReviewPanel {
+  margin: 0 0 22px;
+  padding: 28px 30px;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.assessmentDetailPage .aiReviewHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 20px;
+}
+
+.assessmentDetailPage .aiReviewTitle {
+  margin: 0;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.assessmentDetailPage .aiReviewChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border: 1.5px solid color-mix(in srgb, #e6b94f 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, #e6b94f 14%, transparent);
+  color: #8a6318;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+
+.assessmentDetailPage .aiReviewText {
+  margin: 0 0 20px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.assessmentDetailPage .aiReviewNotice {
+  margin: 0 0 16px;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--green) 6%, var(--surface));
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.assessmentDetailPage .aiReviewError {
+  margin: 0 0 16px;
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, #e53e3e 35%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, #e53e3e 8%, transparent);
+  color: #b42318;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.assessmentDetailPage .aiReviewActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.assessmentDetailPage button.aiReviewButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--green);
+  border-radius: 999px;
+  background: var(--green);
+  color: var(--on-green);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.assessmentDetailPage button.aiReviewButton:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--green) 82%, black);
+  background: color-mix(in srgb, var(--green) 82%, black);
+  transform: translateY(-1px);
+}
+
+.assessmentDetailPage button.aiReviewButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
 @media (max-width: 650px) {
   .assessmentDetailPage .panel {
+    padding: 20px 18px;
+    border-radius: 18px;
+  }
+
+  .assessmentDetailPage .aiReviewPanel {
     padding: 20px 18px;
     border-radius: 18px;
   }

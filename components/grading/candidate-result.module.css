@@ -1,0 +1,221 @@
+/* Candidate result — compact, professional result summary. */
+.panel {
+  margin-top: 18px;
+  padding: 28px 30px;
+  border: 1.5px solid var(--border, rgba(27, 36, 27, 0.12));
+  border-radius: 20px;
+  background: var(--surface, #ffffff);
+  box-shadow: var(--shadow, 0 4px 24px rgba(27, 36, 27, 0.08));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 20px;
+}
+
+.title {
+  margin: 0;
+  color: var(--text, #1b241b);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.statusChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border, rgba(27, 36, 27, 0.12));
+  background: var(--surface-2, #eae1cf);
+  color: var(--text-soft, #4a554a);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+
+.statusDone {
+  border-color: color-mix(in srgb, var(--green, #5db04a) 35%, transparent);
+  background: color-mix(in srgb, var(--green, #5db04a) 12%, transparent);
+  color: var(--green-ink, #2e6b34);
+}
+
+.rules {
+  margin: 0 0 20px;
+  padding: 0 14px;
+  border: 1px solid var(--border, rgba(27, 36, 27, 0.12));
+  border-radius: 12px;
+  background: var(--surface-2, #eae1cf);
+  color: var(--text-soft, #4a554a);
+}
+
+.rules summary {
+  padding: 13px 0;
+  color: var(--text-soft, #4a554a);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.rules p {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.message {
+  margin: 0 0 16px;
+  color: var(--text-soft, #4a554a);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.scoreCard {
+  display: flex;
+  align-items: baseline;
+  gap: 10px 14px;
+  margin-bottom: 20px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--green, #5db04a) 30%, transparent);
+  background: color-mix(in srgb, var(--green, #5db04a) 7%, var(--surface, #ffffff));
+}
+
+.scoreValue {
+  color: var(--text, #1b241b);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.scoreValue span {
+  color: var(--text-soft, #4a554a);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.scoreLabel {
+  color: var(--text-soft, #4a554a);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.questions {
+  display: grid;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 1px solid var(--border, rgba(27, 36, 27, 0.12));
+  border-radius: 12px;
+  list-style: none;
+  overflow: hidden;
+}
+
+.question {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border, rgba(27, 36, 27, 0.12));
+}
+
+.question:last-child {
+  border-bottom: 0;
+}
+
+.qName {
+  min-width: 0;
+  color: var(--text, #1b241b);
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.qMarks {
+  color: var(--text-soft, #4a554a);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.verdict {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-2, #eae1cf);
+  color: var(--text-soft, #4a554a);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.verdictGood {
+  background: color-mix(in srgb, var(--green, #5db04a) 14%, transparent);
+  color: var(--green-ink, #2e6b34);
+}
+
+.fine {
+  margin: 20px 0 0;
+  color: var(--text-soft, #4a554a);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.error {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, #e53e3e 35%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, #e53e3e 8%, transparent);
+  color: #b42318;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+button.refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 20px;
+  min-height: 38px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--border, rgba(27, 36, 27, 0.12));
+  border-radius: 999px;
+  background: var(--surface-2, #eae1cf);
+  color: var(--text, #1b241b);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+button.refresh:hover {
+  border-color: var(--green, #5db04a);
+  background: color-mix(in srgb, var(--green, #5db04a) 8%, var(--surface, #ffffff));
+  color: var(--green-ink, #2e6b34);
+  transform: none;
+}
+
+@media (max-width: 650px) {
+  .panel {
+    padding: 20px;
+  }
+
+  .question {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .qMarks {
+    grid-column: 1;
+  }
+}

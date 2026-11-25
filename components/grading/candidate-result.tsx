@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { SCORING_NOTICE, type GradeView } from "@/lib/grading/core";
-import s from "@/components/authoring/authoring.module.css";
+import s from "./candidate-result.module.css";
+
 export default function CandidateResult({ attemptId }: { attemptId: string }) {
   const [result, setResult] = useState<GradeView | null>(null),
     [error, setError] = useState(""),
@@ -35,39 +36,69 @@ export default function CandidateResult({ attemptId }: { attemptId: string }) {
       clearTimeout(timer);
     };
   }, [attemptId, refresh]);
+
+  const state = result?.state ?? "Loading…";
   return (
     <section className={s.panel}>
-      <h2>Assessment result</h2>
-      <p>{SCORING_NOTICE}</p>
+      <div className={s.head}>
+        <h2 className={s.title}>Assessment result</h2>
+        <span
+          className={`${s.statusChip} ${state === "COMPLETED" ? s.statusDone : ""}`}
+        >
+          {state}
+        </span>
+      </div>
+
+      <details className={s.rules}>
+        <summary>How marks are calculated</summary>
+        <p>{SCORING_NOTICE}</p>
+      </details>
+
       {error && (
         <p role="alert" className={s.error}>
           {error}
         </p>
       )}
-      <p>
-        Grading: <strong>{result?.state ?? "Loading…"}</strong>
-      </p>
-      {result?.message && <p>{result.message}</p>}
+
+      {result?.message && <p className={s.message}>{result.message}</p>}
+
       {result?.visible && result.state === "COMPLETED" && (
         <>
-          <h3>
-            {result.total} / {result.maximum} marks
-          </h3>
-          {result.questions?.map((q) => (
-            <p key={q.itemId}>
-              {q.position}. {q.title}: {q.earned} / {q.marks} · {q.verdict}
-            </p>
-          ))}
+          <div className={s.scoreCard}>
+            <div className={s.scoreValue}>
+              {result.total ?? "—"} <span>/ {result.maximum ?? "—"}</span>
+            </div>
+            <div className={s.scoreLabel}>marks scored</div>
+          </div>
+          {result.questions && result.questions.length > 0 && (
+            <ul className={s.questions}>
+              {result.questions.map((q) => (
+                <li key={q.itemId} className={s.question}>
+                  <span className={s.qName}>
+                    {q.position}. {q.title}
+                  </span>
+                  <span className={s.qMarks}>
+                    {q.earned ?? "—"} / {q.marks}
+                  </span>
+                  <span
+                    className={`${s.verdict} ${
+                      /pass|correct/i.test(q.verdict ?? "") ? s.verdictGood : ""
+                    }`}
+                  >
+                    {q.verdict ?? "—"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       )}
-      <p className={s.small}>
+
+      <p className={s.fine}>
         Only the final server-saved answers are graded. No answer keys, private
         reference solutions or hidden-test contents are included here.
       </p>
-      <button
-        className={`${s.button} ${s.secondary}`}
-        onClick={() => setRefresh((x) => x + 1)}
-      >
+      <button className={s.refresh} onClick={() => setRefresh((x) => x + 1)}>
         Refresh grading status
       </button>
     </section>

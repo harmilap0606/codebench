@@ -7,11 +7,20 @@ export function session(req: NextRequest) {
   if (!value || !uuidPattern.test(value)) throw new ApiError(401, "Reload the workspace to establish your local demo session.");
   return value;
 }
+// Exact-match allowlist. Additional origins (for example a Tailscale HTTPS
+// hostname) must be configured explicitly in APP_ALLOWED_ORIGINS; never derive
+// trust from the browser's Origin or Referer header.
+function allowedMutationOrigins(): string[] {
+  const configured = [process.env.APP_ORIGIN, process.env.APP_ALLOWED_ORIGINS]
+    .filter((value): value is string => Boolean(value))
+    .flatMap((value) => value.split(","))
+    .map((value) => value.trim())
+    .filter(Boolean);
+  return configured.length ? [...new Set(configured)] : ["http://localhost:3000"];
+}
 export function mutationGuard(req: NextRequest) {
-  const expectedOrigin =
-    process.env.APP_ORIGIN || "http://localhost:3000";
-
-  if (req.headers.get("origin") !== expectedOrigin) {
+  const origin = req.headers.get("origin");
+  if (!origin || !allowedMutationOrigins().includes(origin)) {
     throw new ApiError(403, "Cross-origin request rejected.");
   }
 }
