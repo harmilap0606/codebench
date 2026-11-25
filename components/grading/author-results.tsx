@@ -1,11 +1,9 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { SCORING_NOTICE } from "@/lib/grading/core";
-import {
-  sortAttemptsByMarks,
-  type ResultsSortOrder,
-} from "@/lib/grading/sort-results";
-import s from "@/components/authoring/authoring.module.css";
+import { sortAttemptsByMarks, type ResultsSortOrder } from "@/lib/grading/sort-results";
+import s from "./author-results.module.css";
+
 type Result = {
   title: string;
   version: number;
@@ -37,11 +35,13 @@ type Result = {
     }[];
   }[];
 };
+
 export default function AuthorResults({ versionId }: { versionId: string }) {
   const [result, setResult] = useState<Result | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [sortOrder, setSortOrder] = useState<ResultsSortOrder>("desc");
+
   const load = useCallback(async () => {
     try {
       const r = await fetch(`/api/assessment-versions/${versionId}/results`, {
@@ -56,11 +56,13 @@ export default function AuthorResults({ versionId }: { versionId: string }) {
       setError((e as Error).message);
     }
   }, [versionId]);
+
   useEffect(() => {
     void load();
     const timer = setInterval(() => void load(), 10000);
     return () => clearInterval(timer);
   }, [load]);
+
   async function retry(jobId: string) {
     setBusy(true);
     try {
@@ -79,108 +81,135 @@ export default function AuthorResults({ versionId }: { versionId: string }) {
       setBusy(false);
     }
   }
-  const sortedAttempts = result
-    ? sortAttemptsByMarks(result.attempts, sortOrder)
-    : [];
+
+  const sortedAttempts = result ? sortAttemptsByMarks(result.attempts, sortOrder) : [];
 
   return (
-    <>
-      <p>{SCORING_NOTICE}</p>
-      <p>
-        Results belong to this exact published version. Completed grading is
-        immutable. Service failures do not receive a zero score. Showing up to
-        100 attempts; no AI scoring or cross-version ranking.
-      </p>
-      {error && (
-        <p role="alert" className={s.error}>
-          {error}
-        </p>
-      )}
-      <div className={s.toolbar}>
-        <label className={s.resultsSort}>
-          Sort by marks
-          <select
-            className={s.select}
-            value={sortOrder}
-            onChange={(event) =>
-              setSortOrder(event.target.value === "asc" ? "asc" : "desc")
-            }
-          >
-            <option value="desc">Highest to lowest</option>
-            <option value="asc">Lowest to highest</option>
-          </select>
-        </label>
-        <button
-          type="button"
-          className={`${s.button} ${s.secondary}`}
-          onClick={() => void load()}
-        >
-          Refresh results
-        </button>
+    <div className={s.wrap}>
+      {/* ── Page header ── */}
+      <div className={s.pageHead}>
+        <div>
+          <p className={s.eyebrow}>Assessment results</p>
+          <h1 className={s.pageTitle}>
+            {result ? `${result.title} · v${result.version}` : "Loading…"}
+          </h1>
+          <p className={s.pageSub}>
+            Results belong to this exact published version. Completed grading is immutable. Auto-refreshes every 10 s.
+          </p>
+        </div>
+
+        {/* Toolbar */}
+        <div className={s.toolbar}>
+          <label className={s.sortLabel}>
+            Sort by marks
+            <select className={s.select} value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value === "asc" ? "asc" : "desc")}>
+              <option value="desc">Highest first</option>
+              <option value="asc">Lowest first</option>
+            </select>
+          </label>
+          <button type="button" className={s.refreshBtn} onClick={() => void load()} disabled={busy}>
+            ↻ Refresh
+          </button>
+        </div>
       </div>
-      {!result ? (
-        <p>Loading results…</p>
-      ) : (
+
+      {/* ── Scoring notice ── */}
+      <div className={s.notice}>{SCORING_NOTICE}</div>
+
+      {/* ── Error ── */}
+      {error && <p role="alert" className={s.error}>{error}</p>}
+
+      {/* ── Loading ── */}
+      {!result && !error && (
+        <div className={s.loading}>
+          <span className={s.loadingDot} />
+          Loading results…
+        </div>
+      )}
+
+      {/* ── Results ── */}
+      {result && (
         <>
-          <h2>
-            {result.title} · version {result.version}
-          </h2>
-          {result.attempts.length === 0 && <p>No candidate attempts yet.</p>}
-          {sortedAttempts.map((a) => (
-            <section className={s.panel} key={a.id}>
-              <h3>{a.name}</h3>
-              <p>{a.email}</p>
-              <p>
-                Attempt: {a.state} · Grading: {a.grading}
-              </p>
-              <p>
-                {a.total === null
-                  ? "No final score yet"
-                  : `${a.total} / ${a.maximum} marks`}
-              </p>
-              {a.grading === "UNAVAILABLE" && a.gradeId && (
-                <button
-                  className={s.button}
-                  disabled={busy}
-                  onClick={() => void retry(a.gradeId!)}
-                >
-                  Retry unavailable grading
-                </button>
-              )}
-              <details>
-                <summary>Private answer and execution review</summary>
-                {a.questions.map((q) => (
-                  <section key={q.position}>
-                    <h4>
-                      {q.position}. {q.title}
-                    </h4>
-                    <p>
-                      {q.earned ?? "Unscored"} / {q.maximum} ·{" "}
-                      {q.verdict ?? "Pending"}
-                    </p>
-                    {q.code && (
-                      <>
-                        <p>
-                          Final saved source revision {q.code.revision} ·{" "}
-                          {q.code.language}
+          {result.attempts.length === 0 ? (
+            <div className={s.empty}>
+              <span className={s.emptyIcon}>📭</span>
+              <h2 className={s.emptyTitle}>No candidate attempts yet</h2>
+              <p className={s.emptySub}>Results will appear here once candidates submit.</p>
+            </div>
+          ) : (
+            sortedAttempts.map((a) => {
+              const gradingOk = a.grading === "COMPLETED";
+              const gradingPending = a.grading === "PENDING" || a.grading === "RUNNING";
+
+              return (
+                <div className={s.card} key={a.id}>
+                  {/* ── Card header ── */}
+                  <div className={s.cardHead}>
+                    <div>
+                      <h2 className={s.candidateName}>{a.name}</h2>
+                      <span className={s.candidateEmail}>{a.email}</span>
+                    </div>
+                    <div className={a.total !== null ? s.scoreChip : `${s.scoreChip} ${s.scoreChipPending}`}>
+                      {a.total !== null ? `${a.total} / ${a.maximum}` : "Pending score"}
+                    </div>
+                  </div>
+
+                  {/* ── Status pills ── */}
+                  <div className={s.pills}>
+                    <span className={`${s.pill} ${gradingOk ? s.pillGreen : gradingPending ? s.pillAmber : ""}`}>
+                      <span className={s.pillDot} />
+                      Attempt: {a.state}
+                    </span>
+                    <span className={`${s.pill} ${gradingOk ? s.pillGreen : gradingPending ? s.pillAmber : ""}`}>
+                      <span className={s.pillDot} />
+                      Grading: {a.grading}
+                    </span>
+                  </div>
+
+                  {/* ── Retry button ── */}
+                  {a.grading === "UNAVAILABLE" && a.gradeId && (
+                    <button className={s.retryBtn} disabled={busy}
+                      onClick={() => void retry(a.gradeId!)}>
+                      Retry unavailable grading
+                    </button>
+                  )}
+
+                  {/* ── Question details (collapsed by default) ── */}
+                  <details className={s.detailsToggle}>
+                    <summary>Private answer and execution review</summary>
+                    {a.questions.map((q) => (
+                      <div className={s.questionBlock} key={q.position}>
+                        <h3 className={s.questionTitle}>{q.position}. {q.title}</h3>
+                        <p className={s.questionScore}>
+                          {q.earned ?? "Unscored"} / {q.maximum} · {q.verdict ?? "Pending"}
                         </p>
-                        <pre className={s.pre}>{q.code.source}</pre>
-                      </>
-                    )}
-                    {q.cases.map((c) => (
-                      <p key={c.position}>
-                        Hidden case {c.position} · weight {c.weight} ·{" "}
-                        {c.verdict ?? c.state} · {c.time ?? "—"} s ·{" "}
-                        {c.memory ?? "—"} KB
-                      </p>
+                        {q.code && (
+                          <>
+                            <p className={s.codeMeta}>
+                              Saved source · revision {q.code.revision} · {q.code.language}
+                            </p>
+                            <pre className={s.pre}>{q.code.source}</pre>
+                          </>
+                        )}
+                        {q.cases.map((c) => (
+                          <p className={s.caseRow} key={c.position}>
+                            Hidden case {c.position} · weight {c.weight} · {c.verdict ?? c.state} · {c.time ?? "—"} s · {c.memory ?? "—"} KB
+                          </p>
+                        ))}
+                      </div>
                     ))}
-                  </section>
-                ))}
-              </details>
-            </section>
-          ))}
+                  </details>
+                </div>
+              );
+            })
+          )}
+
+          <div className={s.policy}>
+            Service failures do not receive a zero score. Showing up to 100 attempts; no AI scoring or cross-version ranking.
+          </div>
         </>
       )}
-    </>
+    </div>
   );
 }

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Editor, { loader } from "@monaco-editor/react";
+import ThemeToggle from "@/components/landing-v2/theme-toggle";
+import "@/components/landing-v2/landing-theme.css";
 import type { Language } from "@/lib/contracts";
 import styles from "./free-practice-editor.module.css";
 
@@ -53,11 +55,13 @@ export default function FreePracticeEditor() {
         setSaveStatus("Saved to your account");
       })
       .catch(cause => setLoadError(cause instanceof Error ? cause.message : "Unable to load your editor."));
-    const media = matchMedia("(prefers-color-scheme: dark)");
-    const update = () => setDark(media.matches);
+
+    const update = () => {
+      setDark(document.documentElement.dataset.theme !== "light");
+    };
     update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
+    window.addEventListener("codebench-theme-change", update);
+    return () => window.removeEventListener("codebench-theme-change", update);
   }, []);
 
   useEffect(() => {
@@ -73,7 +77,9 @@ export default function FreePracticeEditor() {
           });
           if (editVersion.current === version) setSaveStatus("Saved to your account");
         } catch (cause) {
-          if (editVersion.current === version) setSaveStatus(cause instanceof Error ? "Not saved · check connection" : "Not saved");
+          if (editVersion.current === version) {
+            setSaveStatus(cause instanceof Error ? "Not saved · check connection" : "Not saved");
+          }
         }
       });
     }, 700);
@@ -130,60 +136,171 @@ export default function FreePracticeEditor() {
   }
 
   const running = busy || run?.state === "pending";
-  return <>
-    <header className={styles.header}>
-      <Link className={styles.brand} href="/dashboard"><span className={styles.brandMark}>CB</span>CodeBench</Link>
-      <span className={styles.crumb}>Practice <span aria-hidden="true">/</span> Code editor</span>
-    </header>
-    <main className={styles.shell}>
-      <section className={styles.intro}>
-        <div><p className={styles.eyebrow}>PERSONAL CODE EDITOR</p><h1>Write and run code.</h1><p>Use the blank editor to experiment with Python or JavaScript. Enter input if your program reads from stdin.</p></div>
-        <span className={styles.session}>Signed-in practice session</span>
-      </section>
-      <div className={styles.notice}>
-        <strong>Independent practice</strong>
-        {data?.executionReady ? "Runs execute in the configured Judge0 service with network access disabled and resource limits. Practice runs are separate from hiring assessments." : "Your code editor and drafts are available. Code execution requires a configured Judge0 service."}
-      </div>
-      <section className={styles.panel} aria-label="Code editor">
-        <div className={styles.toolbar}>
-          <label htmlFor="practice-language">Language</label>
-          <select id="practice-language" className={styles.language} value={language} disabled={saveStatus === "Unsaved changes" || !data} onChange={event => {
-            const next = event.target.value as Language;
-            setLanguage(next);
-            setSource(data?.drafts[next] ?? "");
-            setSaveStatus("Saved to your account");
-            setError("");
-            setRun(undefined);
-          }}>
-            <option value="python">Python</option>
-            <option value="javascript">JavaScript</option>
-          </select>
-          <span className={styles.saveStatus} aria-live="polite">{loadError || saveStatus}</span>
+  const isSaved = saveStatus === "Saved to your account";
+
+  return (
+    <div className={`cb-landing ${styles.page}`}>
+      <header className={styles.topBar}>
+        <div className={styles.topLeft}>
+          <Link className={styles.brandLink} href="/dashboard">
+            <span className={styles.brandMark}>&lt;&gt;</span>
+            CodeBench
+          </Link>
+          <div className={styles.titleGroup}>
+            <h1>Practice code editor</h1>
+            <p>Python &amp; JavaScript sandbox</p>
+          </div>
         </div>
-        <div className={styles.editor}>
-          {data && <Editor height="480px" language={language} value={source} theme={dark ? "vs-dark" : "vs"} onChange={value => updateSource(value ?? "")} loading={<p>Loading local editor…</p>} options={{
-            minimap: { enabled: false }, fontSize: 14, lineHeight: 24, padding: { top: 16 },
-            scrollBeyondLastLine: false, automaticLayout: true, tabSize: 4, wordWrap: "on", ariaLabel: "Practice code",
-          }}/>}
+        <div className={styles.topRight}>
+          <ThemeToggle />
+          <Link href="/practice" className={styles.backLink}>
+            ← Practice
+          </Link>
         </div>
-        <div className={styles.inputSection}>
-          <label htmlFor="practice-stdin">Standard input (optional)</label>
-          <textarea id="practice-stdin" className={styles.stdin} maxLength={8192} value={stdin} onChange={event => setStdin(event.target.value)} placeholder="Input passed to your program"/>
+      </header>
+
+      <main className={styles.main}>
+        <div className={styles.notice}>
+          <span>
+            <strong>Independent practice:</strong>{" "}
+            {data?.executionReady
+              ? "Runs execute in the configured Judge0 service with network access disabled and resource limits. Practice runs are separate from hiring assessments."
+              : "Your code editor and drafts are available. Code execution requires a configured Judge0 service."}
+          </span>
         </div>
-        {error && <p className={styles.error} role="alert">{error}</p>}
-        <div className={styles.actions}>
-          <p>{run ? `${run.status}${run.time ? ` · ${run.time}s` : ""}${run.memory !== null ? ` · ${run.memory} KB` : ""}` : "Output appears below after a run."}</p>
-          <button className={styles.runButton} disabled={!data?.executionReady || running || !source.trim()} onClick={execute}>{running ? "Running…" : "Run code"}</button>
+
+        <div className={styles.workspace}>
+          <section className={styles.panel} aria-label="Code editor">
+            <div className={styles.toolbar}>
+              <div className={styles.langGroup}>
+                <label className={styles.langLabel} htmlFor="practice-language">
+                  Language
+                </label>
+                <select
+                  id="practice-language"
+                  className={styles.language}
+                  value={language}
+                  disabled={saveStatus === "Unsaved changes" || !data}
+                  onChange={event => {
+                    const next = event.target.value as Language;
+                    setLanguage(next);
+                    setSource(data?.drafts[next] ?? "");
+                    setSaveStatus("Saved to your account");
+                    setError("");
+                    setRun(undefined);
+                  }}
+                >
+                  <option value="python">Python</option>
+                  <option value="javascript">JavaScript</option>
+                </select>
+              </div>
+              <span
+                className={`${styles.saveStatus} ${isSaved ? styles.saveStatusSaved : ""}`}
+                aria-live="polite"
+              >
+                {loadError || saveStatus}
+              </span>
+            </div>
+
+            <div className={styles.editor}>
+              {data ? (
+                <Editor
+                  height="460px"
+                  language={language}
+                  value={source}
+                  theme={dark ? "vs-dark" : "vs"}
+                  onChange={value => updateSource(value ?? "")}
+                  loading={<p className={styles.editorLoading}>Loading local editor…</p>}
+                  options={{
+                    minimap: { enabled: false },
+                    fontSize: 14,
+                    lineHeight: 24,
+                    padding: { top: 16 },
+                    scrollBeyondLastLine: false,
+                    automaticLayout: true,
+                    tabSize: 4,
+                    wordWrap: "on",
+                    ariaLabel: "Practice code",
+                  }}
+                />
+              ) : (
+                <p className={styles.editorLoading}>{loadError || "Loading local editor…"}</p>
+              )}
+            </div>
+
+            {error && (
+              <p className={styles.error} role="alert">
+                {error}
+              </p>
+            )}
+
+            <div className={styles.actions}>
+              <p className={styles.runMeta}>
+                {run
+                  ? `${run.status}${run.time ? ` · ${run.time}s` : ""}${run.memory !== null ? ` · ${run.memory} KB` : ""}`
+                  : "Output appears on the right after a run."}
+              </p>
+              <button
+                type="button"
+                className={styles.runButton}
+                disabled={!data?.executionReady || running || !source.trim()}
+                onClick={execute}
+              >
+                {running ? "Running…" : "Run code"}
+              </button>
+            </div>
+          </section>
+
+          <div className={styles.sideColumn}>
+            <section className={styles.sidePanel} aria-label="Standard input">
+              <div className={styles.sideHead}>
+                <label htmlFor="practice-stdin">Standard input (stdin)</label>
+              </div>
+              <textarea
+                id="practice-stdin"
+                className={styles.stdin}
+                maxLength={8192}
+                value={stdin}
+                onChange={event => setStdin(event.target.value)}
+                placeholder="Optional input passed to your program…"
+              />
+            </section>
+
+            <section className={styles.sidePanel} aria-label="Run output" aria-live="polite">
+              <div className={styles.sideHead}>
+                <h2>Output</h2>
+                {run && (
+                  <div className={styles.metricsRow}>
+                    <span className={styles.metricChip}>{run.status}</span>
+                    {run.time && <span className={styles.metricChip}>{run.time}s</span>}
+                    {run.memory !== null && (
+                      <span className={styles.metricChip}>{run.memory} KB</span>
+                    )}
+                  </div>
+                )}
+              </div>
+              {run?.state === "pending" ? (
+                <pre className={styles.output}>{run.status}…</pre>
+              ) : run ? (
+                <>
+                  <p className={styles.resultLabel}>Standard output</p>
+                  <pre className={styles.output}>{run.stdout || "(no output)"}</pre>
+                  {run.diagnostic && (
+                    <>
+                      <p className={styles.resultLabel}>Diagnostics</p>
+                      <pre className={`${styles.output} ${styles.diagnostic}`}>
+                        {run.diagnostic}
+                      </pre>
+                    </>
+                  )}
+                </>
+              ) : (
+                <pre className={styles.output}>Run your code to see its output here.</pre>
+              )}
+            </section>
+          </div>
         </div>
-      </section>
-      <section className={`${styles.panel} ${styles.result}`} aria-label="Run output" aria-live="polite">
-        <h2>Output</h2>
-        {run?.state === "pending" ? <p>{run.status}…</p> : run ? <>
-          <p className={styles.resultLabel}>Standard output</p>
-          <pre className={styles.output}>{run.stdout || "(no output)"}</pre>
-          {run.diagnostic && <><p className={styles.resultLabel}>Diagnostics</p><pre className={`${styles.output} ${styles.diagnostic}`}>{run.diagnostic}</pre></>}
-        </> : <p className={styles.output}>Run your code to see its output here.</p>}
-      </section>
-    </main>
-  </>;
+      </main>
+    </div>
+  );
 }

@@ -178,31 +178,45 @@ export default function AccountSettings({ initialName, email }: Props) {
           <input ref={fileInput} className={styles.fileInput} type="file" accept="image/*" aria-label="Choose profile picture" disabled={busy} onChange={event => void uploadPicture(event.target.files?.[0])}/>
         </div>
       </div>
-      <form onSubmit={saveProfile}>
-        <label className={styles.label} htmlFor="profile-name">Username</label>
-        <input className={styles.input} id="profile-name" name="name" value={name} maxLength={120} required disabled={busy} onChange={event => setName(event.target.value)}/>
-        <label className={styles.label} htmlFor="profile-email">Email address</label>
-        <input className={styles.input} id="profile-email" value={email} readOnly/>
-        <p className={styles.help}>Email address changes are not available here.</p>
-        {profileError && <p className={styles.error} role="alert">{profileError}</p>}
-        {profileStatus && <p className={styles.success} role="status">{profileStatus}</p>}
-        <button className={styles.button} disabled={busy || name.trim() === initialName}>{busy ? "Saving…" : "Save profile"}</button>
+      <form className={styles.form} onSubmit={saveProfile}>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="profile-name">Username</label>
+          <input className={styles.input} id="profile-name" name="name" value={name} maxLength={120} required disabled={busy} onChange={event => setName(event.target.value)}/>
+        </div>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="profile-email">Email address</label>
+          <input className={styles.input} id="profile-email" value={email} readOnly/>
+          <p className={styles.help}>Email address changes are not available here.</p>
+        </div>
+        <div className={styles.formFooter}>
+          {profileError && <p className={styles.error} role="alert">{profileError}</p>}
+          {profileStatus && <p className={styles.success} role="status">{profileStatus}</p>}
+          <button className={styles.button} disabled={busy || name.trim() === initialName}>{busy ? "Saving…" : "Save profile"}</button>
+        </div>
       </form>
     </section>
 
     <section className={styles.card} aria-labelledby="password-heading">
       <div className={styles.cardHeading}><div><h2 id="password-heading">Change password</h2><p>Use a unique password of 12–128 characters.</p></div></div>
-      <form onSubmit={changePassword}>
-        <label className={styles.label} htmlFor="current-password">Current password</label>
-        <input className={styles.input} id="current-password" name="currentPassword" type="password" autoComplete="current-password" maxLength={128} required disabled={busy}/>
-        <label className={styles.label} htmlFor="new-password">New password</label>
-        <input className={styles.input} id="new-password" name="newPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required disabled={busy}/>
-        <label className={styles.label} htmlFor="confirm-password">Confirm new password</label>
-        <input className={styles.input} id="confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required disabled={busy}/>
-        <p className={styles.help}>Changing your password signs out other active sessions.</p>
-        {passwordError && <p className={styles.error} role="alert">{passwordError}</p>}
-        {passwordStatus && <p className={styles.success} role="status">{passwordStatus}</p>}
-        <button className={styles.button} disabled={busy}>{busy ? "Updating…" : "Update password"}</button>
+      <form className={styles.form} onSubmit={changePassword}>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="current-password">Current password</label>
+          <input className={styles.input} id="current-password" name="currentPassword" type="password" autoComplete="current-password" maxLength={128} required disabled={busy}/>
+        </div>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="new-password">New password</label>
+          <input className={styles.input} id="new-password" name="newPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required disabled={busy}/>
+        </div>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="confirm-password">Confirm new password</label>
+          <input className={styles.input} id="confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required disabled={busy}/>
+          <p className={styles.help}>Changing your password signs out other active sessions.</p>
+        </div>
+        <div className={styles.formFooter}>
+          {passwordError && <p className={styles.error} role="alert">{passwordError}</p>}
+          {passwordStatus && <p className={styles.success} role="status">{passwordStatus}</p>}
+          <button className={styles.button} disabled={busy}>{busy ? "Updating…" : "Update password"}</button>
+        </div>
       </form>
     </section>
   </div>;

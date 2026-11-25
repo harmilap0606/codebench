@@ -33,8 +33,8 @@ test("every public practice API requires account identity, not caller demo cooki
   assert.match(page, /Interview practice is coming soon/);
   const editorPage = await readFile("app/practice/workspace/page.tsx", "utf8");
   assert.match(editorPage, /await requirePageUser\(\)/);
-  const candidatePage = await readFile("app/candidate/page.tsx", "utf8");
-  assert.match(candidatePage, /href="\/practice\/workspace"/);
+  const dashboardComponent = await readFile("components/candidate-v2/dashboard.tsx", "utf8");
+  assert.match(dashboardComponent, /href="\/practice\/workspace"/);
   for (const path of ["draft", "evaluations"]) {
     const source = await readFile(`app/api/${path}/route.ts`, "utf8");
     assert.match(source, /mutationGuard\(req\)/);

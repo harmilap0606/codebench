@@ -1,0 +1,316 @@
+/* ============================================================
+   Assessment Overview Page — landing-theme tokens
+   ============================================================ */
+
+.wrap {
+  padding-bottom: 60px;
+}
+
+/* ── Breadcrumb ── */
+.breadcrumb {
+  margin-bottom: 24px;
+}
+
+.breadcrumbLink {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-soft);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.breadcrumbLink:hover {
+  color: var(--green-ink);
+}
+
+/* ── Header ── */
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+}
+
+.orgTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.orgDot {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: clamp(26px, 4vw, 40px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--text);
+  line-height: 1.08;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-soft);
+}
+
+.openBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 42px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1.5px solid var(--green);
+  background: var(--green);
+  color: var(--on-green);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.15s, transform 0.15s;
+  white-space: nowrap;
+}
+
+.openBtn:hover {
+  background: color-mix(in srgb, var(--green) 85%, black);
+  transform: translateY(-1px);
+}
+
+/* ── KPI Grid ── */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+  margin-bottom: 36px;
+}
+
+.kpiCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 22px;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  transition: border-color 0.2s;
+}
+
+.kpiCardHighlight {
+  background: var(--green);
+  color: var(--on-green);
+  border-color: transparent;
+}
+
+.kpiCardHighlight .kpiLabel,
+.kpiCardHighlight .kpiDetail {
+  color: color-mix(in srgb, var(--on-green) 80%, transparent);
+}
+
+.kpiLabel {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.kpiValue {
+  font-size: 36px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpiDetail {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-soft);
+}
+
+/* ── Versions section ── */
+.versionsSection {
+  margin-top: 8px;
+}
+
+.sectionTitle {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.versionTable {
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+/* ── Single version row ── */
+.versionRow {
+  display: grid;
+  grid-template-columns: 160px 1fr auto;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+}
+
+.versionRow:last-child {
+  border-bottom: none;
+}
+
+.versionRow:hover {
+  background: color-mix(in srgb, var(--green) 4%, transparent);
+}
+
+/* Left column */
+.versionLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.versionName {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.stateChip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.stateDraft {
+  background: var(--surface-2);
+  color: var(--text-soft);
+}
+
+.statePublished {
+  background: color-mix(in srgb, var(--green) 18%, transparent);
+  color: var(--green-ink);
+}
+
+/* Centre column */
+.versionMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 12.5px;
+  color: var(--text-soft);
+  font-weight: 600;
+}
+
+.dot {
+  opacity: 0.4;
+}
+
+/* Right column */
+.versionRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.versionDate {
+  font-size: 11.5px;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.versionActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.actionLink {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+
+.actionLink:hover {
+  color: var(--green-ink);
+}
+
+.actionMuted {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-soft);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.actionMuted:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* ── Responsive ── */
+@media (max-width: 1100px) {
+  .kpiGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .versionRow {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .versionRight {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .kpiGrid {
+    grid-template-columns: 1fr;
+  }
+}
+

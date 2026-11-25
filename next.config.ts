@@ -5,6 +5,9 @@ const config: NextConfig = {
   poweredByHeader: false,
   experimental: {
     agentUpgrade: "security",
+    staleTimes: {
+      dynamic: 20,
+    },
   },
 
   async headers() {

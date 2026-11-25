@@ -1,115 +1,167 @@
+/* ============================================================
+   Leaderboard View — redesign using landing-theme.css tokens
+   ============================================================ */
+
 .wrap {
-  margin: 20px 0;
-  color: #293b30;
+  padding-bottom: 60px;
 }
 
-.header,
-.actions,
-.rubric {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-
+/* ── Page header ── */
 .header {
-  margin-bottom: 20px;
-}
-
-.header h1 {
-  margin: 3px 0;
-  font-family: inherit;
-  font-size: clamp(24px, 4vw, 36px);
-  font-weight: 500;
-}
-
-.header p {
-  margin: 5px 0;
-  color: #748078;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
 }
 
 .eyebrow {
-  color: #4a7952 !important;
-  font-size: 10px;
+  margin: 0 0 8px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 1.3px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.header h1 {
+  margin: 0 0 4px;
+  font-size: clamp(22px, 3.5vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--text);
+  line-height: 1.1;
+}
+
+.header p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--text-soft);
+}
+
+.actions {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sortControl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.sortControl select {
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.sortControl select:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 15%, transparent);
 }
 
 .actions button,
 .rubric button,
 .table button,
 .overrideForm button {
-  min-height: 36px;
-  padding: 8px 12px;
-  border: 1px solid #cbd9cc;
-  border-radius: 7px;
-  background: #f7faf6;
-  color: #31583a;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 18px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
 
-.sortControl {
-  display: grid;
-  gap: 4px;
-  color: #57665c;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.sortControl select {
-  min-height: 36px;
-  padding: 7px 10px;
-  border: 1px solid #cbd9cc;
-  border-radius: 7px;
-  background: #fff;
-  color: #31583a;
-  font: inherit;
+.actions button:hover:not(:disabled),
+.rubric button:hover:not(:disabled),
+.table button:hover:not(:disabled),
+.overrideForm button:hover:not(:disabled) {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 6%, transparent);
+  color: var(--green);
 }
 
 .actions button:disabled,
 .rubric button:disabled,
 .table button:disabled,
 .overrideForm button:disabled {
-  cursor: wait;
-  opacity: 0.6;
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
+/* ── Status banner ── */
 .status {
   display: grid;
-  gap: 5px;
-  margin: 16px 0;
-  padding: 14px 16px;
-  border: 1px solid;
-  border-radius: 9px;
-  font-size: 13px;
+  gap: 6px;
+  margin-bottom: 24px;
+  padding: 16px 20px;
+  border: 1.5px solid;
+  border-radius: 16px;
+  font-size: 14px;
+}
+
+.status strong {
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .status span {
-  color: #637168;
-  line-height: 1.5;
+  font-size: 13px;
+  color: var(--text-soft);
+  line-height: 1.6;
 }
 
 .provisional {
-  border-color: #e7d5a5;
-  background: #fffaf0;
+  border-color: #fde68a;
+  background: color-mix(in srgb, #d97706 7%, transparent);
+  color: #92400e;
+}
+
+.provisional strong {
+  color: #92400e;
 }
 
 .complete {
-  border-color: #c9ddcb;
-  background: #f4faf4;
+  border-color: color-mix(in srgb, var(--green) 30%, transparent);
+  background: color-mix(in srgb, var(--green) 6%, transparent);
+  color: var(--green);
 }
 
+/* ── Rubric form ── */
 .rubric {
-  justify-content: flex-start;
-  margin: 18px 0;
-  padding: 16px;
-  border: 1px solid #e3e9e2;
-  border-radius: 9px;
-  background: #fff;
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
 }
 
 .rubric > div {
@@ -117,60 +169,84 @@
 }
 
 .rubric h2 {
-  margin: 0;
-  font-size: 16px;
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
 }
 
 .rubric p {
-  margin: 5px 0 0;
-  color: #748078;
-  font-size: 12px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-soft);
 }
 
 .rubric label,
 .overrideForm label {
-  display: grid;
-  gap: 5px;
-  color: #57665c;
-  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
   font-weight: 700;
+  color: var(--text);
 }
 
 .rubric input,
 .overrideForm input,
 .overrideForm textarea {
-  width: 120px;
-  min-height: 35px;
-  padding: 7px;
-  border: 1px solid #d5ded6;
-  border-radius: 6px;
-  background: #fff;
-  color: #293b30;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
 }
 
+.rubric input {
+  width: 110px;
+}
+
+.rubric input:focus,
+.overrideForm input:focus,
+.overrideForm textarea:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 15%, transparent);
+}
+
+/* ── Error / notice ── */
 .error,
 .notice {
-  padding: 10px 12px;
-  border-radius: 7px;
-  font-size: 12px;
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.55;
 }
 
 .error {
-  background: #fff3f1;
-  color: #a14339;
+  border: 1px solid color-mix(in srgb, #e53e3e 35%, transparent);
+  background: color-mix(in srgb, #e53e3e 8%, transparent);
+  color: #c53030;
 }
 
 .notice {
-  background: #f1f8f2;
-  color: #35613c;
+  border: 1px solid color-mix(in srgb, var(--green) 25%, transparent);
+  background: color-mix(in srgb, var(--green) 7%, transparent);
+  color: var(--green);
+  font-weight: 600;
 }
 
+/* ── Table ── */
 .tableWrap {
   overflow-x: auto;
-  border: 1px solid #e3e9e2;
-  border-radius: 9px;
-  background: #fff;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
 }
 
 .table {
@@ -182,25 +258,68 @@
 
 .table th,
 .table td {
-  padding: 12px 10px;
-  border-bottom: 1px solid #edf0ec;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--border);
   vertical-align: top;
-  font-size: 12px;
+  font-size: 13px;
+  color: var(--text);
 }
 
 .table th {
-  background: #f7faf6;
-  color: #657369;
-  font-size: 10px;
-  letter-spacing: 0.4px;
+  background: color-mix(in srgb, var(--text-soft) 5%, transparent);
+  color: var(--text-soft);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+.table tr:hover td {
+  background: color-mix(in srgb, var(--green) 3%, transparent);
+}
+
+/* ── Rank ── */
+.rankCell {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--green);
+  letter-spacing: -0.02em;
+}
+
+.tieBadge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-soft) 12%, transparent);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-soft);
+  vertical-align: middle;
+}
+
+/* ── Score ── */
+.scoreCell {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.scorePending {
+  color: var(--text-soft);
+  font-weight: 500;
+}
+
+/* ── Metrics ── */
 .overrideMeta {
   display: block;
   max-width: 220px;
-  margin-top: 7px;
-  color: #748078;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-soft);
   line-height: 1.5;
 }
 
@@ -219,17 +338,21 @@
 }
 
 .metricList strong {
-  color: #435c48;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
   text-transform: capitalize;
 }
 
 .metricList span {
-  color: #748078;
+  font-size: 11px;
+  color: var(--text-soft);
 }
 
+/* ── Override form ── */
 .overrideForm {
   display: grid;
-  gap: 9px;
+  gap: 10px;
   min-width: 180px;
   margin-top: 10px;
 }
@@ -240,32 +363,49 @@
 }
 
 .overrideForm textarea {
-  min-height: 65px;
+  min-height: 70px;
   resize: vertical;
 }
 
+/* ── Policy ── */
 .policy {
-  margin: 16px 0;
-  color: #58675d;
-  font-size: 12px;
-  line-height: 1.7;
+  margin-top: 32px;
+  padding: 18px 22px;
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  font-size: 13px;
+  color: var(--text-soft);
+  line-height: 1.65;
 }
 
 .policy summary {
   cursor: pointer;
   font-weight: 700;
+  color: var(--text);
+  list-style: none;
+  user-select: none;
+}
+
+.policy summary:hover {
+  color: var(--green);
+}
+
+.policy ul {
+  margin: 12px 0 0;
+  padding-left: 20px;
+}
+
+.policy li {
+  margin-bottom: 6px;
 }
 
 @media (max-width: 620px) {
   .header {
+    flex-direction: column;
     align-items: flex-start;
   }
 
   .actions {
     width: 100%;
-  }
-
-  .rubric label {
-    flex: 1 1 100px;
   }
 }

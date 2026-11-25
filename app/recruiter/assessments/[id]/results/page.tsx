@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import Portal from "@/components/auth/portal";
+import CandidateShell from "@/components/candidate-v2/shell";
 import AuthorResults from "@/components/grading/author-results";
 import { requirePageUser } from "@/lib/server/auth";
 import { getDraft } from "@/lib/server/authoring";
@@ -21,15 +21,19 @@ export default async function ResultsPage({
     throw e;
   }
   return (
-    <Portal user={user} title="Assessment results">
-      <p>
-        <Link href={`/recruiter/assessments/${id}`}>Back to assessment</Link>
-        {" · "}
-        <Link href={`/recruiter/assessments/${id}/leaderboard`}>
-          View leaderboard
+    <CandidateShell user={user}>
+      <nav style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "28px", fontSize: "13px", fontWeight: 600 }}>
+        <Link href="/recruiter/assessments" style={{ color: "var(--text-soft)", textDecoration: "none" }}>Assessments</Link>
+        <span style={{ color: "var(--text-soft)" }}>›</span>
+        <Link href={`/recruiter/assessments/${id}`} style={{ color: "var(--text-soft)", textDecoration: "none" }}>Draft</Link>
+        <span style={{ color: "var(--text-soft)" }}>›</span>
+        <span style={{ color: "var(--text)" }}>Results</span>
+        <span style={{ marginLeft: "auto", color: "var(--text-soft)" }}>·</span>
+        <Link href={`/recruiter/assessments/${id}/leaderboard`} style={{ color: "var(--green)", textDecoration: "none", fontWeight: 700 }}>
+          View leaderboard →
         </Link>
-      </p>
+      </nav>
       <AuthorResults versionId={id} />
-    </Portal>
+    </CandidateShell>
   );
 }

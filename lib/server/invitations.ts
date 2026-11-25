@@ -157,7 +157,7 @@ export async function acceptInvitation(user: PublicUser, token: string) {
         return { id: inv.id };
     }, txOptions);
 }
-export async function candidateAssignments(user: PublicUser) { return db.invitation.findMany({ where: { candidateId: user.id, state: "ACCEPTED", assessmentVersion: { state: "PUBLISHED", assessment: { archivedAt: null, organization: { status: "ACTIVE" } } } }, select: { id: true, acceptedAt: true, assessmentVersion: { select: { title: true, version: true, durationMinutes: true, opensAt: true, closesAt: true, targetMarks: true, assessment: { select: { organization: { select: { name: true } } } } } } }, orderBy: { acceptedAt: "desc" }, take: 100 }); }
+export async function candidateAssignments(user: PublicUser) { return db.invitation.findMany({ where: { candidateId: user.id, state: "ACCEPTED", assessmentVersion: { state: "PUBLISHED", assessment: { archivedAt: null, organization: { status: "ACTIVE" } } } }, select: { id: true, acceptedAt: true, attempt: { select: { id: true, state: true } }, assessmentVersion: { select: { title: true, version: true, durationMinutes: true, opensAt: true, closesAt: true, targetMarks: true, assessment: { select: { organization: { select: { name: true } } } } } } }, orderBy: { acceptedAt: "desc" }, take: 100 }); }
 export async function candidateAssessment(user: PublicUser, id: string) {
     return db.$transaction(async (tx) => {
         const inv = await tx.invitation.findUnique({ where: { id }, include: { assessmentVersion: { select: { state: true, version: true, title: true, durationMinutes: true, targetMarks: true, supportedLanguages: true, opensAt: true, closesAt: true, assessment: { select: { archivedAt: true, organization: { select: { name: true, status: true } } } } } } } });

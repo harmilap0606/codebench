@@ -214,7 +214,7 @@ export default function LeaderboardView({
     <div className={styles.wrap}>
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>DETERMINISTIC ASSESSMENT RANKING</p>
+          <p className={styles.eyebrow}>Deterministic Assessment Ranking</p>
           <h1>{data.title}</h1>
           <p>
             Rubric v{data.rubric.version}: {data.rubric.correctnessWeight}% correctness /{" "}
@@ -237,8 +237,8 @@ export default function LeaderboardView({
               <option value="asc">Lowest to highest</option>
             </select>
           </label>
-          <button type="button" onClick={refresh} disabled={busy}>Refresh</button>
-          <button type="button" onClick={exportCsv} disabled={!data.rows.length}>Export CSV</button>
+          <button type="button" onClick={refresh} disabled={busy}>↻ Refresh</button>
+          <button type="button" onClick={exportCsv} disabled={!data.rows.length}>⬇ Export CSV</button>
         </div>
       </header>
 
@@ -305,19 +305,25 @@ export default function LeaderboardView({
           <tbody>
             {sortedRows.map((row) => (
               <tr key={row.attemptId}>
-                <td>
+                <td className={styles.rankCell}>
                   {row.rank === null
                     ? "—"
-                    : `${row.rank}${row.tieGroup && tieCounts.get(row.tieGroup)! > 1 ? " (tie)" : ""}`}
+                    : <>
+                        {row.rank}
+                        {row.tieGroup && tieCounts.get(row.tieGroup)! > 1 &&
+                          <span className={styles.tieBadge}>tie</span>}
+                      </>}
                 </td>
                 <td>{row.candidateName}</td>
-                <td>{row.correctnessScore === null ? "—" : `${row.correctnessScore.toFixed(2)}%`}</td>
+                <td className={styles.scoreCell}>{row.correctnessScore === null ? "—" : `${row.correctnessScore.toFixed(2)}%`}</td>
                 <td>
                   {row.runtimeScore === null
-                    ? "Not available"
+                    ? <span className={styles.scorePending}>Not available</span>
                     : `${row.runtimeScore.toFixed(2)}%`}
                 </td>
-                <td>{row.score === null ? "Awaiting grade" : `${row.score.toFixed(2)}%`}</td>
+                <td className={row.score === null ? styles.scorePending : styles.scoreCell}>
+                  {row.score === null ? "Awaiting grade" : `${row.score.toFixed(2)}%`}
+                </td>
                 <td>{row.gradeState ?? "Awaiting final grade"}</td>
                 <td>
                   {row.staticMetrics.length === 0 ? (

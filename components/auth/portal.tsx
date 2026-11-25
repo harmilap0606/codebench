@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PublicUser } from "@/lib/auth/contracts";
 import PortalNavigation from "./portal-navigation";
-import VerificationNotice from "./verification-notice";
 import { getProfilePicture } from "@/lib/server/profile-picture";
 import styles from "./identity.module.css";
 
@@ -28,7 +27,6 @@ export default async function Portal({ user, title, children }: { user: PublicUs
         <div className={styles.topbarUser}><span className={styles.onlineDot}/>{user.email}</div>
       </header>
       <div className={styles.content}>
-        {!user.emailVerified && <VerificationNotice />}
         <div className={styles.pageHeading}>
           <div><p className={styles.pageEyebrow}>{role.toUpperCase()} WORKSPACE</p><h1>{title}</h1></div>
           <span className={styles.pageIdentity}>{user.name}</span>

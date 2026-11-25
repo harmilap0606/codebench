@@ -66,7 +66,43 @@ export async function authoringOrganizations(user: PublicUser) {
 }
 export async function listAssessments(user: PublicUser) {
   return db.assessment.findMany({ where: { archivedAt: null, organization: { status: "ACTIVE" }, ...(user.platformRole === "ADMIN" ? {} : { ownerId: user.id, organizationId: { in: user.memberships.map(m => m.organizationId) } }) },
-    select: { id: true, organization: { select: { name: true } }, versions: { orderBy: { version: "desc" }, take: 10, select: { id: true, title: true, state: true, version: true, updatedAt: true } } }, orderBy: { updatedAt: "desc" }, take: 100 });
+    select: { id: true, organization: { select: { id: true, name: true } }, versions: { orderBy: { version: "desc" }, take: 10, select: { id: true, title: true, jobTitle: true, state: true, version: true, durationMinutes: true, targetMarks: true, publishedAt: true, updatedAt: true, _count: { select: { items: true, invitations: true, attempts: true } } } } }, orderBy: { updatedAt: "desc" }, take: 100 });
+}
+
+export async function getAssessmentOverview(user: PublicUser, assessmentId: string) {
+  return db.assessment.findFirst({
+    where: {
+      id: assessmentId,
+      archivedAt: null,
+      organization: { status: "ACTIVE" },
+      ...(user.platformRole === "ADMIN"
+        ? {}
+        : {
+            ownerId: user.id,
+            organizationId: { in: user.memberships.map(m => m.organizationId) },
+          }),
+    },
+    select: {
+      id: true,
+      organization: { select: { id: true, name: true } },
+      versions: {
+        orderBy: { version: "desc" },
+        take: 10,
+        select: {
+          id: true,
+          title: true,
+          jobTitle: true,
+          state: true,
+          version: true,
+          durationMinutes: true,
+          targetMarks: true,
+          publishedAt: true,
+          updatedAt: true,
+          _count: { select: { items: true, invitations: true, attempts: true } },
+        },
+      },
+    },
+  });
 }
 export async function archiveAssessment(user: PublicUser, id: string) {
   return db.$transaction(async tx => {

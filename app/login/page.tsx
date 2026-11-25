@@ -1,8 +1,11 @@
 import { redirect } from "next/navigation";
-import AuthForm from "@/components/auth/auth-form";
+import AuthPage from "@/components/auth-v2/auth-page";
 import { currentUser } from "@/lib/server/auth";
+
 export const dynamic = "force-dynamic";
+
+// The previous page is kept as page.old.txt (restore by renaming it to page.tsx).
 export default async function LoginPage() {
   if (process.env.DATABASE_URL && await currentUser()) redirect("/dashboard");
-  return <AuthForm mode="login"/>;
+  return <AuthPage initialMode="login" />;
 }

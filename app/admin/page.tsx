@@ -1,45 +1,145 @@
 import { redirect } from "next/navigation";
-import Portal from "@/components/auth/portal";
-import AdminControls, { RevokeRecruiter } from "@/components/auth/admin-controls";
-import styles from "@/components/auth/identity.module.css";
+import CandidateShell from "@/components/candidate-v2/shell";
+import AdminControls from "@/components/auth/admin-controls";
+import AdminDirectory from "@/components/auth/admin-directory";
+import styles from "@/components/auth/admin.module.css";
 import { requirePageUser } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 export const dynamic = "force-dynamic";
 export default async function AdminPage() {
   const user = await requirePageUser();
   if (user.platformRole !== "ADMIN") redirect("/dashboard");
-  const [organizations, memberships] = await Promise.all([
-    db.organization.findMany({ where: { status: "ACTIVE" }, orderBy: { createdAt: "desc" }, take: 100, select: { id: true, name: true } }),
-    db.membership.findMany({ where: { revokedAt: null, organization: { status: "ACTIVE" }, user: { status: "ACTIVE" } }, orderBy: { grantedAt: "desc" }, take: 100,
-      select: { id: true, user: { select: { name: true, email: true } }, organization: { select: { name: true } } } }),
+  const [organizations, memberships, users, accessRequests] = await Promise.all([
+    db.organization.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        _count: {
+          select: {
+            memberships: { where: { revokedAt: null } },
+            assessments: true,
+          },
+        },
+      },
+    }),
+    db.membership.findMany({
+      where: { revokedAt: null, organization: { status: "ACTIVE" }, user: { status: "ACTIVE" } },
+      orderBy: { grantedAt: "desc" },
+      take: 100,
+      select: {
+        id: true,
+        user: { select: { name: true, email: true } },
+        organization: { select: { name: true } },
+      },
+    }),
+    db.user.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        platformRole: true,
+        status: true,
+        memberships: {
+          where: { revokedAt: null },
+          select: { organization: { select: { name: true } } },
+        },
+      },
+    }),
+    db.recruiterAccessRequest.findMany({
+      where: { status: "PENDING" },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      select: {
+        id: true,
+        organizationName: true,
+        createdAt: true,
+        user: { select: { name: true, email: true } },
+      },
+    }),
   ]);
-  return <Portal user={user} title="Platform administration">
-    <section className={styles.overviewHero}>
-      <div className={styles.overviewCopy}>
-        <p className={styles.overviewEyebrow}>PLATFORM ADMINISTRATION</p>
-        <h2>Keep access deliberate and accountable.</h2>
-        <p>Create organizations and grant recruiter access only to registered users. New accounts never receive elevated roles automatically.</p>
+
+  const activeOrgs = organizations.filter(o => o.status === "ACTIVE");
+
+  return (
+    <CandidateShell user={user}>
+      <div className={styles.wrap}>
+        <header className={styles.head}>
+          <p className={styles.eyebrow}>Platform administration</p>
+          <h1 className={styles.title}>Keep access deliberate and accountable.</h1>
+          <p className={styles.sub}>Create organizations and grant recruiter access only to registered users. New accounts never receive elevated roles automatically.</p>
+        </header>
+
+        <section className={styles.kpiGrid} aria-label="Administration summary">
+          <article className={`${styles.kpiCard} ${styles.kpiCardHighlight}`}>
+            <span className={styles.kpiLabel}>Active organizations</span>
+            <strong className={styles.kpiValue}>{activeOrgs.length.toString().padStart(2, "0")}</strong>
+            <span className={styles.kpiDetail}>{organizations.length} total ({organizations.length - activeOrgs.length} disabled)</span>
+          </article>
+          <article className={styles.kpiCard}>
+            <span className={styles.kpiLabel}>Active recruiter grants</span>
+            <strong className={styles.kpiValue}>{memberships.length.toString().padStart(2, "0")}</strong>
+            <span className={styles.kpiDetail}>Active organization memberships</span>
+          </article>
+          <article className={styles.kpiCard}>
+            <span className={styles.kpiLabel}>Registered users</span>
+            <strong className={styles.kpiValue}>{users.length.toString().padStart(2, "0")}</strong>
+            <span className={styles.kpiDetail}>{users.filter(u => u.status === "DISABLED").length} disabled accounts</span>
+          </article>
+          <article className={`${styles.kpiCard} ${accessRequests.length > 0 ? styles.kpiCardHighlight : ""}`}>
+            <span className={styles.kpiLabel}>Pending requests</span>
+            <strong className={styles.kpiValue}>{accessRequests.length.toString().padStart(2, "0")}</strong>
+            <span className={styles.kpiDetail}>Awaiting recruiter access review</span>
+          </article>
+        </section>
+
+        <div className={styles.sectionHead}>
+          <h2>Access and organizations</h2>
+          <p>Changes are recorded and reflected in the relevant workspace.</p>
+        </div>
+
+        <AdminControls organizations={activeOrgs.map(o => ({ id: o.id, name: o.name }))}/>
+
+        <AdminDirectory
+          currentUserId={user.id}
+          memberships={memberships.map(m => ({
+            id: m.id,
+            userName: m.user.name,
+            userEmail: m.user.email,
+            organizationName: m.organization.name,
+          }))}
+          organizations={organizations.map(o => ({
+            id: o.id,
+            name: o.name,
+            status: o.status,
+            memberCount: o._count.memberships,
+            assessmentCount: o._count.assessments,
+          }))}
+          users={users.map(u => ({
+            id: u.id,
+            name: u.name,
+            email: u.email,
+            platformRole: u.platformRole,
+            status: u.status,
+            organizations: u.memberships.map(m => m.organization.name),
+          }))}
+          accessRequests={accessRequests.map(r => ({
+            id: r.id,
+            organizationName: r.organizationName,
+            userName: r.user.name,
+            userEmail: r.user.email,
+            createdAt: r.createdAt.toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            }),
+          }))}
+        />
       </div>
-    </section>
-    <section className={`${styles.summaryGrid} ${styles.summaryGridTwo}`} aria-label="Administration summary">
-      <article className={styles.summaryCard}>
-        <span className={styles.summaryLabel}>Active organizations</span>
-        <strong className={styles.summaryValue}>{organizations.length.toString().padStart(2, "0")}</strong>
-        <span className={styles.summaryDetail}>Showing up to the 100 most recent organizations</span>
-      </article>
-      <article className={styles.summaryCard}>
-        <span className={styles.summaryLabel}>Active recruiter grants</span>
-        <strong className={styles.summaryValue}>{memberships.length.toString().padStart(2, "0")}</strong>
-        <span className={styles.summaryDetail}>Showing up to the 100 most recent active memberships</span>
-      </article>
-    </section>
-    <div className={styles.sectionTitle}><div><h2>Access and organizations</h2><p>Changes are recorded and reflected in the relevant workspace.</p></div></div>
-    <AdminControls organizations={organizations}/>
-    <section className={styles.panel}>
-      <h2>Active recruiter memberships</h2>
-      <p className={`${styles.muted} ${styles.small}`}>Showing up to the 100 most recent active memberships.</p>
-      {!memberships.length ? <div className={styles.emptyState}><span className={styles.emptyMark} aria-hidden="true">◇</span><h3>No recruiter access granted yet</h3><p>Grant an existing registered user access to an active organization using the form above.</p></div> :
-        <ul className={styles.list}>{memberships.map(m => <li className={styles.row} key={m.id}><span><strong>{m.user.name}</strong><small>{m.user.email} · {m.organization.name}</small></span><RevokeRecruiter id={m.id}/></li>)}</ul>}
-    </section>
-  </Portal>;
+    </CandidateShell>
+  );
 }
