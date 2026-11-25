@@ -52,6 +52,77 @@ function normalizeCodingTests(value: unknown): unknown {
   return normalized.slice(0, 25);
 }
 
+function jsonFunctionHarness(language: "python" | "javascript", name: string) {
+  if (language === "python") {
+    return `import json\nimport sys\n\nraw = sys.stdin.read().strip()\ntry:\n    args = json.loads(raw)\n    if not isinstance(args, list):\n        args = [args]\nexcept json.JSONDecodeError:\n    try:\n        args = json.loads("[" + raw + "]")\n    except json.JSONDecodeError:\n        args = [json.loads(value) for value in raw.split()]\nresult = ${name}(*args)\nprint(json.dumps(result, separators=(",", ":")))`;
+  }
+  return `const fs = require("fs");\nconst raw = fs.readFileSync(0, "utf8").trim();\nlet args;\ntry {\n  args = JSON.parse(raw);\n  if (!Array.isArray(args)) args = [args];\n} catch {\n  try {\n    args = JSON.parse(\`[\${raw}]\`);\n  } catch {\n      args = raw.split(/\\s+/).map(Number);\n  }\n}\nconst result = ${name}(...args);\nconsole.log(JSON.stringify(result));`;
+}
+
+function functionName(language: "python" | "javascript", source: unknown) {
+  if (typeof source !== "string") return undefined;
+  const pattern = language === "python"
+    ? /^\s*def\s+([A-Za-z_]\w*)\s*\(/m
+    : /^\s*(?:(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\()/m;
+  const match = pattern.exec(source);
+  return match?.[1] ?? match?.[2];
+}
+
+function functionArguments(input: string): unknown[] | undefined {
+  try {
+    const parsed: unknown = JSON.parse(input);
+    return Array.isArray(parsed) ? parsed : [parsed];
+  } catch {
+    try {
+      const parsed: unknown = JSON.parse(`[${input}]`);
+      if (Array.isArray(parsed)) return parsed;
+    } catch {
+      const values = input.trim().split(/\s+/);
+      if (values.length && values.every((value) => value !== "" && Number.isFinite(Number(value)))) {
+        return values.map(Number);
+      }
+    }
+    return undefined;
+  }
+}
+
+function addMissingFunctionHarness(question: Record<string, unknown>) {
+  if (question.kind !== "CODING" || !Array.isArray(question.languages) || !Array.isArray(question.tests)) return;
+  if (!question.tests.length || !question.languages.length) return;
+  const languages = question.languages.filter(isRecord);
+  if (languages.length !== question.languages.length || !languages.every((language) => (
+    (language.language === "python" || language.language === "javascript")
+    && language.executionMode === "FUNCTION"
+  ))) return;
+  if (languages.some((language) => typeof language.testHarnessCode === "string" && language.testHarnessCode.trim())) return;
+
+  const normalizedTests = question.tests.map((value) => {
+    if (!isRecord(value) || typeof value.input !== "string" || typeof value.expectedOutput !== "string") return undefined;
+    const args = functionArguments(value.input);
+    if (!args) return undefined;
+    try {
+      const expected = JSON.parse(value.expectedOutput) as unknown;
+      const expectedOutput = JSON.stringify(expected);
+      return expectedOutput === undefined ? undefined : { args, expectedOutput: `${expectedOutput}\n` };
+    } catch {
+      return undefined;
+    }
+  });
+  if (!normalizedTests.every((value): value is { args: unknown[]; expectedOutput: string } => value !== undefined)) return;
+
+  question.tests = question.tests.map((value, index) => (
+    isRecord(value) ? { ...value, expectedOutput: normalizedTests[index]!.expectedOutput } : value
+  ));
+  question.languages = languages.map((value) => {
+    if (value.language !== "python" && value.language !== "javascript") return value;
+    const language = value.language;
+    const starterName = functionName(language, value.starterCode);
+    const referenceName = functionName(language, value.referenceSolution);
+    if (!starterName || starterName !== referenceName) return value;
+    return { ...value, testHarnessCode: jsonFunctionHarness(language, starterName) };
+  });
+}
+
 export function normalizeGeneratedAssessment(output: unknown, brief: string): unknown {
   if (!isRecord(output) || !isRecord(output.settings) || !Array.isArray(output.questions)) return output;
 
@@ -79,6 +150,7 @@ export function normalizeGeneratedAssessment(output: unknown, brief: string): un
       );
       question.memoryKb = boundedInteger(question.memoryKb, 128000, 64000, 128000);
       question.tests = normalizeCodingTests(question.tests);
+      addMissingFunctionHarness(question);
     }
     return question;
   });

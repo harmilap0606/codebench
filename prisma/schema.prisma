@@ -410,7 +410,7 @@ model AssessmentValidation {
   state               ValidationState   @default(QUEUED)
   snapshot            Json
   digest              String            @db.Char(64)
-  policyVersion       String            @db.VarChar(80)
+  policyVersion       String            @db.VarChar(160)
   executionProfile    Json
   issues              Json
   leaseOwner          String?           @db.VarChar(80)

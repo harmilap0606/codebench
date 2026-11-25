@@ -115,6 +115,8 @@ test("assessment generation defaults only to question types not specified by the
   assert.match(ASSESSMENT_GENERATION_SYSTEM_PROMPT, /specifies only MCQs, set coding count to 0/);
   assert.match(ASSESSMENT_GENERATION_SYSTEM_PROMPT, /only when the brief specifies neither a count nor a question type/);
   assert.match(ASSESSMENT_GENERATION_SYSTEM_PROMPT, /Python and JavaScript coding questions must use FUNCTION execution mode/);
+  assert.match(ASSESSMENT_GENERATION_SYSTEM_PROMPT, /non-empty trusted stdin test harness/);
+  assert.match(ASSESSMENT_GENERATION_SYSTEM_PROMPT, /one JSON array of positional arguments/);
   assert.match(ASSESSMENT_GENERATION_SYSTEM_PROMPT, /Other programming languages must use SCRIPT execution mode/);
   assert.match(ASSESSMENT_GENERATION_SYSTEM_PROMPT, /SQL questions must use SQL execution mode/);
   assert.match(ASSESSMENT_GENERATION_SYSTEM_PROMPT, /no more than five languages per assessment/);
@@ -261,6 +263,50 @@ test("assessment normalization derives totals and penalties and ignores invented
   const explicitSchedule = normalizeGeneratedAssessment(generated, "The assessment opens on December 20, 2026 and closes on December 10, 2026.");
   assert.notDeepEqual(explicitSchedule, normalized);
   assert.equal(completeAssessmentSchema.safeParse(explicitSchedule).success, false);
+});
+
+test("assessment normalization builds missing function harnesses for supported argument formats", () => {
+  for (const language of ["python", "javascript"] as const) {
+    const generated = completeAssessmentFixture();
+    generated.settings.supportedLanguages = [language];
+    const coding = generated.questions[1]!;
+    assert.ok("languages" in coding && Array.isArray(coding.languages) && "tests" in coding && Array.isArray(coding.tests));
+    const configured = coding.languages[0]!;
+    configured.language = language;
+    configured.executionMode = "FUNCTION";
+    configured.starterCode = language === "python" ? "def two_sum(nums, target):\n    pass" : "function twoSum(nums, target) {}";
+    configured.referenceSolution = language === "python"
+      ? "def two_sum(nums, target):\n    return [0, 1]"
+      : "function twoSum(nums, target) { return [0, 1]; }";
+    configured.testHarnessCode = "";
+    coding.tests = coding.tests.map((test, index) => ({
+      ...test,
+      input: index === 0 ? "[1, 2, 3, 4, 5], 6" : "[10, 5, 2, 8, 12], 13",
+      expectedOutput: index === 0 ? "[1, 4]" : "[1, 3]",
+    }));
+
+    const parsed = completeAssessmentSchema.parse(normalizeGeneratedAssessment(generated, "Create an array coding question."));
+    const question = parsed.questions.find((item) => item.kind === "CODING");
+    assert.ok(question && question.kind === "CODING");
+    assert.ok(question.languages[0]!.testHarnessCode.includes(language === "python" ? "two_sum(*args)" : "twoSum(...args)"));
+    assert.equal(question.tests[0]!.expectedOutput, "[1,4]\n");
+  }
+
+  const addition = completeAssessmentFixture();
+  const additionCoding = addition.questions[1]!;
+  assert.ok("languages" in additionCoding && Array.isArray(additionCoding.languages) && "tests" in additionCoding && Array.isArray(additionCoding.tests));
+  additionCoding.languages[0]!.starterCode = "def add(a, b):\n    pass";
+  additionCoding.languages[0]!.referenceSolution = "def add(a, b):\n    return a + b";
+  additionCoding.languages[0]!.testHarnessCode = "";
+  additionCoding.tests = additionCoding.tests.map((test) => ({ ...test, input: "2 3", expectedOutput: "5" }));
+  assert.equal(completeAssessmentSchema.safeParse(normalizeGeneratedAssessment(addition, "Create a coding question.")).success, true);
+
+  const invalidInput = completeAssessmentFixture();
+  const invalidCoding = invalidInput.questions[1]!;
+  assert.ok("languages" in invalidCoding && Array.isArray(invalidCoding.languages) && "tests" in invalidCoding && Array.isArray(invalidCoding.tests));
+  invalidCoding.languages[0]!.testHarnessCode = "";
+  invalidCoding.tests[0]!.input = "nums = [1, 2], target = 3";
+  assert.equal(completeAssessmentSchema.safeParse(normalizeGeneratedAssessment(invalidInput, "Create a coding question.")).success, false);
 });
 
 test("assessment normalization clamps invalid negative-marking penalties safely", () => {

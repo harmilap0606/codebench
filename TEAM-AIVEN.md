@@ -59,7 +59,8 @@ The standalone email-verification feature adds migration
 `20261019000100_standalone_email_verification`; the AI foundation adds
 `20261029000100_ai_agent_foundation`; advisory static code metrics add
 `20261116000100_static_code_metrics`; multilingual assessment support adds
-`20261117000100_multilingual_assessments`. A designated maintainer must review the
+`20261117000100_multilingual_assessments`; validation policy storage adds
+`20261126000100_validation_policy_version_length`. A designated maintainer must review the
 pending migrations and apply them before deploying the updated web app. Place the approved
 `recruitlab_migrator` URLs for the `recruitlab` and `recruitlab_shadow`
 databases in the ignored `.env.migrations` file; never use `recruitlab_app`.

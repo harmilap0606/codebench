@@ -25,6 +25,8 @@ export async function body(req: NextRequest) {
 }
 export function failure(e: unknown) {
   if (e instanceof ApiError) return NextResponse.json({ error: e.message }, { status: e.status });
-  console.error("Local demo request failed:", e instanceof Error ? e.name : "UnknownError");
+  const prismaCode = typeof e === "object" && e !== null && "code" in e && typeof e.code === "string" && /^P\d{4}$/.test(e.code) ? e.code : undefined;
+  const databaseCode = typeof e === "object" && e !== null && "meta" in e && typeof e.meta === "object" && e.meta !== null && "code" in e.meta && typeof e.meta.code === "string" && /^\d{5}$/.test(e.meta.code) ? e.meta.code : undefined;
+  console.error("Local demo request failed:", e instanceof Error ? e.name : "UnknownError", prismaCode ?? "", databaseCode ?? "");
   return NextResponse.json({ error: "The local service could not complete this request." }, { status: 500 });
 }
