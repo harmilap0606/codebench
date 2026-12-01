@@ -104,7 +104,7 @@ For a local PostgreSQL-backed team setup, follow [TEAM-HANDOVER.md](TEAM-HANDOVE
 
 ## Public access with Tailscale Funnel
 
-The configured public link is <https://rahul-victus.tail931157.ts.net>. Funnel makes this app reachable from the public internet; it is not limited to devices in your tailnet. Keep authentication enabled and share the link only as intended.
+The configured public link is <https://rahul-victus.tail931157.ts.net>. Funnel makes this app reachable from the public internet; it is not limited to devices in your tailnet. Invitation and verification emails must use this HTTPS origin, never a localhost URL. Keep authentication enabled and share the link only as intended.
 
 Public mode uses the production web overlay (`compose.funnel.yaml`), the loopback-only gateway (`compose.funnel-gateway.yaml`), and the matching mail origin (`compose.mail.funnel.yaml`). Do not point Funnel directly at the local development port 3001. Route it to the gateway with:
 

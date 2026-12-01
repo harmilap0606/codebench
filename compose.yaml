@@ -1,4 +1,5 @@
-# Default: local browser on 3001; remote Aiven only. No local PostgreSQL service.
+# Local browser on 3001; Tailscale HTTPS is canonical for account and invitation links.
+# Remote Aiven only. No local PostgreSQL service.
 name: recruitlab-development
 services:
   web:
@@ -14,13 +15,14 @@ services:
     - .env.aiven
     - .env.aiven.web
     environment:
-      APP_ORIGIN: http://127.0.0.1:3001
+      APP_ORIGIN: "https://rahul-victus.tail931157.ts.net"
+      APP_ALLOWED_ORIGINS: "http://127.0.0.1:3001,http://localhost:3001"
       NEXT_TELEMETRY_DISABLED: '1'
       WATCHPACK_POLLING: 'true'
       # JUDGE0_URL: http://host.docker.internal:2358
       JUDGE0_URL: http://server:2358
       NODE_ENV: development
-      MAIL_PUBLIC_ORIGIN: http://127.0.0.1:3001
+      MAIL_PUBLIC_ORIGIN: "https://rahul-victus.tail931157.ts.net"
     volumes:
     - .:/app
     - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
@@ -203,9 +205,9 @@ services:
     - .env.aiven
     - .env.mail
     environment:
-      APP_ORIGIN: http://127.0.0.1:3001
+      APP_ORIGIN: "https://rahul-victus.tail931157.ts.net"
       NODE_ENV: development
-      MAIL_PUBLIC_ORIGIN: http://127.0.0.1:3001
+      MAIL_PUBLIC_ORIGIN: "https://rahul-victus.tail931157.ts.net"
     volumes:
     - .:/app
     - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro

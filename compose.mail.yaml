@@ -11,7 +11,8 @@ services:
       - .env.local
       - .env.mail
     environment:
-      APP_ORIGIN: "http://127.0.0.1:3001"
+      APP_ORIGIN: "https://rahul-victus.tail931157.ts.net"
+      MAIL_PUBLIC_ORIGIN: "https://rahul-victus.tail931157.ts.net"
     volumes:
       - .:/app
       - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
