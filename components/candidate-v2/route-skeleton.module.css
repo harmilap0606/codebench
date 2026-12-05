@@ -1,0 +1,98 @@
+/* ============================================================
+   Route Loading Skeleton — landing-theme.css tokens
+   ============================================================ */
+
+.page {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.topBar {
+  height: 64px;
+  border-bottom: 1.5px solid var(--border);
+  background: var(--surface);
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 36px 24px 60px;
+}
+
+.shimmer {
+  border-radius: 14px;
+  background: linear-gradient(
+    90deg,
+    var(--surface) 25%,
+    var(--surface-2) 50%,
+    var(--surface) 75%
+  );
+  background-size: 200% 100%;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.eyebrow {
+  width: 140px;
+  height: 14px;
+  margin-bottom: 12px;
+}
+
+.title {
+  width: min(360px, 75%);
+  height: 36px;
+  margin-bottom: 10px;
+}
+
+.sub {
+  width: min(520px, 90%);
+  height: 18px;
+  margin-bottom: 32px;
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.kpiCard {
+  height: 126px;
+  border: 1.5px solid var(--border);
+  border-radius: 22px;
+}
+
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.card {
+  height: 210px;
+  border: 1.5px solid var(--border);
+  border-radius: 22px;
+}
+
+@keyframes pulse {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 960px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .kpiGrid,
+  .cardGrid {
+    grid-template-columns: 1fr;
+  }
+}

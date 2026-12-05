@@ -1,0 +1,25 @@
+﻿{
+  "schemaVersion": "codebench.project-assessment.v1",
+  "slug": "notes-service",
+  "title": "Complete the notes service",
+  "description": "Implement the missing behavior across the provided project.",
+  "difficulty": "INTERMEDIATE",
+  "durationMinutes": 45,
+  "runtimeProfileId": "node20-express5-v1",
+  "commands": {
+    "install": "npm ci",
+    "build": null,
+    "run": "npm start",
+    "test": "npm test"
+  },
+  "previewEnabled": false,
+  "previewPort": null,
+  "files": [
+    {"path":"README.md","role":"CANDIDATE","encoding":"utf-8","editable":false},
+    {"path":"src/app.js","role":"CANDIDATE","encoding":"utf-8","editable":true},
+    {"path":"tests/visible.test.js","role":"VISIBLE_TEST","encoding":"utf-8","editable":false},
+    {"path":"grader/private.test.js","role":"PRIVATE_GRADER","encoding":"utf-8","editable":false},
+    {"path":"reference/solution.js","role":"REFERENCE","encoding":"utf-8","editable":false}
+  ]
+}
+
