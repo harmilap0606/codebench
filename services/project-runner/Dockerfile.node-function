@@ -1,0 +1,6 @@
+FROM node:20-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends util-linux && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/codebench-runner
+COPY runtime/node-function.mjs /opt/codebench-runner/node-function.mjs
+RUN mkdir -p /opt/codebench-runner/node_modules && chmod -R a=rX /opt/codebench-runner
+USER 65532:65532

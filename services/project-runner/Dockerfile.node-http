@@ -1,0 +1,8 @@
+FROM node:20-bookworm-slim
+ENV NODE_ENV=production
+RUN apt-get update && apt-get install -y --no-install-recommends util-linux && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/codebench-runner
+RUN npm install --omit=dev --ignore-scripts --no-audit --no-fund express@5.1.0
+COPY runtime/node-http.mjs /opt/codebench-runner/node-http.mjs
+RUN chmod -R a=rX /opt/codebench-runner
+USER 65532:65532

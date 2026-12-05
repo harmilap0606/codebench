@@ -1,0 +1,7 @@
+.toggle { min-height: 0; width: 42px; height: 42px; flex: none; padding: 0; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--text) 22%, transparent); background: transparent; color: var(--text); cursor: pointer; display: grid; place-items: center; transition: background .2s, transform .2s; }
+.toggle:hover { background: var(--surface-2); }
+.toggle:active { transform: scale(0.92); }
+.icon { display: grid; place-items: center; animation: spin .45s var(--ease-out); }
+@keyframes spin { from { transform: rotate(-90deg) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Invisible placeholder holds space while theme is not yet determined (prevents layout shift) */
+.togglePlaceholder { display: block; width: 42px; height: 42px; flex: none; }

@@ -1,0 +1,47 @@
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap');
+/* CodeBench landing v2: green + beige. Light is the default; dark via html[data-theme="dark"]
+   (same attribute the rest of the app already uses). Scoped to .cb-landing so the portals are untouched. */
+.cb-landing {
+  --bg: #f5efe3;
+  --surface: #ffffff;
+  --surface-2: #eae1cf;
+  --border: rgba(27, 36, 27, 0.12);
+  --text: #1b241b;
+  --text-soft: #4a554a;
+  --green: #5db04a;
+  --green-ink: #2e6b34;
+  --on-green: #ffffff;
+  --shadow: 0 4px 24px rgba(27, 36, 27, 0.08);
+  --device-bezel: #1c231c; --device-edge: rgba(0, 0, 0, 0.35);
+  --device-base-top: #ece6d8; --device-base-bottom: #cdc5b2; --device-notch: #b9b09b;
+  --syn-kw: #2e6b34; --syn-fn: #2f6f95; --syn-num: #a8631f; --syn-cm: #7b867a;
+  --font-hand: "Caveat", "Comic Sans MS", cursive;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  min-height: 100vh;
+}
+html[data-theme="dark"] .cb-landing {
+  --bg: #141a14;
+  --surface: #1d251d;
+  --surface-2: #263026;
+  --border: rgba(245, 239, 227, 0.14);
+  --text: #f3eee2;
+  --text-soft: #b5bdb0;
+  --green: #6cc258;
+  --green-ink: #a8d98a;
+  --on-green: #10200d;
+  --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+  --device-bezel: #0a0f0a; --device-edge: rgba(255, 255, 255, 0.14);
+  --device-base-top: #39433a; --device-base-bottom: #232b23; --device-notch: #161c16;
+  --syn-kw: #8fd477; --syn-fn: #7fb8dc; --syn-num: #e0a15d; --syn-cm: #7e8a7d;
+}
+
+/* The app's globals.css sets html[data-theme="light"] h1/h2/h3 to a dark color, which would beat our
+   class colors (this is what hid the footer headings). Inside the landing, headings inherit instead. */
+html[data-theme] .cb-landing :where(h1, h2, h3) { color: inherit; }
+
+/* The app's global focus ring is copper; use the landing's green instead. */
+.cb-landing :is(a, button, input, textarea):focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }

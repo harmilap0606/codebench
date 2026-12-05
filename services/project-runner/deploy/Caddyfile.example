@@ -1,0 +1,10 @@
+runner.internal.example:8443 {
+	tls /etc/ssl/certs/project-runner-fullchain.pem /etc/ssl/private/project-runner-key.pem
+	@codebench remote_ip 10.20.0.0/16
+	handle @codebench {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle {
+		respond "Forbidden" 403
+	}
+}

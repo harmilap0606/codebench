@@ -1,0 +1,3 @@
+# Legacy local application database disabled. Use the Aiven-only compose.yaml.
+name: recruitlab-team
+services: {}

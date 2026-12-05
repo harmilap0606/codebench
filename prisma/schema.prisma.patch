@@ -1,0 +1,67 @@
+﻿# Apply these additions to the existing prisma/schema.prisma.
+
+# Add to enum section:
+enum ProjectDraftState {
+  DRAFT
+  READY
+  FAILED
+  ARCHIVED
+}
+
+enum ProjectFileRole {
+  CANDIDATE
+  VISIBLE_TEST
+  PRIVATE_GRADER
+  REFERENCE
+  RUNTIME
+}
+
+# Add this inverse relation inside model User:
+# createdProjectDrafts ProjectDraft[]
+
+# Add this inverse relation inside model AssessmentVersion:
+# projectDrafts ProjectDraft[]
+
+model ProjectDraft {
+  id                  String           @id @default(uuid()) @db.Uuid
+  assessmentVersionId String           @db.Uuid
+  createdById         String           @db.Uuid
+  revision            Int              @default(1)
+  state               ProjectDraftState @default(DRAFT)
+  title               String           @db.VarChar(160)
+  description         String           @db.Text
+  difficulty          Difficulty       @default(INTERMEDIATE)
+  durationMinutes     Int              @default(45)
+  runtimeProfileId    String           @db.VarChar(120)
+  commands            Json             @db.JsonB
+  previewEnabled      Boolean          @default(false)
+  previewPort         Int?
+  contentHash         String           @db.Char(64)
+  createdAt           DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @db.Timestamptz(3)
+  assessmentVersion   AssessmentVersion @relation(fields: [assessmentVersionId], references: [id], onDelete: Restrict)
+  createdBy           User              @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  files               ProjectDraftFile[]
+
+  @@index([assessmentVersionId, state, updatedAt])
+  @@index([createdById, createdAt])
+}
+
+model ProjectDraftFile {
+  id            String         @id @default(uuid()) @db.Uuid
+  projectDraftId String        @db.Uuid
+  path          String         @db.VarChar(240)
+  role          ProjectFileRole
+  encoding      String         @default("utf-8") @db.VarChar(20)
+  content       String         @db.Text
+  sizeBytes     Int
+  sha256        String         @db.Char(64)
+  editable      Boolean        @default(true)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+  projectDraft  ProjectDraft  @relation(fields: [projectDraftId], references: [id], onDelete: Cascade)
+
+  @@unique([projectDraftId, path])
+  @@index([projectDraftId, role])
+}
+

@@ -1,0 +1,628 @@
+.section {
+  width: min(1280px, calc(100% - 48px));
+  margin: 60px auto 100px;
+}
+
+.headingBlock {
+  text-align: center;
+  max-width: 680px;
+  margin: 0 auto 36px;
+}
+
+.badgeWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  padding: 4px 12px;
+  border-radius: 9999px;
+  margin-bottom: 14px;
+}
+
+.badgePulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+}
+
+.badgeLabel {
+  font-size: 11px;
+  font-weight: 700;
+  color: #34d399;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.title {
+  font-size: clamp(28px, 3.5vw, 42px);
+  font-weight: 800;
+  color: #f8fafc;
+  letter-spacing: -1.2px;
+  line-height: 1.15;
+  margin-bottom: 12px;
+}
+
+.subtitle {
+  font-size: 15px;
+  color: #94a3b8;
+  line-height: 1.6;
+}
+
+/* Main Playground Card */
+.playgroundCard {
+  background: #0b0e17;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 
+    0 24px 64px -12px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: #0f1422;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.langTabs {
+  display: flex;
+  gap: 6px;
+}
+
+.langBtn {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: #94a3b8 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  padding: 6px 14px !important;
+  min-height: 32px !important;
+  border-radius: 6px !important;
+  cursor: pointer;
+}
+
+.langBtn:hover {
+  color: #f1f5f9 !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.langActive {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  color: #ffffff !important;
+}
+
+.engineBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(6, 182, 212, 0.1);
+  border: 1px solid rgba(6, 182, 212, 0.25);
+  color: #38bdf8;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 9999px;
+}
+
+.engineDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #06b6d4;
+  box-shadow: 0 0 6px #06b6d4;
+}
+
+.runButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #10b981 !important;
+  color: #022c22 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  padding: 6px 18px !important;
+  min-height: 34px !important;
+  border-radius: 7px !important;
+  border: none !important;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+  transition: transform 140ms ease, background 140ms ease;
+}
+
+.runButton:hover {
+  background: #34d399 !important;
+  transform: translateY(-1px);
+}
+
+.problemStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: #0b1019;
+  color: #e2e8f0;
+  font-size: 11px;
+}
+
+.problemStrip span {
+  color: #94a3b8;
+}
+
+.workspaceStatus {
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(16, 185, 129, 0.06);
+  color: #a7f3d0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.runError {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  border-radius: 7px;
+  background: rgba(127, 29, 29, 0.16);
+  color: #fca5a5;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(2, 44, 34, 0.3);
+  border-top-color: #022c22;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.largeSpinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid rgba(255, 255, 255, 0.1);
+  border-top-color: #10b981;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 8px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Editor Grid */
+.editorGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 360px;
+}
+
+.editorColumn {
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+
+.columnLabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 16px;
+  background: #0a0d15;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.columnLabel small {
+  font-weight: 500;
+  color: #475569;
+}
+
+.codeArea {
+  width: 100%;
+  height: 100%;
+  background: #080a10;
+  color: #e2e8f0;
+  font-family: Consolas, "JetBrains Mono", monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  padding: 16px;
+  border: none;
+  outline: none;
+  resize: none;
+}
+
+.resultsColumn {
+  display: flex;
+  flex-direction: column;
+  background: #07090f;
+}
+
+.resultsTabs {
+  display: flex;
+  background: #0a0d15;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.resTab {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  color: #64748b !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  padding: 10px 16px !important;
+  min-height: 34px !important;
+  border-radius: 0 !important;
+}
+
+.resTabActive {
+  color: #f1f5f9 !important;
+  border-bottom-color: #10b981 !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+}
+
+.resultsContent {
+  flex: 1;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.emptyState {
+  margin: auto;
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 280px;
+}
+
+.emptyIcon {
+  font-size: 28px;
+  color: #10b981;
+}
+
+.executionResult {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.verdictBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.verdictPass {
+  color: #34d399;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.verdictOther {
+  color: #fbbf24;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.resultCount {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.caseResult {
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.caseHeading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #cbd5e1;
+  font-size: 10px;
+}
+
+.caseHeading span {
+  color: #34d399;
+}
+
+.caseHeading .caseFailed {
+  color: #f87171;
+}
+
+.termOutput {
+  font-family: Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: #cbd5e1;
+  background: #0c101a;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 12px;
+  margin: 0;
+}
+
+.caseResult .termOutput {
+  margin-top: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.runDetails {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 11px;
+}
+
+.runDetails > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.runDetails dt {
+  color: #94a3b8;
+}
+
+.runDetails dd {
+  margin: 0;
+  text-align: right;
+}
+
+.runDetails > p {
+  margin-top: 4px;
+  color: #94a3b8;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.rubricResult {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rubricItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rubricLabelRow {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.barTrack {
+  height: 6px;
+  background: #1e293b;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.barFillGreen {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981, #06b6d4);
+  border-radius: 9999px;
+}
+
+.auditPill {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(139, 92, 246, 0.1);
+  border: 1px solid rgba(139, 92, 246, 0.25);
+  font-size: 11px;
+  color: #c4b5fd;
+  line-height: 1.45;
+}
+
+.badgeWrap {
+  background: var(--blue-soft);
+  border-color: var(--border-hover);
+}
+
+.badgePulse,
+.engineDot {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+.badgeLabel,
+.emptyIcon,
+.verdictPass,
+.caseHeading span {
+  color: var(--accent-strong);
+}
+
+.title {
+  color: var(--text-strong);
+}
+
+.subtitle {
+  color: var(--muted);
+}
+
+.engineBadge {
+  border-color: var(--border-hover);
+  background: var(--blue-soft);
+  color: var(--accent-strong);
+}
+
+.runButton {
+  background: var(--accent) !important;
+  color: var(--accent-contrast) !important;
+  box-shadow: 0 4px 14px var(--accent-glow);
+}
+
+.runButton:hover {
+  background: var(--accent-strong) !important;
+}
+
+.workspaceStatus {
+  background: var(--blue-soft);
+  color: var(--text-secondary);
+}
+
+.spinner {
+  border-top-color: var(--accent);
+}
+
+.largeSpinner {
+  border-top-color: var(--accent);
+}
+
+.barFillGreen {
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+}
+
+:global(html[data-theme="light"]) .title {
+  color: var(--text-strong);
+}
+
+:global(html[data-theme="light"]) .subtitle {
+  color: var(--muted);
+}
+
+@media (max-width: 768px) {
+  .problemStrip {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .editorGrid {
+    grid-template-columns: 1fr;
+  }
+  .editorColumn {
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+}
+
+:global(html[data-theme="light"]) .badgeLabel {
+  color: #08784d;
+}
+
+:global(html[data-theme="light"]) .title {
+  color: #17231c;
+}
+
+:global(html[data-theme="light"]) .playgroundCard {
+  border-color: #dce5df;
+  background: #fff;
+  box-shadow: 0 18px 48px rgba(25, 55, 37, 0.12);
+}
+
+:global(html[data-theme="light"]) .cardHeader,
+:global(html[data-theme="light"]) .resultsTabs,
+:global(html[data-theme="light"]) .columnLabel,
+:global(html[data-theme="light"]) .resultsColumn {
+  border-color: #e1e8e3;
+  background: #f5f8f6;
+}
+
+:global(html[data-theme="light"]) .langBtn,
+:global(html[data-theme="light"]) .resTab {
+  color: #596b60 !important;
+}
+
+:global(html[data-theme="light"]) .langBtn:hover,
+:global(html[data-theme="light"]) .resTabActive {
+  border-color: #c8e3d2 !important;
+  background: #eaf6ee !important;
+  color: #12643d !important;
+}
+
+:global(html[data-theme="light"]) .langActive {
+  border-color: #c8e3d2 !important;
+  background: #eaf6ee !important;
+  color: #12643d !important;
+}
+
+:global(html[data-theme="light"]) .problemStrip {
+  border-color: #e1e8e3;
+  background: #fff;
+  color: #26382d;
+}
+
+:global(html[data-theme="light"]) .problemStrip span,
+:global(html[data-theme="light"]) .columnLabel,
+:global(html[data-theme="light"]) .emptyState,
+:global(html[data-theme="light"]) .resultCount,
+:global(html[data-theme="light"]) .runDetails dt {
+  color: #637168;
+}
+
+:global(html[data-theme="light"]) .workspaceStatus {
+  border-color: #cfe4d6;
+  background: #eff8f2;
+  color: #315343;
+}
+
+:global(html[data-theme="light"]) .editorColumn {
+  border-color: #e1e8e3;
+}
+
+:global(html[data-theme="light"]) .codeArea {
+  background: #fff;
+  color: #26382d;
+}
+
+:global(html[data-theme="light"]) .verdictBar,
+:global(html[data-theme="light"]) .caseResult,
+:global(html[data-theme="light"]) .runDetails > div {
+  border-color: #e1e8e3;
+}
+
+:global(html[data-theme="light"]) .caseHeading,
+:global(html[data-theme="light"]) .rubricLabelRow,
+:global(html[data-theme="light"]) .runDetails {
+  color: #34443a;
+}
+
+:global(html[data-theme="light"]) .termOutput {
+  border-color: #dce5df;
+  background: #f7faf8;
+  color: #34443a;
+}
+
+:global(html[data-theme="light"]) .barTrack {
+  background: #dce5df;
+}
+
+:global(html[data-theme="light"]) .auditPill {
+  border-color: #ddd2f4;
+  background: #f6f2ff;
+  color: #554080;
+}

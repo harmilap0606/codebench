@@ -1,0 +1,12 @@
+ALTER TYPE "CodingLanguage" ADD VALUE IF NOT EXISTS 'typescript';
+ALTER TYPE "CodingLanguage" ADD VALUE IF NOT EXISTS 'c';
+ALTER TYPE "CodingLanguage" ADD VALUE IF NOT EXISTS 'cpp';
+ALTER TYPE "CodingLanguage" ADD VALUE IF NOT EXISTS 'csharp';
+ALTER TYPE "CodingLanguage" ADD VALUE IF NOT EXISTS 'java';
+ALTER TYPE "CodingLanguage" ADD VALUE IF NOT EXISTS 'go';
+ALTER TYPE "CodingLanguage" ADD VALUE IF NOT EXISTS 'rust';
+ALTER TYPE "CodingLanguage" ADD VALUE IF NOT EXISTS 'kotlin';
+ALTER TYPE "CodingLanguage" ADD VALUE IF NOT EXISTS 'php';
+ALTER TYPE "CodingLanguage" ADD VALUE IF NOT EXISTS 'swift';
+ALTER TYPE "CodingLanguage" ADD VALUE IF NOT EXISTS 'sql';
+ALTER TYPE "CodingExecutionMode" ADD VALUE IF NOT EXISTS 'SQL';
