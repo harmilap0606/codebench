@@ -1,0 +1,291 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  width: 100%;
+  background: color-mix(in srgb, var(--v3-canvas) 82%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.headerScrolled {
+  border-bottom-color: var(--v3-border);
+  background: color-mix(in srgb, var(--v3-canvas) 92%, transparent);
+}
+
+.inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+/* Zone 1: Architectural brand mark + steady wordmark */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--v3-font-display);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: var(--v3-ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: opacity 160ms ease;
+}
+
+.brand:hover {
+  opacity: 0.88;
+}
+
+.brandO {
+  color: var(--v3-accent);
+}
+
+/* Zone 2: Clean single-line navigation links */
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.navLink {
+  position: relative;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--v3-ink-2);
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 6px 0;
+  transition: color 160ms ease;
+}
+
+.navLink::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: var(--v3-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms var(--v3-ease);
+}
+
+.navLink:hover,
+.navLinkActive {
+  color: var(--v3-ink);
+}
+
+.navLink:hover::after,
+.navLinkActive::after {
+  transform: scaleX(1);
+}
+
+/* Zone 3: Theme toggle + primary action */
+.actionZone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.themeBtn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--v3-border-strong);
+  background: transparent;
+  color: var(--v3-ink-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.themeBtn:hover {
+  background: var(--v3-surface-2);
+  color: var(--v3-ink);
+  border-color: var(--v3-accent);
+}
+
+.themePlaceholder {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.mobileControls {
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  border-radius: 8px;
+  background: var(--v3-accent);
+  color: var(--v3-accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 160ms ease, transform 180ms var(--v3-ease), box-shadow 180ms ease;
+}
+
+.cta:hover {
+  background: var(--v3-accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(13, 107, 75, 0.24);
+}
+
+.progressTrack {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: transparent;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--v3-accent);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+/* Mobile menu trigger */
+.menuToggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  border-radius: 8px !important;
+  color: var(--v3-ink) !important;
+}
+
+.barLine {
+  width: 20px;
+  height: 1.8px;
+  background: currentColor;
+  border-radius: 2px;
+  transition: transform 220ms var(--v3-ease);
+}
+
+.barTopOpen {
+  transform: translateY(3.9px) rotate(45deg);
+}
+
+.barBotOpen {
+  transform: translateY(-3.9px) rotate(-45deg);
+}
+
+.mobileDrawer {
+  position: fixed;
+  top: 68px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 55;
+  background: var(--v3-canvas);
+  padding: 28px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-top: 1px solid var(--v3-border);
+  overflow-y: auto;
+}
+
+.mobileList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mobileItem {
+  border-bottom: 1px solid var(--v3-border);
+}
+
+.mobileLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0;
+  font-family: var(--v3-font-display);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--v3-ink);
+}
+
+.mobileNum {
+  font-family: var(--v3-font-mono);
+  font-size: 13px;
+  color: var(--v3-muted);
+}
+
+.mobileCtaWrap {
+  padding-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mobilePrimaryCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--v3-accent);
+  color: var(--v3-accent-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  .inner {
+    height: 60px;
+    padding: 0 18px;
+    gap: 16px;
+  }
+
+  .nav,
+  .actionZone {
+    display: none;
+  }
+
+  .mobileControls {
+    display: inline-flex;
+  }
+
+  .menuToggle {
+    display: inline-flex;
+  }
+
+  .mobileDrawer {
+    top: 60px;
+  }
+}

@@ -1,31 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import type { RecruiterAssessmentItem } from "./types";
 import styles from "./recruiter.module.css";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE = [0.16, 1, 0.3, 1] as const;
 
 export const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE } },
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE } },
 };
 
 /**
- * Shared assessment card for both the Recruiter Overview and Assessments Library.
- * Keeps only what is needed to identify and open an assessment; version and
- * engagement details live inside the assessment page itself.
- * Preserves exact archive behavior (`DELETE /api/assessments/:id` + confirm).
+ * Architectural assessment card shared across the Recruiter Overview and Assessments Library.
+ * Flattens nested boxes into hairline-separated metadata and action rows while preserving
+ * exact archive behavior (`DELETE /api/assessments/:id`).
  */
 export default function AssessmentCard({
   assessment,
+  onNavigate,
 }: {
   assessment: RecruiterAssessmentItem;
   isAdmin?: boolean;
   maxVersions?: number;
+  onNavigate?: (href: string) => boolean;
 }) {
   const router = useRouter();
   const reduce = useReducedMotion();
@@ -36,7 +37,14 @@ export default function AssessmentCard({
   const title = latest?.title ?? "Untitled assessment";
   const isPublished = latest?.state === "PUBLISHED";
 
+  function handleLink(e: MouseEvent<HTMLAnchorElement>, href: string) {
+    if (onNavigate && onNavigate(href)) {
+      e.preventDefault();
+    }
+  }
+
   async function archive() {
+    if (onNavigate) return;
     const confirmed = window.confirm(
       `Delete "${title}" from the assessment library?\n\nIt will no longer be available to candidates. Existing invitations, attempts, and audit history will be retained.`
     );
@@ -66,71 +74,90 @@ export default function AssessmentCard({
     <motion.article
       className={styles.card}
       variants={itemVariants}
-      whileHover={reduce ? undefined : { y: -3 }}
+      whileHover={reduce ? undefined : { y: -2 }}
     >
-      <div className={styles.cardTop}>
-        <span className={styles.orgTag}>
-          <span className={styles.orgDot} aria-hidden="true">
-            {assessment.organizationName.trim()[0]?.toUpperCase() || "O"}
+      <div className={styles.cardBody}>
+        <div className={styles.cardTop}>
+          <span className={styles.orgTag}>
+            <span className={styles.orgDot} aria-hidden="true">
+              {assessment.organizationName.trim()[0]?.toUpperCase() || "O"}
+            </span>
+            <span className={styles.orgName}>{assessment.organizationName}</span>
+            {latest && (
+              <>
+                <span className={styles.sep} aria-hidden="true">
+                  ·
+                </span>
+                <span className={styles.versionMono}>v{latest.version}</span>
+              </>
+            )}
           </span>
-          {assessment.organizationName}
-        </span>
-        <span className={styles.versionCount}>
-          {assessment.versions.length}{" "}
-          {assessment.versions.length === 1 ? "version" : "versions"}
-        </span>
-      </div>
+          {latest && (
+            <span
+              className={`${styles.stateLabel} ${
+                isPublished ? styles.statePublished : styles.stateDraft
+              }`}
+            >
+              {isPublished ? "Published" : "Draft"}
+            </span>
+          )}
+        </div>
 
-      <div className={styles.cardTitleRow}>
-        <div>
+        <div className={styles.cardHeading}>
           <h3 className={styles.cardTitle}>{title}</h3>
           {latest?.jobTitle && <p className={styles.jobRole}>{latest.jobTitle}</p>}
         </div>
-        <Link
-          className={styles.cardOpenBtn}
-          href={`/recruiter/assessments/overview/${assessment.id}`}
-          title="Open full assessment overview"
-        >
-          Open <span aria-hidden="true">↗</span>
-        </Link>
       </div>
 
       {latest && (
-        <div className={styles.versionRow}>
-          <div className={styles.versionHead}>
-            <span className={styles.versionName}>
-              Version {latest.version}
-              <span
-                className={`${styles.stateChip} ${
-                  isPublished ? styles.statePublished : styles.stateDraft
-                }`}
-              >
-                {isPublished ? "Published" : "Draft"}
-              </span>
-            </span>
+        <dl className={styles.cardSpecs}>
+          <div className={styles.cardSpecCell}>
+            <dt>Questions</dt>
+            <dd>{latest.questionCount}</dd>
           </div>
-          <div className={styles.versionActions}>
-            <Link
-              className={styles.actionLink}
-              href={`/recruiter/assessments/${latest.id}`}
-            >
-              {isPublished ? "Manage / Inspect" : "Edit draft"}{" "}
-              <span aria-hidden="true">→</span>
-            </Link>
+          <div className={styles.cardSpecCell}>
+            <dt>Invited</dt>
+            <dd>{latest.invitationCount}</dd>
           </div>
-        </div>
+          <div className={styles.cardSpecCell}>
+            <dt>Attempts</dt>
+            <dd>{latest.attemptCount}</dd>
+          </div>
+        </dl>
       )}
 
       <div className={styles.cardFooter}>
+        <div className={styles.cardFooterLinks}>
+          <Link
+            className={styles.actionPrimary}
+            href={`/recruiter/assessments/overview/${assessment.id}`}
+            onClick={(e) =>
+              handleLink(e, `/recruiter/assessments/overview/${assessment.id}`)
+            }
+          >
+            Overview <span aria-hidden="true">↗</span>
+          </Link>
+          {latest && (
+            <Link
+              className={styles.actionSecondary}
+              href={`/recruiter/assessments/${latest.id}`}
+              onClick={(e) => handleLink(e, `/recruiter/assessments/${latest.id}`)}
+            >
+              {isPublished ? "Manage" : "Edit draft"}
+            </Link>
+          )}
+        </div>
+
         <button
           type="button"
           className={styles.archiveBtn}
           disabled={busy}
           onClick={archive}
         >
-          {busy ? "Archiving…" : "Archive assessment"}
+          {busy ? "Archiving…" : "Archive"}
         </button>
       </div>
+
       {error && (
         <p className={styles.archiveError} role="alert">
           {error}

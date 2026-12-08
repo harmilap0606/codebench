@@ -1,35 +1,38 @@
 /* ============================================================
-   Account Settings — redesigned with landing-theme.css tokens
+   Account Settings Studio — Crisp Architectural Panels
    ============================================================ */
 
 .wrap {
-  padding-bottom: 48px;
+  padding-bottom: 56px;
 }
 
 .pageHead {
-  margin-bottom: 32px;
+  padding-bottom: 24px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--border);
 }
 
 .eyebrow {
   margin: 0 0 8px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 700;
   color: var(--green-ink);
 }
 
 .pageTitle {
-  margin: 0 0 6px;
-  font-size: clamp(26px, 3.5vw, 36px);
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3.4vw, 2.55rem);
   font-weight: 800;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.035em;
   color: var(--text);
   line-height: 1.08;
+  text-wrap: balance;
 }
 
 .pageSub {
   margin: 0;
+  max-width: 58ch;
   font-size: 15px;
   color: var(--text-soft);
   line-height: 1.6;
@@ -39,34 +42,41 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
-  gap: 24px;
+  gap: 20px;
 }
 
 .card {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 32px;
-  border: 1.5px solid var(--border);
-  border-radius: 24px;
-  background: var(--surface);
-  box-shadow: 0 6px 28px color-mix(in srgb, var(--green) 5%, transparent);
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 94%, white);
+}
+
+:global(html[data-theme="dark"]) .card,
+:global(html[data-theme="dark"]) .appearanceCard {
+  background: #111714;
 }
 
 .cardHeading {
-  margin-bottom: 24px;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--border);
 }
 
 .cardHeading h2 {
   margin: 0;
+  font-family: var(--font-display);
   color: var(--text);
   font-size: 20px;
   font-weight: 800;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
 }
 
 .cardHeading p {
-  margin: 6px 0 0;
+  margin: 5px 0 0;
   color: var(--text-soft);
   font-size: 13.5px;
   line-height: 1.55;
@@ -76,22 +86,23 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  margin-bottom: 24px;
-  padding-bottom: 24px;
+  margin-bottom: 22px;
+  padding-bottom: 22px;
   border-bottom: 1px solid var(--border);
 }
 
 .picture {
   display: grid;
-  flex: 0 0 72px;
-  width: 72px;
-  height: 72px;
+  flex: 0 0 68px;
+  width: 68px;
+  height: 68px;
   place-items: center;
   overflow: hidden;
-  border: 1.5px solid var(--border);
-  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
   background: var(--surface-2);
   color: var(--green-ink);
+  font-family: var(--font-display);
   font-size: 22px;
   font-weight: 800;
 }
@@ -123,7 +134,8 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   margin-top: 8px;
 }
 
@@ -136,8 +148,15 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  margin-bottom: 18px;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.labelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .label {
@@ -146,23 +165,42 @@
   font-weight: 700;
 }
 
+.charCounter {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-soft);
+}
+
+.charCounterReady {
+  color: var(--green-ink);
+  font-weight: 600;
+}
+
 .input {
   box-sizing: border-box;
   width: 100%;
-  min-height: 46px;
-  padding: 10px 14px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 1.5px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 42%, var(--surface));
   color: var(--text);
   font: inherit;
   font-size: 14px;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+:global(html[data-theme="dark"]) .input {
+  background: rgba(8, 12, 10, 0.72);
 }
 
 .input:focus {
   border-color: var(--green);
+  background: var(--surface);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 16%, transparent);
 }
 
@@ -177,16 +215,38 @@
   box-shadow: none;
 }
 
+.segments {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.segment {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border);
+  transition: background-color 0.2s ease;
+}
+
+.segmentFilled {
+  background: color-mix(in srgb, var(--text) 45%, transparent);
+}
+
+.segmentReady {
+  background: var(--green);
+}
+
 .help {
   margin: 0;
   color: var(--text-soft);
   font-size: 12.5px;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 .formFooter {
   margin-top: auto;
-  padding-top: 22px;
+  padding-top: 18px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -198,14 +258,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  height: 42px;
   min-height: 42px;
-  padding: 10px 20px;
-  border-radius: 999px;
+  padding: 0 18px;
+  border-radius: 10px;
   font: inherit;
   font-size: 13.5px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
 .button {
@@ -220,14 +282,37 @@
 }
 
 .secondary {
-  border: 1.5px solid var(--border);
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
+  font-size: 13px;
 }
 
 .secondary:hover:not(:disabled) {
-  border-color: var(--text-soft);
+  border-color: var(--green);
   background: var(--surface-2);
+  transform: none;
+}
+
+.ghostBtn {
+  min-height: 0;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ghostBtn:hover:not(:disabled) {
+  background: transparent;
+  color: #b42318;
+  transform: none;
 }
 
 .button:disabled,
@@ -246,23 +331,96 @@
   width: 100%;
   box-sizing: border-box;
   margin: 0;
-  padding: 11px 14px;
-  border-radius: 12px;
+  padding: 10px 13px;
+  border-radius: 10px;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.5;
 }
 
 .error {
-  border: 1px solid color-mix(in srgb, #e53e3e 35%, transparent);
-  background: color-mix(in srgb, #e53e3e 8%, transparent);
-  color: #e53e3e;
+  border: 1px solid color-mix(in srgb, #b42318 35%, transparent);
+  background: color-mix(in srgb, #b42318 8%, transparent);
+  color: #b42318;
+}
+
+:global(html[data-theme="dark"]) .error {
+  color: #ff8f86;
 }
 
 .success {
-  border: 1px solid color-mix(in srgb, var(--green) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--green) 32%, transparent);
   background: color-mix(in srgb, var(--green) 10%, transparent);
   color: var(--green-ink);
+}
+
+/* Appearance Strip */
+.appearanceCard {
+  margin-top: 20px;
+  padding: 24px 28px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 94%, white);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.appearanceCard h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.appearanceCard p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--text-soft);
+}
+
+.themeSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.themeBtn {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.themeBtn:hover {
+  color: var(--text);
+  background: transparent;
+  transform: none;
+}
+
+.themeBtnActive {
+  background: var(--green);
+  color: var(--on-green);
+}
+
+.themeBtnActive:hover {
+  background: var(--green);
+  color: var(--on-green);
 }
 
 @media (max-width: 850px) {
@@ -270,7 +428,8 @@
     grid-template-columns: 1fr;
   }
 
-  .card {
-    padding: 24px 20px;
+  .card,
+  .appearanceCard {
+    padding: 22px 18px;
   }
 }

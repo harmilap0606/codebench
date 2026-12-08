@@ -2,7 +2,7 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
   font-family: inherit;
 }
@@ -12,7 +12,7 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
   backdrop-filter: blur(14px);
   border-bottom: 1.5px solid var(--border);
   padding: 0 20px;
@@ -93,7 +93,7 @@
 }
 
 .saveDotSaving {
-  background: #3b82f6;
+  background: #d97706;
   animation: pulse 1.2s infinite;
 }
 
@@ -201,7 +201,8 @@
 
 /* Left Navigator Rail */
 .navRail {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: blur(10px);
   border-right: 1.5px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -485,7 +486,8 @@
   padding: 18px;
   border-radius: 14px;
   border: 1.5px solid var(--border);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
 }
 
 .sectionHead {
@@ -739,7 +741,8 @@
 }
 
 .closedCard {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(12px);
   border: 1.5px solid var(--border);
   border-radius: 20px;
   padding: 32px;

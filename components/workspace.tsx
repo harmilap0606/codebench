@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Editor, { loader } from "@monaco-editor/react";
+import { BrandMark } from "@/components/landing-v2/logo";
 import type { Evaluation, Language, PublicProblem } from "@/lib/contracts";
 loader.config({ paths: { vs: "/monaco/vs" } });
 type Data = { problem: PublicProblem; history: Evaluation[]; drafts: Partial<Record<Language,string>>; executionReady: boolean };
@@ -50,7 +51,7 @@ export default function Workspace() {
   if (!data) return <main className="loading"><b>CodeBench</b><h1>{loadError ? "Workspace unavailable" : "Opening your workspace…"}</h1><p>{loadError || "Loading the problem and your saved work."}</p>{loadError && <button onClick={() => location.reload()}>Try again</button>}</main>;
   const problem = data.problem; const running = busy || result?.state === "pending";
   return <>
-    <header className="topbar"><a className="brand" href="/" aria-label="CodeBench home"><span className="brand-icon">CB</span>CodeBench</a><span className="breadcrumb">Practice <span>/</span> Coding workspace</span></header>
+    <header className="topbar"><a className="brand" href="/" aria-label="CodeBench home"><BrandMark size={26} animate={false} />CodeBench</a><span className="breadcrumb">Practice <span>/</span> Coding workspace</span></header>
     <main className="shell">
       <section className="intro"><div><p className="eyebrow">BUILD THE FUNDAMENTALS</p><h1>Your next line starts here.</h1><p className="subtle">Read the problem. Test your thinking. Submit with confidence.</p></div><div className="session-label"><span className="dot"/>Account practice session<small>No hiring assessment is active</small></div></section>
       <div className="notice"><strong>Signed-in practice</strong><span>{data.executionReady ? "Run checks public samples; Submit also checks hidden cases using your configured Judge0 service. Practice is separate from hiring assessments." : "Editor and saving are ready. Code execution needs a configured Judge0 service."}</span></div>

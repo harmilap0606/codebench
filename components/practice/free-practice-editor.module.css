@@ -7,7 +7,7 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
 }
 
@@ -19,7 +19,8 @@
   gap: 16px;
   padding: 12px 24px;
   border-bottom: 1.5px solid var(--border);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: blur(14px);
   position: sticky;
   top: 0;
   z-index: 30;
@@ -88,8 +89,8 @@
   gap: 6px;
   min-height: 36px;
   padding: 6px 14px;
-  border: 1.5px solid var(--border);
-  border-radius: 999px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
   background: var(--surface-2);
   color: var(--text);
   font-size: 13px;
@@ -121,9 +122,9 @@
   flex-wrap: wrap;
   margin-bottom: 18px;
   padding: 12px 16px;
-  border: 1.5px solid color-mix(in srgb, var(--green) 26%, transparent);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--green) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--green) 26%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--green) 7%, var(--surface));
   color: var(--text-soft);
   font-size: 13px;
   line-height: 1.5;
@@ -142,11 +143,15 @@
 }
 
 .panel {
-  border: 1.5px solid var(--border);
-  border-radius: 20px;
-  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 94%, white);
   overflow: hidden;
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--green) 4%, transparent);
+}
+
+:global(html[data-theme="dark"]) .panel,
+:global(html[data-theme="dark"]) .sidePanel {
+  background: #111714;
 }
 
 /* ── Editor Toolbar ── */
@@ -156,9 +161,9 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 12px 16px;
+  padding: 11px 16px;
   border-bottom: 1px solid var(--border);
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
 }
 
 .langGroup {
@@ -175,13 +180,14 @@
 
 .language {
   height: 36px;
-  padding: 0 32px 0 14px;
-  border: 1.5px solid var(--border);
-  border-radius: 999px;
+  min-height: 36px;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
   background-color: var(--surface);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23889688' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%235b6860' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 12px center;
+  background-position: right 10px center;
   appearance: none;
   -webkit-appearance: none;
   color: var(--text);
@@ -202,19 +208,13 @@
 }
 
 .saveStatus {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-soft);
+  font-family: var(--font-mono);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--text-soft);
 }
 
 .saveStatusSaved {
-  border-color: color-mix(in srgb, var(--green) 35%, transparent);
   color: var(--green-ink);
 }
 
@@ -235,7 +235,7 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 14px 16px;
+  padding: 13px 16px;
   background: var(--surface);
 }
 
@@ -251,17 +251,18 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  height: 40px;
   min-height: 40px;
-  padding: 8px 22px;
+  padding: 0 20px;
   border: 1.5px solid var(--green);
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--green);
   color: var(--on-green);
   font: inherit;
   font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .runButton:hover:not(:disabled) {
@@ -293,11 +294,11 @@
 }
 
 .sidePanel {
-  padding: 18px 20px;
-  border: 1.5px solid var(--border);
-  border-radius: 20px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
   background: var(--surface);
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--green) 4%, transparent);
+  box-shadow: var(--shadow-soft);
 }
 
 .sideHead {
@@ -311,8 +312,8 @@
 .sideHead h2,
 .sideHead label {
   margin: 0;
-  font-size: 14px;
-  font-weight: 800;
+  font-size: 13.5px;
+  font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--text);
 }
@@ -320,17 +321,19 @@
 .metricsRow {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .metricChip {
-  padding: 3px 10px;
-  border-radius: 999px;
+  padding: 3px 8px;
+  border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text-soft);
+  font-family: var(--font-mono);
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .stdin {
@@ -338,8 +341,8 @@
   width: 100%;
   min-height: 110px;
   padding: 12px 14px;
-  border: 1.5px solid var(--border);
-  border-radius: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
   background: var(--surface-2);
   color: var(--text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -351,22 +354,21 @@
 
 .stdin:focus {
   border-color: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 14%, transparent);
 }
 
 .resultLabel {
-  margin: 12px 0 6px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  margin: 14px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--text-soft);
 }
 
 .output {
   margin: 0;
   padding: 14px;
-  border: 1.5px solid var(--border);
-  border-radius: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
   background: var(--surface-2);
   color: var(--text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;

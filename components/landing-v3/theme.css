@@ -1,0 +1,104 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+.cb-v3 {
+  --v3-canvas: #e7e2d5;
+  --v3-surface: #f4f0e6;
+  --v3-surface-2: #dad3c2;
+  --v3-band: rgba(244, 240, 230, 0.54);
+  --v3-obsidian: #0a0d0b;
+  --v3-obsidian-2: #121714;
+  --v3-obsidian-3: #1b221e;
+  --v3-ink: #111915;
+  --v3-ink-2: #38463e;
+  --v3-muted: #5b6860;
+  --v3-border: rgba(20, 34, 25, 0.12);
+  --v3-border-strong: rgba(20, 34, 25, 0.22);
+  --v3-accent: #147a4f;
+  --v3-accent-bright: #10b981;
+  --v3-accent-hover: #0e603d;
+  --v3-accent-soft: rgba(20, 122, 79, 0.12);
+  --v3-accent-ink: #ffffff;
+  --v3-shadow-sm: 0 2px 14px rgba(15, 24, 18, 0.06);
+  --v3-shadow-md: 0 24px 60px rgba(15, 24, 18, 0.11);
+  --v3-shadow-lg: 0 40px 100px rgba(15, 24, 18, 0.18);
+  --v3-font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --v3-font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --v3-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --v3-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: relative;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 72% 52% at 86% 10%, rgba(154, 204, 174, 0.54) 0%, transparent 62%),
+    radial-gradient(ellipse 68% 50% at 12% 14%, rgba(235, 217, 184, 0.72) 0%, transparent 64%),
+    radial-gradient(ellipse 65% 48% at 18% 60%, rgba(162, 206, 180, 0.42) 0%, transparent 62%),
+    radial-gradient(ellipse 74% 50% at 84% 88%, rgba(226, 202, 162, 0.54) 0%, transparent 64%),
+    linear-gradient(155deg, #eae3d2 0%, #dfebe2 48%, #ebe2cf 100%);
+  background-attachment: fixed;
+  color: var(--v3-ink);
+  font-family: var(--v3-font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-theme="dark"] .cb-v3 {
+  background:
+    radial-gradient(ellipse 80% 50% at 85% 6%, rgba(20, 62, 46, 0.32) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 50% at 12% 80%, rgba(16, 48, 36, 0.24) 0%, transparent 60%),
+    linear-gradient(180deg, #090c0a 0%, #0b0f0d 50%, #080b09 100%);
+  background-attachment: fixed;
+  --v3-canvas: #090c0a;
+  --v3-surface: #111613;
+  --v3-surface-2: #181f1b;
+  --v3-band: rgba(17, 22, 19, 0.72);
+  --v3-obsidian: #060807;
+  --v3-obsidian-2: #0e1310;
+  --v3-obsidian-3: #171e1a;
+  --v3-ink: #f3f5f2;
+  --v3-ink-2: #b4beb7;
+  --v3-muted: #7f8a83;
+  --v3-border: rgba(243, 245, 242, 0.1);
+  --v3-border-strong: rgba(243, 245, 242, 0.2);
+  --v3-accent: #22c58b;
+  --v3-accent-bright: #34d399;
+  --v3-accent-hover: #1aad79;
+  --v3-accent-soft: rgba(34, 197, 139, 0.12);
+  --v3-accent-ink: #05140d;
+  --v3-shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+  --v3-shadow-md: 0 24px 60px rgba(0, 0, 0, 0.45);
+  --v3-shadow-lg: 0 40px 100px rgba(0, 0, 0, 0.65);
+}
+
+html[data-theme] .cb-v3 :where(h1, h2, h3, h4) {
+  color: inherit;
+  font-family: var(--v3-font-display);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.cb-v3 button,
+.cb-v3 input,
+.cb-v3 textarea {
+  font-family: inherit;
+  min-height: unset;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  color: inherit;
+  transform: none;
+}
+
+.cb-v3 button:hover {
+  background: transparent;
+  border-color: inherit;
+  transform: none;
+}
+
+.cb-v3 :is(a, button, input, textarea, summary):focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 3px;
+}

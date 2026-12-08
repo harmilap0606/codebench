@@ -24,8 +24,9 @@
   margin: 17px 0;
   padding: 22px;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
   box-shadow: 0 3px 12px color-mix(in srgb, var(--green) 4%, transparent);
 }
 
@@ -40,8 +41,9 @@
   min-width: 0;
   padding: 20px;
   border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
   box-shadow: 0 5px 18px color-mix(in srgb, var(--green) 4%, transparent);
   transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
@@ -670,7 +672,8 @@
   padding: 12px 14px;
   border: 1.5px solid var(--border);
   border-radius: 18px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
   box-shadow: 0 4px 18px color-mix(in srgb, var(--green) 4%, transparent);
 }
 
@@ -757,7 +760,8 @@
   padding: 26px 28px;
   border: 1.5px solid var(--border);
   border-radius: 22px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
   box-shadow: 0 6px 24px color-mix(in srgb, var(--green) 4%, transparent);
 }
 
@@ -979,7 +983,8 @@
   padding: 28px 30px;
   border: 1.5px solid var(--border);
   border-radius: 20px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
   box-shadow: var(--shadow);
 }
 

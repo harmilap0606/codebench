@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Editor, { loader } from "@monaco-editor/react";
 import ThemeToggle from "@/components/landing-v2/theme-toggle";
+import { BrandMark } from "@/components/landing-v2/logo";
 import "@/components/landing-v2/landing-theme.css";
 import type { Language } from "@/lib/contracts";
 import styles from "./free-practice-editor.module.css";
@@ -143,8 +144,8 @@ export default function FreePracticeEditor() {
       <header className={styles.topBar}>
         <div className={styles.topLeft}>
           <Link className={styles.brandLink} href="/dashboard">
-            <span className={styles.brandMark}>&lt;&gt;</span>
-            CodeBench
+            <BrandMark size={28} animate={false} />
+            <span>CodeBench</span>
           </Link>
           <div className={styles.titleGroup}>
             <h1>Practice code editor</h1>

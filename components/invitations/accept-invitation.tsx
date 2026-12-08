@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import ThemeToggle from "@/components/landing-v2/theme-toggle";
+import { BrandMark } from "@/components/landing-v2/logo";
 import "@/components/landing-v2/landing-theme.css";
 import styles from "./accept-invitation.module.css";
 
@@ -62,8 +63,8 @@ export default function AcceptInvitation() {
     <div className={`cb-landing ${styles.page}`}>
       <header className={styles.topBar}>
         <Link href="/" className={styles.brand}>
-          <span className={styles.brandMark}>&lt;&gt;</span>
-          CodeBench
+          <BrandMark size={28} animate={false} />
+          <span>CodeBench</span>
         </Link>
         <ThemeToggle />
       </header>

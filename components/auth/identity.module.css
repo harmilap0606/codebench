@@ -1334,7 +1334,7 @@
   --line: var(--app-border);
   --green: var(--app-accent);
   color: var(--app-text);
-  background: radial-gradient(ellipse at 70% 0%, color-mix(in srgb, var(--app-accent) 8%, transparent), transparent 32rem), var(--app-canvas);
+  background: transparent;
 }
 
 :global(html[data-theme="light"]) .shell h1 {
@@ -1986,10 +1986,7 @@
 }
 
 :global(html[data-theme="light"]) .authShell {
-  background:
-    radial-gradient(ellipse at 84% 12%, rgba(216, 226, 203, 0.48), transparent 36rem),
-    radial-gradient(ellipse at 5% 90%, rgba(214, 174, 133, 0.14), transparent 30rem),
-    linear-gradient(145deg, #fbfaf6, #f3f6f1);
+  background: transparent;
 }
 
 :global(html[data-theme="light"]) .authShell h1 {
@@ -2167,14 +2164,12 @@
 }
 
 .authShell > .card {
-  background: linear-gradient(145deg, var(--app-surface), var(--app-surface-raised));
+  background: color-mix(in srgb, var(--app-surface) 88%, transparent);
+  backdrop-filter: blur(12px);
 }
 
 :global(html[data-theme="light"]) .appShell .main {
-  background:
-    radial-gradient(ellipse at 88% 5%, color-mix(in srgb, var(--app-accent) 7%, transparent) 0, transparent 30rem),
-    radial-gradient(ellipse at 12% 78%, color-mix(in srgb, var(--app-accent-strong) 4%, transparent) 0, transparent 34rem),
-    var(--app-canvas);
+  background: transparent;
 }
 
 :global(html[data-theme="light"]) .appShell .pageEyebrow {
@@ -2208,10 +2203,7 @@
 }
 
 .appShell .main {
-  background:
-    radial-gradient(ellipse at 12% 5%, color-mix(in srgb, var(--app-accent) 18%, transparent) 0, transparent 34rem),
-    radial-gradient(ellipse at 92% 78%, color-mix(in srgb, var(--app-accent-strong) 11%, transparent) 0, transparent 38rem),
-    var(--app-canvas);
+  background: transparent;
 }
 
 .appShell .summaryCard,
@@ -2220,7 +2212,8 @@
 .appShell .panel,
 .appShell .card,
 .appShell .appearanceCard {
-  background: linear-gradient(145deg, var(--app-surface), color-mix(in srgb, var(--app-accent) 3%, var(--app-surface)));
+  background: color-mix(in srgb, var(--app-surface) 88%, transparent);
+  backdrop-filter: blur(10px);
 }
 
 .appShell .button:not(.secondary) {
@@ -2252,15 +2245,12 @@
   --line: var(--app-border);
   --green: var(--app-accent);
   --green-dark: var(--app-accent-strong);
-  --canvas: var(--app-canvas);
-  background: var(--app-canvas);
+  --canvas: transparent;
+  background: transparent;
 }
 
 :global(html[data-theme="light"]) .appShell .main {
-  background:
-    radial-gradient(ellipse at 12% 5%, color-mix(in srgb, var(--app-accent) 18%, transparent) 0, transparent 34rem),
-    radial-gradient(ellipse at 92% 78%, color-mix(in srgb, var(--app-accent-strong) 11%, transparent) 0, transparent 38rem),
-    var(--app-canvas);
+  background: transparent;
 }
 
 :global(html[data-theme="light"]) .appShell .navLogout .secondary {
@@ -2299,7 +2289,8 @@
 :global(html[data-theme="light"]) .appShell .card,
 :global(html[data-theme="light"]) .appShell .appearanceCard {
   border-color: var(--app-border);
-  background: linear-gradient(145deg, var(--app-surface), color-mix(in srgb, var(--app-accent) 4%, var(--app-surface)));
+  background: color-mix(in srgb, var(--app-surface) 88%, transparent);
+  backdrop-filter: blur(10px);
 }
 
 :global(html[data-theme="light"]) .appShell .pageEyebrow,

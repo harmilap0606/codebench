@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { PublicUser } from "@/lib/auth/contracts";
 import PortalNavigation from "./portal-navigation";
 import { getProfilePicture } from "@/lib/server/profile-picture";
+import { BrandMark } from "@/components/landing-v2/logo";
 import styles from "./identity.module.css";
 
 export default async function Portal({ user, title, children }: { user: PublicUser; title: string; children: ReactNode }) {
@@ -12,7 +13,7 @@ export default async function Portal({ user, title, children }: { user: PublicUs
   return <div className={styles.appShell}>
     <aside className={styles.sidebar}>
       <Link href="/dashboard" className={styles.brand} aria-label="CodeBench overview">
-        <span className={styles.brandMark}>CB</span><span>CodeBench<small>HIRING WORKSPACE</small></span>
+        <BrandMark size={30} animate={false} /><span>CodeBench<small>HIRING WORKSPACE</small></span>
       </Link>
       <div className={styles.workspaceLabel}>YOUR WORKSPACE</div>
       <PortalNavigation user={user}/>

@@ -1,16 +1,16 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, type MouseEvent } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import PillButton from "@/components/landing-v2/pill-button";
 import AssessmentCard, { itemVariants } from "./assessment-card";
 import type { RecruiterAssessmentItem } from "./types";
 import styles from "./recruiter.module.css";
 
 const container: Variants = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.06, delayChildren: 0.03 } },
+  show: { transition: { staggerChildren: 0.05, delayChildren: 0.03 } },
 };
 
 type StateFilter = "ALL" | "PUBLISHED" | "DRAFT";
@@ -18,14 +18,15 @@ type StateFilter = "ALL" | "PUBLISHED" | "DRAFT";
 export default function AssessmentsLibrary({
   isAdmin,
   assessments,
+  onNavigate,
 }: {
   isAdmin: boolean;
   assessments: RecruiterAssessmentItem[];
+  onNavigate?: (href: string) => boolean;
 }) {
   const reduce = useReducedMotion();
   const searchParams = useSearchParams();
 
-  // Initialise filter from ?filter= URL param so KPI tile links work
   const initialFilter = (): StateFilter => {
     const p = searchParams.get("filter")?.toLowerCase();
     if (p === "published") return "PUBLISHED";
@@ -37,7 +38,6 @@ export default function AssessmentsLibrary({
   const [stateFilter, setStateFilter] = useState<StateFilter>(initialFilter);
   const [orgFilter, setOrgFilter] = useState("ALL");
 
-  // Sync when URL changes (e.g. browser back/forward)
   useEffect(() => {
     setStateFilter(initialFilter());
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -77,6 +77,12 @@ export default function AssessmentsLibrary({
     });
   }, [assessments, orgFilter, query, stateFilter]);
 
+  function handleLink(e: MouseEvent<HTMLAnchorElement>, href: string) {
+    if (onNavigate && onNavigate(href)) {
+      e.preventDefault();
+    }
+  }
+
   return (
     <motion.div
       variants={container}
@@ -95,19 +101,29 @@ export default function AssessmentsLibrary({
 
         <div className={styles.headActions}>
           {!isAdmin && (
-            <PillButton href="/recruiter/assessments/new" variant="dark">
-              Create assessment
-            </PillButton>
+            <Link
+              href="/recruiter/assessments/new"
+              className={styles.primaryCta}
+              onClick={(e) => handleLink(e, "/recruiter/assessments/new")}
+            >
+              <span>Create assessment</span>
+              <span aria-hidden="true">+</span>
+            </Link>
           )}
         </div>
       </motion.header>
 
-      {/* Summary KPIs — each tile is a clickable link that sets the filter */}
-      <section className={styles.kpiGrid} aria-label="Assessment summary">
+      {/* Unified 4-column Architectural KPI Ledger */}
+      <section className={styles.kpiLedger} aria-label="Assessment summary">
         <motion.a
           href="/recruiter/assessments"
-          onClick={(e) => { e.preventDefault(); setStateFilter("ALL"); setQuery(""); setOrgFilter("ALL"); }}
-          className={`${styles.kpiCard} ${styles.kpiCardHighlight} ${styles.kpiCardLink}`}
+          onClick={(e) => {
+            e.preventDefault();
+            setStateFilter("ALL");
+            setQuery("");
+            setOrgFilter("ALL");
+          }}
+          className={`${styles.kpiCell} ${styles.kpiCellHighlight}`}
           variants={itemVariants}
         >
           <span className={styles.kpiLabel}>Assessments</span>
@@ -121,8 +137,13 @@ export default function AssessmentsLibrary({
 
         <motion.a
           href="/recruiter/assessments?filter=published"
-          onClick={(e) => { e.preventDefault(); setStateFilter("PUBLISHED"); setQuery(""); setOrgFilter("ALL"); }}
-          className={`${styles.kpiCard} ${styles.kpiCardLink} ${stateFilter === "PUBLISHED" ? styles.kpiCardActive : ""}`}
+          onClick={(e) => {
+            e.preventDefault();
+            setStateFilter("PUBLISHED");
+            setQuery("");
+            setOrgFilter("ALL");
+          }}
+          className={`${styles.kpiCell} ${stateFilter === "PUBLISHED" ? styles.kpiCellActive : ""}`}
           variants={itemVariants}
         >
           <span className={styles.kpiLabel}>Published versions</span>
@@ -136,8 +157,13 @@ export default function AssessmentsLibrary({
 
         <motion.a
           href="/recruiter/assessments?filter=drafts"
-          onClick={(e) => { e.preventDefault(); setStateFilter("DRAFT"); setQuery(""); setOrgFilter("ALL"); }}
-          className={`${styles.kpiCard} ${styles.kpiCardLink} ${stateFilter === "DRAFT" ? styles.kpiCardActive : ""}`}
+          onClick={(e) => {
+            e.preventDefault();
+            setStateFilter("DRAFT");
+            setQuery("");
+            setOrgFilter("ALL");
+          }}
+          className={`${styles.kpiCell} ${stateFilter === "DRAFT" ? styles.kpiCellActive : ""}`}
           variants={itemVariants}
         >
           <span className={styles.kpiLabel}>Draft versions</span>
@@ -151,8 +177,13 @@ export default function AssessmentsLibrary({
 
         <motion.a
           href="/recruiter/assessments?filter=published"
-          onClick={(e) => { e.preventDefault(); setStateFilter("PUBLISHED"); setQuery(""); setOrgFilter("ALL"); }}
-          className={`${styles.kpiCard} ${styles.kpiCardLink}`}
+          onClick={(e) => {
+            e.preventDefault();
+            setStateFilter("PUBLISHED");
+            setQuery("");
+            setOrgFilter("ALL");
+          }}
+          className={styles.kpiCell}
           variants={itemVariants}
         >
           <span className={styles.kpiLabel}>Candidate attempts</span>
@@ -175,7 +206,7 @@ export default function AssessmentsLibrary({
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2.2"
+            strokeWidth="2.1"
             strokeLinecap="round"
             aria-hidden="true"
           >
@@ -241,33 +272,30 @@ export default function AssessmentsLibrary({
               key={assessment.id}
               assessment={assessment}
               isAdmin={isAdmin}
+              onNavigate={onNavigate}
             />
           ))}
         </section>
       ) : (
         <motion.section className={styles.empty} variants={itemVariants}>
-          <span className={styles.emptyMark} aria-hidden="true">
-            {assessments.length ? "⌕" : "＋"}
-          </span>
           <h3>
             {assessments.length
               ? "No assessments match your filters"
               : isAdmin
-              ? "No assessments to review yet"
-              : "Your assessment library starts here"}
+                ? "No assessments to review yet"
+                : "Your assessment library starts here"}
           </h3>
           <p>
             {assessments.length
               ? "Try clearing your search or switching the status filter."
               : isAdmin
-              ? "Recruiters create assessments. New assessments will appear here for you to review and edit."
-              : "Create a role-specific draft, add questions, then validate its content before publishing an immutable version."}
+                ? "Recruiters create assessments. New assessments will appear here for you to review and edit."
+                : "Create a role-specific draft, add questions, then validate its content before publishing an immutable version."}
           </p>
           {assessments.length ? (
             <button
               type="button"
-              className={styles.tab}
-              data-active="true"
+              className={styles.clearBtn}
               onClick={() => {
                 setQuery("");
                 setStateFilter("ALL");
@@ -278,9 +306,13 @@ export default function AssessmentsLibrary({
             </button>
           ) : (
             !isAdmin && (
-              <PillButton href="/recruiter/assessments/new" variant="dark">
-                Create your first assessment
-              </PillButton>
+              <Link
+                href="/recruiter/assessments/new"
+                className={styles.primaryCta}
+                onClick={(e) => handleLink(e, "/recruiter/assessments/new")}
+              >
+                Create your first assessment →
+              </Link>
             )
           )}
         </motion.section>
@@ -293,4 +325,3 @@ export default function AssessmentsLibrary({
     </motion.div>
   );
 }
-

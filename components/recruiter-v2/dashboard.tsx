@@ -1,8 +1,8 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import PillButton from "@/components/landing-v2/pill-button";
 import AssessmentCard, { itemVariants } from "./assessment-card";
 import type { RecruiterAssessmentItem, RecruiterMembershipItem } from "./types";
 import styles from "./recruiter.module.css";
@@ -11,7 +11,7 @@ const MotionLink = motion.create(Link);
 
 const container: Variants = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.07, delayChildren: 0.04 } },
+  show: { transition: { staggerChildren: 0.05, delayChildren: 0.03 } },
 };
 
 export default function RecruiterDashboard({
@@ -19,11 +19,13 @@ export default function RecruiterDashboard({
   isAdmin,
   memberships,
   assessments,
+  onNavigate,
 }: {
   name: string;
   isAdmin: boolean;
   memberships: RecruiterMembershipItem[];
   assessments: RecruiterAssessmentItem[];
+  onNavigate?: (href: string) => boolean;
 }) {
   const reduce = useReducedMotion();
   const first = name.trim().split(/\s+/)[0] || "there";
@@ -35,6 +37,12 @@ export default function RecruiterDashboard({
   const attemptsTotal = allVersions.reduce((sum, v) => sum + v.attemptCount, 0);
 
   const recent = assessments.slice(0, 6);
+
+  function handleLink(e: MouseEvent<HTMLAnchorElement>, href: string) {
+    if (onNavigate && onNavigate(href)) {
+      e.preventDefault();
+    }
+  }
 
   return (
     <motion.div
@@ -55,19 +63,25 @@ export default function RecruiterDashboard({
 
         <div className={styles.headActions}>
           {!isAdmin && (
-            <PillButton href="/recruiter/assessments/new" variant="dark">
-              Create assessment
-            </PillButton>
+            <Link
+              href="/recruiter/assessments/new"
+              className={styles.primaryCta}
+              onClick={(e) => handleLink(e, "/recruiter/assessments/new")}
+            >
+              <span>Create assessment</span>
+              <span aria-hidden="true">+</span>
+            </Link>
           )}
         </div>
       </motion.header>
 
-      {/* Real KPI Cards */}
-      <section className={styles.kpiGrid} aria-label="Recruiter metrics summary">
+      {/* Unified 4-column Architectural KPI Ledger */}
+      <section className={styles.kpiLedger} aria-label="Recruiter metrics summary">
         <MotionLink
           href="/recruiter/assessments"
-          className={`${styles.kpiCard} ${styles.kpiCardHighlight} ${styles.kpiCardLink}`}
+          className={`${styles.kpiCell} ${styles.kpiCellHighlight}`}
           variants={itemVariants}
+          onClick={(e) => handleLink(e, "/recruiter/assessments")}
         >
           <span className={styles.kpiLabel}>Published versions</span>
           <strong className={styles.kpiValue}>
@@ -80,8 +94,9 @@ export default function RecruiterDashboard({
 
         <MotionLink
           href="/recruiter/assessments?filter=drafts"
-          className={`${styles.kpiCard} ${styles.kpiCardLink}`}
+          className={styles.kpiCell}
           variants={itemVariants}
+          onClick={(e) => handleLink(e, "/recruiter/assessments?filter=drafts")}
         >
           <span className={styles.kpiLabel}>Active drafts</span>
           <strong className={styles.kpiValue}>
@@ -94,8 +109,9 @@ export default function RecruiterDashboard({
 
         <MotionLink
           href="/recruiter/assessments"
-          className={`${styles.kpiCard} ${styles.kpiCardLink}`}
+          className={styles.kpiCell}
           variants={itemVariants}
+          onClick={(e) => handleLink(e, "/recruiter/assessments")}
         >
           <span className={styles.kpiLabel}>Invitations sent</span>
           <strong className={styles.kpiValue}>
@@ -108,8 +124,9 @@ export default function RecruiterDashboard({
 
         <MotionLink
           href="/recruiter/assessments?filter=published"
-          className={`${styles.kpiCard} ${styles.kpiCardLink}`}
+          className={styles.kpiCell}
           variants={itemVariants}
+          onClick={(e) => handleLink(e, "/recruiter/assessments?filter=published")}
         >
           <span className={styles.kpiLabel}>Candidate attempts</span>
           <strong className={styles.kpiValue}>
@@ -127,7 +144,11 @@ export default function RecruiterDashboard({
           <h2>Recent assessments</h2>
           <p>Your latest organization-scoped drafts and published evaluations.</p>
         </div>
-        <Link href="/recruiter/assessments" className={styles.sectionLink}>
+        <Link
+          href="/recruiter/assessments"
+          className={styles.sectionLink}
+          onClick={(e) => handleLink(e, "/recruiter/assessments")}
+        >
           View all assessments ({assessments.length}) →
         </Link>
       </motion.div>
@@ -140,23 +161,25 @@ export default function RecruiterDashboard({
               assessment={assessment}
               isAdmin={isAdmin}
               maxVersions={2}
+              onNavigate={onNavigate}
             />
           ))}
         </section>
       ) : (
         <motion.section className={styles.empty} variants={itemVariants}>
-          <span className={styles.emptyMark} aria-hidden="true">
-            ＋
-          </span>
           <h3>Your assessment library starts here</h3>
           <p>
             Create a role-specific draft, add coding or MCQ questions, and run
             validation before publishing an immutable version.
           </p>
           {!isAdmin && (
-            <PillButton href="/recruiter/assessments/new" variant="dark">
-              Create your first assessment
-            </PillButton>
+            <Link
+              href="/recruiter/assessments/new"
+              className={styles.primaryCta}
+              onClick={(e) => handleLink(e, "/recruiter/assessments/new")}
+            >
+              Create your first assessment →
+            </Link>
           )}
         </motion.section>
       )}
@@ -176,19 +199,23 @@ export default function RecruiterDashboard({
             className={styles.orgCard}
             variants={itemVariants}
           >
-            <div className={styles.cardTop}>
-              <span className={`${styles.stateChip} ${styles.statePublished}`}>
+            <div className={styles.orgCardTop}>
+              <span className={`${styles.stateLabel} ${styles.statePublished}`}>
                 Recruiter access
               </span>
-              <span className={styles.versionCount}>Active</span>
+              <span className={styles.versionMono}>Active</span>
             </div>
             <h3>{m.organizationName}</h3>
             <p>
               Create and manage assessments you own in this organization. Other
               recruiters&apos; private drafts remain private.
             </p>
-            <div style={{ marginTop: "auto", paddingTop: 6 }}>
-              <Link className={styles.actionLink} href="/recruiter/assessments">
+            <div className={styles.orgCardFooter}>
+              <Link
+                className={styles.actionPrimary}
+                href="/recruiter/assessments"
+                onClick={(e) => handleLink(e, "/recruiter/assessments")}
+              >
                 Open assessments <span aria-hidden="true">→</span>
               </Link>
             </div>
@@ -204,4 +231,3 @@ export default function RecruiterDashboard({
     </motion.div>
   );
 }
-

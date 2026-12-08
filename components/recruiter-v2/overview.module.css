@@ -109,19 +109,21 @@
   padding: 20px 22px;
   border: 1.5px solid var(--border);
   border-radius: 20px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
   transition: border-color 0.2s;
 }
 
 .kpiCardHighlight {
-  background: var(--green);
-  color: var(--on-green);
-  border-color: transparent;
+  background: radial-gradient(circle at 86% 18%, rgba(34, 197, 139, 0.24), transparent 52%), linear-gradient(145deg, #0a0d0b 0%, #112a1e 56%, #147a4f 100%);
+  color: #f4f7f4;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: var(--shadow);
 }
 
 .kpiCardHighlight .kpiLabel,
 .kpiCardHighlight .kpiDetail {
-  color: color-mix(in srgb, var(--on-green) 80%, transparent);
+  color: rgba(244, 247, 244, 0.78);
 }
 
 .kpiLabel {
@@ -133,6 +135,7 @@
 }
 
 .kpiValue {
+  font-family: var(--font-display);
   font-size: 36px;
   line-height: 1;
   font-weight: 800;
@@ -165,7 +168,8 @@
   border: 1.5px solid var(--border);
   border-radius: 20px;
   overflow: hidden;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
 }
 
 /* ── Single version row ── */
