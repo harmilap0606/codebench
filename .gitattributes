@@ -1,0 +1,2 @@
+prisma/migrations/** -text
+*.sh text eol=lf

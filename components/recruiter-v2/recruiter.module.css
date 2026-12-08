@@ -1,0 +1,687 @@
+/* =====================================================================
+   Recruiter Workspace & Assessments Library — Architectural Studio Grid
+   ===================================================================== */
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding-bottom: 24px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--border);
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green-ink);
+}
+
+.head h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.95rem, 3.6vw, 2.75rem);
+  line-height: 1.06;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.sub {
+  margin: 10px 0 0;
+  max-width: 58ch;
+  color: var(--text-soft);
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.primaryCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1.5px solid var(--green);
+  background: var(--green);
+  color: var(--on-green);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--green) 22%, transparent);
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+
+.primaryCta:hover {
+  background: color-mix(in srgb, var(--green) 86%, black);
+  transform: translateY(-1px);
+}
+
+/* ================= Unified 4-Column Architectural KPI Ledger ================= */
+.kpiLedger {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 94%, white);
+  overflow: hidden;
+  margin-bottom: 36px;
+}
+
+:global(html[data-theme="dark"]) .kpiLedger {
+  background: #111714;
+}
+
+.kpiCell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px 24px;
+  border-right: 1px solid var(--border);
+  text-decoration: none;
+  color: inherit;
+  transition: background-color 0.16s ease;
+}
+
+.kpiCell:last-child {
+  border-right: 0;
+}
+
+.kpiCell:hover {
+  background: color-mix(in srgb, var(--surface-2) 50%, transparent);
+}
+
+.kpiCellActive {
+  background: color-mix(in srgb, var(--green) 9%, transparent);
+  box-shadow: inset 0 -2px 0 var(--green);
+}
+
+.kpiCellHighlight {
+  background:
+    radial-gradient(circle at 86% 16%, rgba(34, 197, 139, 0.22), transparent 56%),
+    linear-gradient(155deg, #090e0b 0%, #102018 100%);
+  color: #f4f7f4;
+  border-right-color: rgba(243, 245, 242, 0.1);
+}
+
+.kpiCellHighlight:hover {
+  background:
+    radial-gradient(circle at 86% 16%, rgba(34, 197, 139, 0.28), transparent 56%),
+    linear-gradient(155deg, #0b110d 0%, #13281d 100%);
+}
+
+.kpiCellHighlight .kpiLabel {
+  color: #6ee7b7;
+}
+
+.kpiCellHighlight .kpiDetail {
+  color: rgba(244, 247, 244, 0.72);
+}
+
+.kpiLabel {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.kpiValue {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpiDetail {
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--text-soft);
+}
+
+/* ================= Section Header ================= */
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 18px;
+}
+
+.sectionHead h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.sectionHead p {
+  margin: 4px 0 0;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.sectionLink {
+  color: var(--text);
+  font-weight: 700;
+  font-size: 13.5px;
+  text-decoration: underline;
+  text-decoration-color: var(--green);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+
+.sectionLink:hover {
+  color: var(--green-ink);
+}
+
+/* ================= Filter Toolbar ================= */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.searchWrap {
+  position: relative;
+  flex: 1 1 260px;
+  max-width: 380px;
+}
+
+.searchInput {
+  width: 100%;
+  height: 42px;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 0 14px 0 40px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 94%, white);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+:global(html[data-theme="dark"]) .searchInput,
+:global(html[data-theme="dark"]) .tabs,
+:global(html[data-theme="dark"]) .orgSelect {
+  background: #111714;
+}
+
+.searchInput:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 16%, transparent);
+}
+
+.searchInput::placeholder {
+  color: var(--text-soft);
+}
+
+.searchIcon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-soft);
+  pointer-events: none;
+}
+
+.filterGroup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tabs {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 42px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 94%, white);
+  gap: 2px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+  padding: 0 14px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tab:hover {
+  color: var(--text);
+  background: transparent;
+  transform: none;
+}
+
+.tab[data-active="true"] {
+  background: var(--green);
+  color: var(--on-green);
+}
+
+.orgSelect {
+  box-sizing: border-box;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 36px 0 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background-color: color-mix(in srgb, var(--surface) 94%, white);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%235b6860' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  appearance: none;
+  -webkit-appearance: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.orgSelect:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 16%, transparent);
+}
+
+.orgSelect option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* ================= Flattened Architectural Assessment Cards ================= */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 18px;
+  margin-bottom: 40px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 94%, white);
+  overflow: hidden;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+:global(html[data-theme="dark"]) .card,
+:global(html[data-theme="dark"]) .orgCard,
+:global(html[data-theme="dark"]) .empty {
+  background: #111714;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--green) 58%, var(--border));
+  box-shadow: var(--shadow);
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  flex: 1;
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.orgTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+
+.orgDot {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.orgName {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sep {
+  opacity: 0.45;
+}
+
+.versionMono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-soft);
+}
+
+.stateLabel {
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.statePublished {
+  color: var(--green-ink);
+}
+
+.stateDraft {
+  color: #b45309;
+}
+
+:global(html[data-theme="dark"]) .stateDraft {
+  color: #fbbf24;
+}
+
+.cardHeading {
+  display: grid;
+  gap: 4px;
+}
+
+.cardTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.22;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.jobRole {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-soft);
+}
+
+/* 3-Column Tabular Metrics Strip */
+.cardSpecs {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.cardSpecCell {
+  padding: 11px 16px;
+  border-right: 1px solid var(--border);
+}
+
+.cardSpecCell:last-child {
+  border-right: 0;
+}
+
+.cardSpecCell dt {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+.cardSpecCell dd {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  background: color-mix(in srgb, var(--surface-2) 32%, transparent);
+}
+
+.cardFooterLinks {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.actionPrimary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.actionPrimary:hover {
+  color: var(--green-ink);
+}
+
+.actionSecondary {
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.actionSecondary:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.archiveBtn {
+  min-height: 0;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.archiveBtn:hover:not(:disabled) {
+  background: transparent;
+  color: #b42318;
+  transform: none;
+}
+
+:global(html[data-theme="dark"]) .archiveBtn:hover:not(:disabled) {
+  color: #ff8f86;
+}
+
+.archiveError {
+  margin: 0;
+  padding: 10px 20px;
+  border-top: 1px solid color-mix(in srgb, #b42318 28%, transparent);
+  color: #b42318;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* ================= Organizations ================= */
+.orgGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
+}
+
+.orgCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 94%, white);
+}
+
+.orgCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.orgCard h3 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.orgCard p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: var(--text-soft);
+}
+
+.orgCardFooter {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+/* ================= Empty & Notice ================= */
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 36px 32px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 92%, white);
+  margin-bottom: 32px;
+}
+
+.empty h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.empty p {
+  margin: 0;
+  max-width: 56ch;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+
+.clearBtn {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1.5px solid var(--green);
+  background: var(--green);
+  color: var(--on-green);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.notice {
+  margin: 32px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  max-width: 76ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+
+/* ================= Responsive ================= */
+@media (max-width: 960px) {
+  .kpiLedger {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpiCell:nth-child(2) {
+    border-right: 0;
+  }
+
+  .kpiCell:nth-child(1),
+  .kpiCell:nth-child(2) {
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 560px) {
+  .kpiLedger {
+    grid-template-columns: 1fr;
+  }
+
+  .kpiCell {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .kpiCell:last-child {
+    border-bottom: 0;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

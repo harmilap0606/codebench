@@ -1,0 +1,741 @@
+/* =====================================================================
+   CodeBench Auth Studio — Centered Architectural Split-Sheet
+   Preserves the warm linen-sand / obsidian canvas & top bar, pairing a
+   precision form pane (left) with a live-reactive obsidian IDE preview (right).
+   ===================================================================== */
+
+.page {
+  --danger: #b42318;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: clip;
+}
+
+:global(html[data-theme="dark"]) .page {
+  --danger: #ff8f86;
+}
+
+/* ================= Top Header Bar ================= */
+.header {
+  width: 100%;
+  padding: 20px clamp(20px, 4vw, 40px) 8px;
+}
+
+.headerInner {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.brandAccent {
+  color: var(--green);
+}
+
+.headerNav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-shrink: 0;
+}
+
+.headerLink {
+  color: var(--text-soft);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.16s ease;
+}
+
+.headerLink:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--green);
+  text-underline-offset: 4px;
+}
+
+/* ================= Centered Split-Sheet Stage ================= */
+.stage {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 3vh, 32px) clamp(16px, 3.5vw, 36px) clamp(24px, 4vh, 44px);
+}
+
+.sheet {
+  width: 100%;
+  max-width: 1060px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+  align-items: stretch;
+  border-radius: 22px;
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--surface) 95%, white);
+  box-shadow:
+    0 24px 60px rgba(15, 24, 18, 0.1),
+    0 2px 6px rgba(15, 24, 18, 0.04);
+  overflow: hidden;
+}
+
+:global(html[data-theme="dark"]) .sheet {
+  background: #101613;
+  border-color: rgba(243, 245, 242, 0.14);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.56);
+}
+
+/* ================= Left Pane: Precision Auth Form ================= */
+.formPane {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+  padding: clamp(28px, 4vw, 48px) clamp(24px, 4vw, 46px);
+}
+
+.modeTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border);
+}
+
+.modeTab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px 11px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.modeTab:hover {
+  background: transparent;
+  color: var(--text);
+  transform: none;
+}
+
+.modeTabActive {
+  color: var(--text);
+}
+
+.modeIndicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--green);
+}
+
+.heading h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 2.3vw, 2.1rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+.heading p {
+  margin: 8px 0 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+/* Form controls */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.nameSpacer {
+  padding-bottom: 2px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.labelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.labelRow label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.charCounter {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-soft);
+  transition: color 0.16s ease;
+}
+
+.charCounterReady {
+  color: var(--green-ink);
+  font-weight: 600;
+}
+
+.forgotInlineLink {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--green-ink);
+  text-decoration: none;
+}
+
+.forgotInlineLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.icon {
+  position: absolute;
+  left: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--text-soft);
+  pointer-events: none;
+  transition: color 0.16s ease;
+}
+
+.control:focus-within .icon {
+  color: var(--green-ink);
+}
+
+.control input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 46px;
+  min-height: 46px;
+  padding: 0 44px 0 42px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 42%, var(--surface));
+  color: var(--text);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+:global(html[data-theme="dark"]) .control input {
+  background: rgba(8, 12, 10, 0.72);
+}
+
+.control input::placeholder {
+  color: color-mix(in srgb, var(--text-soft) 65%, transparent);
+}
+
+.control input:hover:not(:disabled):not(:focus) {
+  border-color: color-mix(in srgb, var(--text) 24%, transparent);
+}
+
+.control input:focus {
+  outline: 0;
+  border-color: var(--green);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 18%, transparent);
+}
+
+.control[data-invalid="true"] input {
+  border-color: var(--danger);
+}
+
+.control[data-invalid="true"] .icon {
+  color: var(--danger);
+}
+
+.control input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.eye {
+  position: absolute;
+  right: 4px;
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-soft);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.eye:hover {
+  background: var(--surface-2);
+  color: var(--text);
+  transform: none;
+}
+
+.error {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+/* Segmented architectural password length bar */
+.strengthWrap {
+  display: grid;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.segments {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.segment {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border);
+  transition: background-color 0.2s ease;
+}
+
+.segmentFilled {
+  background: color-mix(in srgb, var(--text) 45%, transparent);
+}
+
+.segmentReady {
+  background: var(--green);
+}
+
+.strengthText {
+  font-size: 12px;
+  color: var(--text-soft);
+  line-height: 1.45;
+}
+
+/* Server alert */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--danger) 42%, transparent);
+  background: color-mix(in srgb, var(--danger) 9%, var(--surface));
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.alert svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Primary full-width CTA */
+.submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  margin-top: 4px;
+  padding: 0 22px;
+  border: 1.5px solid var(--green);
+  border-radius: 10px;
+  background: var(--green);
+  color: var(--on-green);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--green) 24%, transparent);
+}
+
+.submit:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--green) 88%, black);
+  border-color: color-mix(in srgb, var(--green) 88%, black);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px color-mix(in srgb, var(--green) 30%, transparent);
+}
+
+.submit:active:not(:disabled) {
+  transform: translateY(0) scale(0.99);
+}
+
+.submit:disabled {
+  opacity: 0.72;
+  cursor: progress;
+  transform: none;
+}
+
+.submitIcon {
+  display: inline-grid;
+  place-items: center;
+  transition: transform 0.18s ease;
+}
+
+.submit:hover:not(:disabled) .submitIcon {
+  transform: translateX(3px);
+}
+
+.spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--on-green) 32%, transparent);
+  border-top-color: var(--on-green);
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Optional SSO divider */
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-soft);
+  font-size: 12.5px;
+}
+
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 46px;
+  padding: 0 18px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.google:hover {
+  background: var(--surface-2);
+  border-color: color-mix(in srgb, var(--text) 24%, transparent);
+}
+
+.switchPrompt {
+  margin: 0;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--text-soft);
+}
+
+.switchBtn {
+  display: inline;
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--green-ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.switchBtn:hover {
+  background: transparent;
+  color: var(--text);
+  transform: none;
+}
+
+.footnote {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.footnote p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.58;
+  color: var(--text-soft);
+}
+
+/* ================= Right Pane: Inset Editorial Studio Photography ================= */
+.showcase {
+  display: flex;
+  padding: 12px 12px 12px 0;
+}
+
+.photoFrame {
+  position: relative;
+  flex: 1;
+  min-height: 540px;
+  border-radius: 10px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 60% at 80% 15%, rgba(20, 122, 79, 0.28), transparent 62%),
+    linear-gradient(160deg, #1b241e 0%, #0d1410 100%);
+  border: 1px solid rgba(20, 34, 25, 0.1);
+}
+
+:global(html[data-theme="dark"]) .photoFrame {
+  border-color: rgba(243, 245, 242, 0.12);
+}
+
+.photoLayer {
+  position: absolute;
+  inset: 0;
+}
+
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: filter 0.25s ease;
+}
+
+:global(html[data-theme="dark"]) .photo {
+  filter: brightness(0.9) contrast(1.03);
+}
+
+.photoScrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(9, 14, 11, 0.84) 0%,
+    rgba(9, 14, 11, 0.42) 28%,
+    rgba(9, 14, 11, 0.05) 56%,
+    transparent 100%
+  );
+}
+
+.photoOverlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 28px 26px 22px;
+}
+
+.photoCaption {
+  min-width: 0;
+}
+
+.captionTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 1.9vw, 1.65rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: #f7f9f7;
+  text-wrap: balance;
+}
+
+.captionMeta {
+  margin: 7px 0 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(243, 245, 242, 0.78);
+  letter-spacing: 0.01em;
+}
+
+.sceneControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.sceneDot {
+  width: 22px;
+  height: 28px;
+  min-height: 28px;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(243, 245, 242, 0.4);
+  background-clip: content-box;
+  cursor: pointer;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.sceneDot:hover {
+  background: rgba(243, 245, 242, 0.72);
+  background-clip: content-box;
+  transform: none;
+}
+
+.sceneDotActive {
+  width: 34px;
+  background: #34d399;
+  background-clip: content-box;
+}
+
+/* ================= Quiet Bottom Canvas Footer ================= */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 20px 24px;
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+
+/* ================= Responsive: Tablet & Mobile (< 920px) ================= */
+@media (max-width: 919px) {
+  .sheet {
+    max-width: 520px;
+    grid-template-columns: 1fr;
+  }
+
+  .showcase {
+    order: -1;
+    padding: 12px 12px 0;
+  }
+
+  .photoFrame {
+    min-height: 210px;
+    height: 210px;
+  }
+
+  .photoOverlay {
+    padding: 18px 18px 16px;
+  }
+
+  .captionTitle {
+    font-size: 1.25rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .header {
+    padding: 16px 16px 4px;
+  }
+
+  .headerNav {
+    gap: 14px;
+  }
+
+  .stage {
+    padding: 12px 14px 24px;
+  }
+
+  .sheet {
+    border-radius: 16px;
+  }
+
+  .formPane {
+    padding: 22px 18px 26px;
+  }
+
+  .showcase {
+    padding: 10px 10px 0;
+  }
+
+  .photoFrame {
+    min-height: 180px;
+    height: 180px;
+    border-radius: 10px;
+  }
+
+  .captionMeta {
+    font-size: 11.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .submit,
+  .submitIcon,
+  .sceneDot,
+  .photo,
+  .control input {
+    transition: none;
+  }
+}

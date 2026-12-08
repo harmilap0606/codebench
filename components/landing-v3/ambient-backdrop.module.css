@@ -1,0 +1,198 @@
+.backdropRoot {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+/* Subtle tactile paper-grain texture */
+.grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+html[data-theme="dark"] .grain {
+  opacity: 0.04;
+  mix-blend-mode: screen;
+}
+
+/* Balanced soft atmospheric studio washes */
+.washTopRight {
+  position: absolute;
+  top: -16vh;
+  right: -10vw;
+  width: 60vw;
+  height: 60vw;
+  max-width: 860px;
+  max-height: 860px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--v3-accent) 18%, transparent) 0%,
+    transparent 66%
+  );
+  filter: blur(38px);
+}
+
+.washBottomLeft {
+  position: absolute;
+  bottom: -14vh;
+  left: -12vw;
+  width: 56vw;
+  height: 56vw;
+  max-width: 800px;
+  max-height: 800px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(198, 162, 108, 0.24) 0%,
+    transparent 68%
+  );
+  filter: blur(42px);
+}
+
+html[data-theme="dark"] .washBottomLeft {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--v3-accent) 11%, transparent) 0%,
+    transparent 68%
+  );
+}
+
+/* Evenly distributed, wider slanting architectural ribbons and flowing diagonal curves */
+.contourSvg {
+  position: absolute;
+  inset: -10% -6%;
+  width: 112%;
+  height: 120%;
+  display: block;
+}
+
+.lineSlantSoft {
+  fill: none;
+  stroke: var(--v3-border-strong);
+  stroke-width: 6.5;
+  stroke-linecap: round;
+  opacity: 0.44;
+}
+
+.lineSlantAccent {
+  fill: none;
+  stroke: var(--v3-accent);
+  stroke-width: 7.2;
+  stroke-linecap: round;
+  opacity: 0.25;
+}
+
+.lineSlantDashed {
+  fill: none;
+  stroke: var(--v3-accent);
+  stroke-width: 5.4;
+  stroke-linecap: round;
+  stroke-dasharray: 20 24;
+  opacity: 0.26;
+}
+
+/* Smooth pointer-following ambient glow */
+.cursorGlow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 520px;
+  height: 520px;
+  margin-left: -260px;
+  margin-top: -260px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--v3-accent) 10%, transparent) 0%,
+    transparent 65%
+  );
+  pointer-events: none;
+  will-change: transform, opacity;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.cursorGlowActive {
+  opacity: 1;
+}
+
+/* Floating quick-jump section rail on wide viewports */
+.sideRail {
+  position: fixed;
+  right: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.railLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 6px;
+  cursor: pointer;
+  color: var(--v3-muted);
+  transition: color 180ms ease;
+}
+
+.railLink:hover,
+.railLinkActive {
+  color: var(--v3-ink);
+}
+
+.railLabel {
+  font-family: var(--v3-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0;
+  transform: translateX(6px);
+  transition: opacity 180ms ease, transform 200ms var(--v3-ease);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.railLink:hover .railLabel,
+.railLinkActive .railLabel {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.railTick {
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--v3-border-strong);
+  transition: width 220ms var(--v3-ease), background-color 180ms ease;
+}
+
+.railLink:hover .railTick {
+  width: 22px;
+  background: var(--v3-ink-2);
+}
+
+.railLinkActive .railTick {
+  width: 28px;
+  background: var(--v3-accent);
+}
+
+@media (max-width: 1320px) {
+  .sideRail {
+    display: none;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .cursorGlow {
+    display: none;
+  }
+}

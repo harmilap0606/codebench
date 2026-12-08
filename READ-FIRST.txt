@@ -1,0 +1,32 @@
+PRIVATE RECRUITLAB CONFIGURATION — SMTP AND JUDGE0 INCLUDED
+
+Copy these into the cloned project root:
+- .env.local
+- .env.aiven
+- .env.aiven.web
+- .env.mail
+- .certs/ folder
+
+Follow the beginner PDF to start the website.
+
+SMTP:
+The supplied credentials use the configured Gmail sender.
+Coordinate with the team before starting a mail worker: it can send
+messages from the shared Aiven queue to real recipients.
+
+Judge0:
+The supplied URL is http://host.docker.internal:2358.
+This refers to the computer running Docker, NOT the project owner's laptop.
+A working Judge0 installation/tunnel is required on that computer.
+The Judge0 VM, SSH password and execution infrastructure are not in this ZIP.
+If using a different Judge0 installation, verify its token and language IDs.
+
+Use the Aiven Compose override files when starting workers.
+Never start an old local-database worker assuming it now uses Aiven.
+Agree worker ownership to avoid unintended processing and excess connections.
+
+This ZIP contains database credentials, SMTP credentials, a Judge0 token
+and a shared encryption key. Send only to authorized teammates through
+an approved secure channel. Never upload to GitHub, Issues or public chat.
+
+Aiven administrator and migration credentials are NOT included.

@@ -1,0 +1,10 @@
+FROM node:24-bookworm-slim
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright NODE_ENV=production HOME=/tmp
+WORKDIR /opt/codebench-runtime
+RUN apt-get update && apt-get install -y --no-install-recommends util-linux && rm -rf /var/lib/apt/lists/* \
+ && npm install --ignore-scripts --no-audit --no-fund --save-exact vite@5.4.11 @vitejs/plugin-react@4.3.4 react@19.3.1 react-dom@19.3.1 playwright@1.64.1 \
+ && npx playwright install --with-deps chromium
+COPY runtime/react-browser.mjs /opt/codebench-runtime/react-browser.mjs
+COPY runtime/vite.config.mjs /opt/codebench-runtime/vite.config.mjs
+RUN chmod -R a=rX /opt/codebench-runtime
+USER 65532:65532

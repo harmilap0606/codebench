@@ -1,0 +1,6 @@
+services:
+  validation-worker:
+    env_file:
+      - .env.aiven
+    volumes:
+      - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro

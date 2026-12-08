@@ -1,0 +1,15 @@
+CodeBench project runner workspace permissions fix
+
+Root cause: the systemd runner unit uses UMask=0077. Node's requested mkdir mode 0755 was therefore created as 0700, and requested file mode 0444 as 0400. The sandbox runs as UID 65532 and could not traverse/read those paths. The prior chmod loop skipped the workspace root for root-level files and never chmodded files. This caused EACCES in API grading while a manually prepared test workspace passed.
+
+The engine now explicitly chmods the workspace and every created ancestor to 0755, and each candidate file to 0444 after creation. It retains --interactive stdin forwarding, stderr piping, and React-only nofile=1024. No runtime image rebuild is needed.
+
+Apply from the CodeBench project root on Ubuntu:
+  unzip -o "$HOME/Documents/CodeBench_ProjectRunner_WorkspacePermissions_Fix.zip"
+  sudo cp services/project-runner/src/engine.mjs /opt/codebench-project-runner/src/engine.mjs
+  sudo systemctl restart codebench-project-runner.service
+  sudo systemctl is-active codebench-project-runner.service
+
+Remove PROJECT_RUNNER_DEBUG_EXECUTION=1 from /etc/codebench/project-runner.env if present. Keep DOCKER_CONFIG=/var/lib/codebench-project-runner/docker-config.
+
+Rerun the synthetic one-case API smoke with a fresh request ID. Expected: COMPLETED with PASSED.

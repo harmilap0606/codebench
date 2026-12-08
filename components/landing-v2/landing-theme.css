@@ -1,0 +1,72 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Caveat:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+/* CodeBench unified studio theme: warm linen-sand & botanical sage + deep emerald (light) / obsidian emerald (dark). */
+.cb-landing {
+  --bg: #e7e2d5;
+  --surface: #f4f0e6;
+  --surface-2: #dad3c2;
+  --obsidian: #0a0d0b;
+  --border: rgba(20, 34, 25, 0.12);
+  --border-strong: rgba(20, 34, 25, 0.22);
+  --text: #111915;
+  --text-soft: #38463e;
+  --muted: #5b6860;
+  --green: #147a4f;
+  --green-ink: #0e603d;
+  --on-green: #ffffff;
+  --shadow: 0 12px 36px rgba(15, 24, 18, 0.08);
+  --device-bezel: #0a0d0b; --device-edge: rgba(0, 0, 0, 0.35);
+  --device-base-top: #ece6d8; --device-base-bottom: #cdc5b2; --device-notch: #b9b09b;
+  --syn-kw: #0e603d; --syn-fn: #245f85; --syn-num: #a8631f; --syn-cm: #69776e;
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-hand: "Caveat", "Comic Sans MS", cursive;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%23147a4f' stroke-opacity='0.14' stroke-width='6.5' d='M-160 200 C 110 25, 290 215, 560 40 C 830 -135, 1030 45, 1320 -130 C 1460 -215, 1560 -175, 1660 -240'/%3E%3Cpath stroke='%23142219' stroke-opacity='0.08' stroke-width='6' d='M-160 470 C 110 295, 290 485, 560 310 C 830 135, 1030 315, 1320 140 C 1460 55, 1560 95, 1660 30'/%3E%3Cpath stroke='%23147a4f' stroke-opacity='0.14' stroke-width='6.5' d='M-160 740 C 110 565, 290 755, 560 580 C 830 405, 1030 585, 1320 410 C 1460 325, 1560 365, 1660 300'/%3E%3Cpath stroke='%23147a4f' stroke-opacity='0.13' stroke-width='5' stroke-dasharray='20 24' d='M-160 1010 C 110 835, 290 1025, 560 850 C 830 675, 1030 855, 1320 680 C 1460 595, 1560 635, 1660 570'/%3E%3Cpath stroke='%23142219' stroke-opacity='0.08' stroke-width='6' d='M-160 1280 C 110 1105, 290 1295, 560 1120 C 830 945, 1030 1125, 1320 950 C 1460 865, 1560 905, 1660 840'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat fixed,
+    radial-gradient(ellipse 72% 52% at 86% 10%, rgba(154, 204, 174, 0.54) 0%, transparent 62%),
+    radial-gradient(ellipse 68% 50% at 12% 14%, rgba(235, 217, 184, 0.72) 0%, transparent 64%),
+    radial-gradient(ellipse 65% 48% at 18% 60%, rgba(162, 206, 180, 0.42) 0%, transparent 62%),
+    radial-gradient(ellipse 74% 50% at 84% 88%, rgba(226, 202, 162, 0.54) 0%, transparent 64%),
+    linear-gradient(155deg, #eae3d2 0%, #dfebe2 48%, #ebe2cf 100%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+html[data-theme="dark"] .cb-landing {
+  --bg: #090c0a;
+  --surface: #111613;
+  --surface-2: #181f1b;
+  --obsidian: #060807;
+  --border: rgba(243, 245, 242, 0.1);
+  --border-strong: rgba(243, 245, 242, 0.2);
+  --text: #f3f5f2;
+  --text-soft: #b4beb7;
+  --muted: #7f8a83;
+  --green: #22c58b;
+  --green-ink: #34d399;
+  --on-green: #05140d;
+  --shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  --device-bezel: #060807; --device-edge: rgba(255, 255, 255, 0.14);
+  --device-base-top: #39433a; --device-base-bottom: #232b23; --device-notch: #161c16;
+  --syn-kw: #6ee7b7; --syn-fn: #93c5fd; --syn-num: #fbbf24; --syn-cm: #7f8a83;
+
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%2322c58b' stroke-opacity='0.1' stroke-width='6.5' d='M-160 200 C 110 25, 290 215, 560 40 C 830 -135, 1030 45, 1320 -130 C 1460 -215, 1560 -175, 1660 -240'/%3E%3Cpath stroke='%23f3f5f2' stroke-opacity='0.05' stroke-width='6' d='M-160 470 C 110 295, 290 485, 560 310 C 830 135, 1030 315, 1320 140 C 1460 55, 1560 95, 1660 30'/%3E%3Cpath stroke='%2322c58b' stroke-opacity='0.1' stroke-width='6.5' d='M-160 740 C 110 565, 290 755, 560 580 C 830 405, 1030 585, 1320 410 C 1460 325, 1560 365, 1660 300'/%3E%3Cpath stroke='%2322c58b' stroke-opacity='0.09' stroke-width='5' stroke-dasharray='20 24' d='M-160 1010 C 110 835, 290 1025, 560 850 C 830 675, 1030 855, 1320 680 C 1460 595, 1560 635, 1660 570'/%3E%3Cpath stroke='%23f3f5f2' stroke-opacity='0.05' stroke-width='6' d='M-160 1280 C 110 1105, 290 1295, 560 1120 C 830 945, 1030 1125, 1320 950 C 1460 865, 1560 905, 1660 840'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat fixed,
+    radial-gradient(ellipse 80% 50% at 85% 6%, rgba(20, 62, 46, 0.32) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 50% at 12% 80%, rgba(16, 48, 36, 0.24) 0%, transparent 60%),
+    linear-gradient(180deg, #090c0a 0%, #0b0f0d 50%, #080b09 100%);
+  background-attachment: fixed;
+}
+
+/* Keep display headings inheriting theme color and matching the landing page Bricolage Grotesque voice. */
+html[data-theme] .cb-landing :where(h1, h2, h3) {
+  color: inherit;
+  font-family: var(--font-display);
+}
+
+/* Focus ring uses the unified emerald accent. */
+.cb-landing :is(a, button, input, textarea, select):focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }

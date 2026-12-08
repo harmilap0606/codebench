@@ -1,0 +1,11 @@
+{
+  "name": "@codebench/project-runner",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24 <25" },
+  "scripts": {
+    "start": "node --experimental-sqlite src/server.mjs",
+    "test": "node --experimental-sqlite --test test/*.test.mjs"
+  }
+}

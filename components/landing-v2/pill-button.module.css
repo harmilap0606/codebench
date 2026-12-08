@@ -1,0 +1,12 @@
+.pill {
+  display: inline-flex; align-items: center; gap: 12px;
+  padding: 6px 6px 6px 18px; border-radius: 999px;
+  font-weight: 700; font-size: 14px; text-decoration: none; white-space: nowrap;
+}
+.dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; }
+.dark  { background: var(--text); color: var(--bg); }
+.dark .dot  { background: var(--green); color: var(--on-green); }
+.light { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.light .dot { background: var(--green); color: var(--on-green); }
+.green { background: var(--green); color: var(--on-green); }
+.green .dot { background: var(--on-green); color: var(--green-ink); }
