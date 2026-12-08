@@ -413,7 +413,7 @@ export async function replaceProjectDraftFiles(
     });
     await bumpProjectAssessmentRevision(tx, current.assessmentVersionId);
     return dto(await scopedDraft(tx, user, id));
-  });
+  }, { maxWait: 20000, timeout: 15000 });
 }
 
 

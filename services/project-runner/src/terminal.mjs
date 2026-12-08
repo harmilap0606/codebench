@@ -1,7 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdtemp, mkdir, writeFile, chmod, rm, readdir } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname } from "node:path";
 import { createHash } from "node:crypto";
 import { assertProjectRunnerDockerReady } from "./docker-preflight.mjs";
 
@@ -11,6 +9,7 @@ const MAX_TOTAL_BYTES = 10 * 1024 * 1024;
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
 const SESSION_TIMEOUT_MS = 10 * 60 * 1000;
 const MAX_ACTIVE_SESSIONS = 4;
+const TERMINAL_WORKSPACE = "/tmp/workspace";
 const sessions = new Map();
 
 function digest(value) {
@@ -85,6 +84,31 @@ function dockerCommand(args, timeoutMs = 30_000) {
   });
 }
 
+function writeContainerFile(containerName, path, content) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    const child = spawn(
+      process.env.DOCKER_BIN || "docker",
+      ["exec", "-i", "--user=65532:65532", containerName, "/bin/sh", "-c", 'cat > "$1"', "codebench-write", path],
+      { stdio: ["pipe", "ignore", "ignore"], shell: false, windowsHide: true },
+    );
+    let settled = false;
+    const finish = (error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      error ? rejectPromise(error) : resolvePromise();
+    };
+    const timer = setTimeout(() => {
+      child.kill("SIGKILL");
+      finish(new Error("PROJECT_RUNNER_INFRASTRUCTURE"));
+    }, 30_000);
+    child.stdin.on("error", () => {});
+    child.on("error", () => finish(new Error("PROJECT_RUNNER_INFRASTRUCTURE")));
+    child.on("close", (code) => finish(code === 0 ? null : new Error("PROJECT_RUNNER_INFRASTRUCTURE")));
+    child.stdin.end(content, "utf8");
+  });
+}
+
 function inspectDocker(profile) {
   return new Promise((resolvePromise, rejectPromise) => {
     assertProjectRunnerDockerReady().then((ready) => {
@@ -103,43 +127,17 @@ function inspectDocker(profile) {
   });
 }
 
-async function prepareWorkspace(files) {
-  const root = await mkdtemp(join(tmpdir(), "codebench-terminal-"));
-  try {
-    const workspace = join(root, "workspace");
-    await mkdir(workspace, { mode: 0o777 });
-    for (const file of files) {
-      const destination = resolve(workspace, ...file.path.split("/"));
-      if (!destination.startsWith(workspace + "/")) throw new Error("INVALID_TERMINAL_REQUEST");
-      await mkdir(dirname(destination), { recursive: true, mode: 0o777 });
-      await writeFile(destination, file.content, { mode: 0o666, flag: "wx" });
-      await chmod(destination, 0o666);
-      let parent = dirname(destination);
-      while (parent.startsWith(workspace + "/")) {
-        await chmod(parent, 0o777);
-        parent = dirname(parent);
-      }
-    }
-    return { root, workspace };
-  } catch (error) {
-    await rm(root, { recursive: true, force: true }).catch(() => {});
-    throw error;
-  }
-}
-
 export async function createTerminalSession(input, profile, files, owner) {
   if ([...sessions.values()].filter((session) => !session.closed).length >= MAX_ACTIVE_SESSIONS) throw new Error("TERMINAL_CAPACITY_REACHED");
   if ([...sessions.values()].some((session) => !session.closed && sameOwner(session.owner, owner))) throw new Error("TERMINAL_SESSION_ACTIVE");
   if (sessions.has(input.sessionId)) throw new Error("TERMINAL_SESSION_EXISTS");
-  const session = { id: input.sessionId, owner, history: [], historyBytes: 0, sequence: 0, subscribers: new Set(), child: null, root: null, closed: false, stopRequested: false, inputBytes: 0, outputBytes: 0, timer: null, createdAt: Date.now() };
+  const session = { id: input.sessionId, owner, history: [], historyBytes: 0, sequence: 0, subscribers: new Set(), child: null, closed: false, stopRequested: false, inputBytes: 0, outputBytes: 0, timer: null, createdAt: Date.now() };
   sessions.set(session.id, session);
   try {
     const { image, imageDigest } = profile;
     if (imageDigest !== input.imageDigest) throw new Error("RUNTIME_PROFILE_NOT_APPROVED");
     await inspectDocker(profile);
     ensureActive(session);
-    const { root, workspace } = await prepareWorkspace(files);
-    session.root = root;
     const containerName = `cb-term-${session.id}`;
     session.containerName = containerName;
     ensureActive(session);
@@ -149,26 +147,31 @@ export async function createTerminalSession(input, profile, files, owner) {
       "--runtime=runsc", "--network=none", "--read-only", "--user=65532:65532",
       "--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=96",
       `--memory=${memory}`, "--cpus=1", "--ulimit=nofile=96:96",
-      "--tmpfs", "/workspace:rw,nosuid,size=128m,mode=1777",
       "--tmpfs", "/tmp:rw,nosuid,size=128m,mode=1777",
       "-e", "HOME=/tmp", "-e", "TERM=xterm-256color", "-e", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      ...(input.runtimeProfileId === "node24-react-vite-v1" ? ["-e", "NODE_ENV=test"] : []),
       image, "sleep", "600",
     ];
     await dockerCommand(startArgs);
     ensureActive(session);
-    await dockerCommand(["cp", `${workspace}${process.platform === "win32" ? "\\." : "/."}`, `${containerName}:/workspace/`]);
+    const directories = [...new Set(files.map((file) => `${TERMINAL_WORKSPACE}/${dirname(file.path)}`))];
+    await dockerCommand(["exec", "--user=65532:65532", containerName, "mkdir", "-p", ...directories]);
     ensureActive(session);
+    for (const file of files) {
+      await writeContainerFile(containerName, `${TERMINAL_WORKSPACE}/${file.path}`, file.content);
+      ensureActive(session);
+    }
     const dependencyPath = input.runtimeProfileId === "node20-express5-v1"
       ? "/opt/codebench-runner/node_modules"
       : input.runtimeProfileId === "node24-react-vite-v1"
         ? "/opt/codebench-runtime/node_modules"
         : null;
-    if (dependencyPath) await dockerCommand(["exec", "--user=65532:65532", containerName, "ln", "-s", dependencyPath, "/workspace/node_modules"]);
+    if (dependencyPath) await dockerCommand(["exec", "--user=65532:65532", containerName, "ln", "-s", dependencyPath, `${TERMINAL_WORKSPACE}/node_modules`]);
     ensureActive(session);
     const ptyShell = ["/usr/bin/script", "-qefc", "stty rows 24 cols 80; exec /bin/sh", "/dev/null"];
     const shellArgs = input.runtimeProfileId === "java21-maven-v1"
-      ? ["exec", "-i", "--user=65532:65532", "--workdir=/workspace", "-e", "MAVEN_OPTS=-Dmaven.repo.local=/tmp/.m2/repository", "-e", "MAVEN_ARGS=-o", containerName, "/bin/sh", "-c", "mkdir -p /tmp/.m2 && cp -a /opt/codebench-m2/. /tmp/.m2/repository/ && exec \"$@\"", "codebench-java-terminal", ...ptyShell]
-      : ["exec", "-i", "--user=65532:65532", "--workdir=/workspace", containerName, ...ptyShell];
+      ? ["exec", "-i", "--user=65532:65532", `--workdir=${TERMINAL_WORKSPACE}`, "-e", "MAVEN_OPTS=-Dmaven.repo.local=/tmp/.m2/repository", "-e", "MAVEN_ARGS=-o", containerName, "/bin/sh", "-c", "mkdir -p /tmp/.m2 && cp -a /opt/codebench-m2/. /tmp/.m2/repository/ && exec \"$@\"", "codebench-java-terminal", ...ptyShell]
+      : ["exec", "-i", "--user=65532:65532", `--workdir=${TERMINAL_WORKSPACE}`, containerName, ...ptyShell];
     ensureActive(session);
     const child = spawn(process.env.DOCKER_BIN || "docker", shellArgs, { stdio: ["pipe", "pipe", "pipe"], shell: false, windowsHide: true });
     session.child = child;
@@ -192,13 +195,12 @@ export async function createTerminalSession(input, profile, files, owner) {
     });
     child.on("error", () => finishSession(session, null, "RUNNER_UNAVAILABLE"));
     child.on("close", (code, signal) => finishSession(session, code, signal ? "PROCESS_STOPPED" : null));
-    emit(session, "ready", { workingDirectory: "/workspace", shell: "sh" });
+    emit(session, "ready", { workingDirectory: TERMINAL_WORKSPACE, shell: "sh" });
     return session;
   } catch (error) {
     clearTimeout(session.timer);
     sessions.delete(session.id);
     if (session.containerName) killContainer(session.containerName);
-    if (session.root) await rm(session.root, { recursive: true, force: true });
     throw error;
   }
 }
@@ -223,7 +225,6 @@ async function finishSession(session, code, errorCode) {
   if (session.containerName) killContainer(session.containerName);
   for (const response of session.subscribers) response.end();
   session.subscribers.clear();
-  if (session.root) await rm(session.root, { recursive: true, force: true }).catch(() => {});
   setTimeout(() => { sessions.delete(session.id); }, 120_000).unref();
 }
 

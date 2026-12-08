@@ -74,6 +74,9 @@ async function withHashSlot<T>(work: () => Promise<T>) {
   cryptoState.recruitlabHashes = active + 1;
   try { return await work(); } finally { cryptoState.recruitlabHashes = Math.max(0, (cryptoState.recruitlabHashes ?? 1) - 1); }
 }
+export async function hashAccountPassword(password: string) {
+  return withHashSlot(() => hashPassword(password));
+}
 async function issueSession(tx: Prisma.TransactionClient, userId: string, sessionVersion: number, action: string) {
   const token = newSessionToken(), expires = new Date(Date.now() + SESSION_MS);
   await tx.authSession.create({ data: { userId, tokenHash: tokenDigest(token), sessionVersion, expiresAt: expires } });
@@ -83,7 +86,7 @@ async function issueSession(tx: Prisma.TransactionClient, userId: string, sessio
 export async function registerAccount(input: { name: string; email: string; password: string }) {
   cookieSettings();
   await consumeAuthLimit(input.email);
-  const passwordHash = await withHashSlot(() => hashPassword(input.password));
+  const passwordHash = await hashAccountPassword(input.password);
   try {
     return await db.$transaction(async tx => {
       // The database default is CANDIDATE. No role field from the browser is accepted.
@@ -116,14 +119,26 @@ export async function changePasswordAccount(userId: string, currentPassword: str
   if (!await withHashSlot(() => verifyPassword(currentPassword, user.passwordHash))) {
     throw new ApiError(400, "Current password is incorrect.");
   }
-  const passwordHash = await withHashSlot(() => hashPassword(newPassword));
+  const passwordHash = await hashAccountPassword(newPassword);
   return db.$transaction(async tx => {
+    const now = new Date();
     const changed = await tx.user.updateMany({
       where: { id: userId, status: "ACTIVE", passwordHash: user.passwordHash, sessionVersion: user.sessionVersion },
       data: { passwordHash, sessionVersion: { increment: 1 } },
     });
     if (changed.count !== 1) throw new ApiError(409, "Account changed during this request. Sign in and try again.");
-    await tx.authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+    await tx.authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } });
+    const [resetStorage] = await tx.$queryRaw<{ available: boolean }[]>`
+      SELECT to_regclass('public."PasswordReset"') IS NOT NULL
+        AND to_regclass('public."PasswordResetOutbox"') IS NOT NULL AS available
+    `;
+    if (resetStorage?.available) {
+      await tx.passwordReset.updateMany({ where: { userId, consumedAt: null }, data: { consumedAt: now } });
+      await tx.passwordResetOutbox.updateMany({
+        where: { passwordReset: { userId }, state: { in: ["QUEUED", "RETRY", "SENDING"] } },
+        data: { state: "CANCELLED", encryptedPayload: "", lastErrorCode: "PASSWORD_CHANGED", leaseOwner: null, leaseUntil: null },
+      });
+    }
     const session = await issueSession(tx, userId, user.sessionVersion + 1, "ACCOUNT_PASSWORD_CHANGED");
     return session;
   });

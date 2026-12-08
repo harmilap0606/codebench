@@ -45,6 +45,8 @@ services:
     networks:
       - default
       - judge0
+    extra_hosts:
+      - "rahul-victus.tail931157.ts.net:host-gateway"
     image: recruitlab-development-web:latest
   validation-worker:
     image: recruitlab-development-web:latest
@@ -55,6 +57,7 @@ services:
     env_file:
     - .env.local
     - .env.aiven
+    - .env.aiven.web
     environment:
       # JUDGE0_URL: http://host.docker.internal:2358
       JUDGE0_URL: http://server:2358
@@ -87,6 +90,8 @@ services:
     networks:
       - default
       - judge0
+    extra_hosts:
+      - "rahul-victus.tail931157.ts.net:host-gateway"
   grading-worker:
     image: recruitlab-development-web:latest
     init: true
@@ -96,6 +101,7 @@ services:
     env_file:
     - .env.local
     - .env.aiven
+    - .env.aiven.web
     environment:
       # JUDGE0_URL: http://host.docker.internal:2358
       JUDGE0_URL: http://server:2358
@@ -128,6 +134,8 @@ services:
     networks:
       - default
       - judge0
+    extra_hosts:
+      - "rahul-victus.tail931157.ts.net:host-gateway"
   analysis-worker:
     image: recruitlab-development-web:latest
     init: true

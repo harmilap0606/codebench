@@ -58,6 +58,7 @@ model User {
   requestedValidations            AssessmentValidation[]   @relation("ValidationRequestor")
   ownedQuestions                  Question[]               @relation("QuestionOwner")
   emailVerifications              EmailVerification[]
+  passwordResets                  PasswordReset[]
   recruiterAccessRequests         RecruiterAccessRequest[] @relation("RecruiterAccessApplicant")
   reviewedRecruiterAccessRequests RecruiterAccessRequest[] @relation("RecruiterAccessReviewer")
   aiGenerationJobs                AiGenerationJob[]        @relation("AiJobCreator")
@@ -166,6 +167,13 @@ enum AssessmentState {
   PUBLISHED
 }
 
+enum ProctorMode {
+  OFF
+  BASIC
+  CAMERA
+  CAMERA_SCREEN
+}
+
 enum QuestionKind {
   MCQ
   CODING
@@ -254,6 +262,7 @@ enum ProjectFileRole {
   RUNTIME
 }
 
+
 model Assessment {
   id             String              @id @default(uuid()) @db.Uuid
   organizationId String              @db.Uuid
@@ -291,6 +300,7 @@ model AssessmentVersion {
   attemptLimit        Int                     @default(1)
   negativeMarking     Boolean                 @default(false)
   resultVisibility    String                  @default("RECRUITER_ONLY") @db.VarChar(40)
+  proctorMode         ProctorMode             @default(CAMERA)
   publishedAt         DateTime?               @db.Timestamptz(3)
   createdAt           DateTime                @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime                @updatedAt @db.Timestamptz(3)
@@ -713,6 +723,40 @@ model EmailVerificationOutbox {
   @@index([createdAt])
 }
 
+model PasswordReset {
+  id         String                 @id @default(uuid()) @db.Uuid
+  userId     String                 @db.Uuid
+  tokenHash  String                 @unique @db.Char(64)
+  expiresAt  DateTime               @db.Timestamptz(3)
+  consumedAt DateTime?              @db.Timestamptz(3)
+  createdAt  DateTime               @default(now()) @db.Timestamptz(3)
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outbox     PasswordResetOutbox?
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+model PasswordResetOutbox {
+  id               String             @id @default(uuid()) @db.Uuid
+  passwordResetId  String             @unique @db.Uuid
+  encryptedPayload String             @db.Text
+  state            EmailDeliveryState @default(QUEUED)
+  attempts         Int                @default(0)
+  nextAttemptAt    DateTime           @default(now()) @db.Timestamptz(3)
+  leaseOwner       String?            @db.VarChar(80)
+  leaseUntil       DateTime?          @db.Timestamptz(3)
+  lastErrorCode    String?            @db.VarChar(100)
+  messageId        String?            @db.VarChar(200)
+  sentAt           DateTime?          @db.Timestamptz(3)
+  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @db.Timestamptz(3)
+  passwordReset    PasswordReset     @relation(fields: [passwordResetId], references: [id], onDelete: Cascade)
+
+  @@index([state, nextAttemptAt, leaseUntil])
+  @@index([createdAt])
+}
+
 // One authoritative attempt per candidate and published version in this release.
 enum AttemptState {
   IN_PROGRESS
@@ -742,9 +786,40 @@ model Attempt {
   gradeJobs           GradeJob[]
   leaderboardEntry    LeaderboardEntry?
   evaluationOverrides EvaluationOverride[]
+  proctoringConsentAt DateTime?            @db.Timestamptz(3)
+  proctoringNoticeVersion String?          @db.VarChar(32)
+  proctoringCameraOptOut Boolean           @default(false)
+  proctorEvents       ProctorEvent[]
+  proctorSnapshots    ProctorSnapshot[]
 
   @@unique([candidateId, assessmentVersionId])
   @@index([state, deadlineAt])
+}
+
+model ProctorEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  attemptId  String   @db.Uuid
+  type       String   @db.VarChar(40)
+  itemId     String?  @db.Uuid
+  durationMs Int?
+  count      Int?
+  uaHash     String?  @db.Char(64)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  attempt    Attempt  @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+
+  @@index([attemptId, createdAt])
+}
+
+model ProctorSnapshot {
+  id        String   @id @default(uuid()) @db.Uuid
+  attemptId String   @db.Uuid
+  sequence  Int
+  data      Bytes
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  attempt   Attempt  @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+
+  @@unique([attemptId, sequence])
+  @@index([attemptId, createdAt])
 }
 
 model AttemptAnswer {

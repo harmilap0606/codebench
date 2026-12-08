@@ -6,6 +6,11 @@ export const registrationSchema = z.object({
   password: z.string().min(12).max(128),
 }).strict();
 export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(128) }).strict();
+export const passwordResetRequestSchema = z.object({ email: emailSchema }).strict();
+export const passwordResetConfirmSchema = z.object({
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  newPassword: z.string().min(12).max(128),
+}).strict();
 export const profileNameSchema = z.object({ name: z.string().trim().min(1).max(120) }).strict();
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1).max(128),

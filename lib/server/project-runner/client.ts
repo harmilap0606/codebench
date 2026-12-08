@@ -184,7 +184,7 @@ export async function startProjectTerminal(input: {
     method: "POST",
     headers: terminalHeaders(input.owner),
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(60_000),
   }, {
     409: "A terminal session is already active for this project. Close it before starting another.",
     429: "The runner is at its live-terminal capacity. Retry in a moment.",

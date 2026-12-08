@@ -5,6 +5,7 @@ import { db } from "./db";
 import { owned, databaseNow, expireAttempt } from "./attempts";
 import { loadAuthoringVersion } from "./authoring";
 import { ApiError } from "./http";
+import { LARGE_JUMP_CHARS, LARGE_JUMP_SECONDS, proctorRisk, summarizeProctorEvents } from "../proctoring/core";
 import { executionProfile } from "../validation/core";
 import {
   GRADING_POLICY,
@@ -418,7 +419,7 @@ export async function candidateGrade(user: PublicUser, id: string) {
   }, options);
 }
 export async function authorResults(user: PublicUser, versionId: string) {
-  return db.$transaction(async (tx) => {
+  const loaded = await db.$transaction(async (tx) => {
     const v = await loadAuthoringVersion(tx, user, versionId);
     const attempts = await tx.attempt.findMany({
       where: { assessmentVersionId: versionId },
@@ -467,10 +468,11 @@ export async function authorResults(user: PublicUser, versionId: string) {
       },
     });
     return {
-      title: v.title,
-      version: v.version,
-      policy: GRADING_POLICY,
-      attempts: attempts.map((a) => {
+      result: {
+        title: v.title,
+        version: v.version,
+        policy: GRADING_POLICY,
+        attempts: attempts.map((a) => {
         const j = a.gradeJobs[0];
         return {
           id: a.id,
@@ -488,6 +490,7 @@ export async function authorResults(user: PublicUser, versionId: string) {
           maximum: v.targetMarks.toFixed(2),
           questions:
             j?.questions.map((q) => ({
+              itemId: q.itemId,
               position: q.item.position,
               title: q.item.questionVersion.title,
               earned: q.earnedMarks?.toFixed(2) ?? null,
@@ -527,8 +530,101 @@ export async function authorResults(user: PublicUser, versionId: string) {
             grading: project.state,
           })) ?? [],
         };
-      }),
+        }),
+      },
+      proctoringAttempts: attempts.map(attempt => ({ id: attempt.id, consentAt: attempt.proctoringConsentAt, noticeVersion: attempt.proctoringNoticeVersion, cameraOptOut: attempt.proctoringCameraOptOut, mode: v.proctorMode })),
     };
+  }, options);
+  const integrity = new Map<string, { consentAt: string; noticeVersion: string | null; cameraOptOut: boolean; mode: string; summary: ReturnType<typeof summarizeProctorEvents>; risk: ReturnType<typeof proctorRisk>; snapshotCount: number } | null>();
+  try {
+    const ids = loaded.proctoringAttempts.map(attempt => attempt.id);
+    const summaries = ids.length ? await db.$transaction(async tx => {
+      const events = await tx.proctorEvent.groupBy({ by: ["attemptId", "type"], where: { attemptId: { in: ids } }, _count: { _all: true }, _sum: { durationMs: true, count: true } });
+      const snapshots = await tx.proctorSnapshot.groupBy({ by: ["attemptId"], where: { attemptId: { in: ids } }, _count: { _all: true } });
+      const jumps: { attemptId: string; count: number }[] = await tx.$queryRaw`
+        WITH revisions AS (
+          SELECT "attemptId", "itemId", "revision", "createdAt", length("sourceCode") AS source_length,
+            LAG(length("sourceCode")) OVER (PARTITION BY "attemptId", "itemId" ORDER BY "revision") AS previous_length,
+            LAG("createdAt") OVER (PARTITION BY "attemptId", "itemId" ORDER BY "revision") AS previous_created_at
+          FROM "CodeSubmission" WHERE "attemptId" IN (${Prisma.join(ids)})
+        )
+        SELECT "attemptId", COUNT(*)::int AS count FROM revisions
+        WHERE previous_created_at IS NOT NULL AND source_length - previous_length >= ${LARGE_JUMP_CHARS}
+          AND "createdAt" - previous_created_at <= (${LARGE_JUMP_SECONDS} * INTERVAL '1 second')
+        GROUP BY "attemptId"
+      `;
+      const snapshotCounts = new Map(snapshots.map(row => [row.attemptId, row._count._all]));
+      const jumpCounts = new Map(jumps.map(row => [row.attemptId, Number(row.count)]));
+      const eventsByAttempt = new Map<string, typeof events>();
+      for (const event of events) eventsByAttempt.set(event.attemptId, [...(eventsByAttempt.get(event.attemptId) ?? []), event]);
+      return new Map(loaded.proctoringAttempts.map(attempt => {
+        if (!attempt.consentAt) return [attempt.id, null] as const;
+        const rows = eventsByAttempt.get(attempt.id) ?? [];
+        const summary = summarizeProctorEvents(rows.map(row => ({ type: row.type, durationMs: row._sum.durationMs, count: row._sum.count })));
+        for (const row of rows) summary.counts[row.type] = row._count._all;
+        const snapshotCount = snapshotCounts.get(attempt.id) ?? 0;
+        return [attempt.id, { consentAt: attempt.consentAt.toISOString(), noticeVersion: attempt.noticeVersion, cameraOptOut: attempt.cameraOptOut, mode: attempt.mode, summary, risk: proctorRisk(summary, { largeCodeJumps: jumpCounts.get(attempt.id) ?? 0, snapshotCount, cameraOptOut: attempt.cameraOptOut }), snapshotCount }] as const;
+      }));
+    }, options) : new Map<string, null>();
+    for (const [id, summary] of summaries) integrity.set(id, summary);
+  } catch (error) {
+    const code = typeof error === "object" && error !== null && "code" in error && typeof error.code === "string" && /^[A-Z0-9_]{2,20}$/.test(error.code) ? error.code : "PROCTORING_SUMMARY_UNAVAILABLE";
+    console.error("Proctoring integrity summary unavailable:", code);
+    for (const attempt of loaded.proctoringAttempts) integrity.set(attempt.id, null);
+  }
+  return { ...loaded.result, attempts: loaded.result.attempts.map(attempt => ({ ...attempt, integrity: integrity.get(attempt.id) ?? null })) };
+}
+
+export async function authorProctorEvents(user: PublicUser, versionId: string, attemptId: string) {
+  return db.$transaction(async tx => {
+    await loadAuthoringVersion(tx, user, versionId);
+    const attempt = await tx.attempt.findFirst({ where: { id: attemptId, assessmentVersionId: versionId }, select: { id: true } });
+    if (!attempt) throw new ApiError(404, "Proctoring events not found.");
+    return tx.proctorEvent.findMany({ where: { attemptId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 500, select: { type: true, itemId: true, durationMs: true, count: true, createdAt: true } });
+  }, options);
+}
+
+export async function authorProctorSnapshots(user: PublicUser, versionId: string, attemptId: string) {
+  return db.$transaction(async tx => {
+    await loadAuthoringVersion(tx, user, versionId);
+    const attempt = await tx.attempt.findFirst({ where: { id: attemptId, assessmentVersionId: versionId }, select: { id: true } });
+    if (!attempt) throw new ApiError(404, "Proctoring snapshots not found.");
+    return tx.proctorSnapshot.findMany({ where: { attemptId }, orderBy: [{ sequence: "asc" }, { id: "asc" }], take: 400, select: { id: true, sequence: true, createdAt: true } });
+  }, options);
+}
+
+export async function authorProctorSnapshotImage(user: PublicUser, versionId: string, attemptId: string, snapshotId: string) {
+  return db.$transaction(async tx => {
+    const version = await loadAuthoringVersion(tx, user, versionId);
+    const snapshot = await tx.proctorSnapshot.findFirst({ where: { id: snapshotId, attemptId, attempt: { assessmentVersionId: versionId } }, select: { id: true, attemptId: true, data: true } });
+    if (!snapshot) throw new ApiError(404, "Proctoring snapshot not found.");
+    await tx.auditLog.create({ data: { actorId: user.id, organizationId: version.assessment.organizationId, action: "PROCTOR_SNAPSHOT_VIEWED", entityType: "ProctorSnapshot", entityId: snapshot.id, details: { versionId, attemptId, snapshotId } } });
+    return snapshot.data;
+  }, options);
+}
+
+export async function authorCodeRevisions(user: PublicUser, versionId: string, attemptId: string, itemId: string) {
+  return db.$transaction(async tx => {
+    await loadAuthoringVersion(tx, user, versionId);
+    const [attempt, item] = await Promise.all([
+      tx.attempt.findFirst({ where: { id: attemptId, assessmentVersionId: versionId }, select: { id: true } }),
+      tx.assessmentItem.findFirst({ where: { id: itemId, assessmentVersionId: versionId, questionVersion: { kind: "CODING" } }, select: { id: true } }),
+    ]);
+    if (!attempt || !item) throw new ApiError(404, "Code revisions not found.");
+    return tx.$queryRaw<{ revision: number; createdAt: Date; length: number; language: string }[]>`
+      SELECT "revision", "createdAt", length("sourceCode")::int AS length, "language"::text AS language
+      FROM "CodeSubmission" WHERE "attemptId" = ${attemptId}::uuid AND "itemId" = ${itemId}::uuid
+      ORDER BY "revision" ASC LIMIT 2000
+    `;
+  }, options);
+}
+
+export async function authorCodeRevision(user: PublicUser, versionId: string, attemptId: string, itemId: string, revision: number) {
+  return db.$transaction(async tx => {
+    await loadAuthoringVersion(tx, user, versionId);
+    const saved = await tx.codeSubmission.findFirst({ where: { attemptId, itemId, revision, attempt: { assessmentVersionId: versionId }, item: { assessmentVersionId: versionId, questionVersion: { kind: "CODING" } } }, select: { revision: true, createdAt: true, sourceCode: true } });
+    if (!saved) throw new ApiError(404, "Code revision not found.");
+    return saved;
   }, options);
 }
 

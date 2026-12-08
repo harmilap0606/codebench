@@ -4,7 +4,7 @@ import type { PublicUser } from "../auth/contracts";
 import { db } from "./db";
 import { ApiError } from "./http";
 import { assertScope } from "./authoring";
-import { newToken, tokenHash, encryptPayload, publicOrigin, effectiveExpiry, type MailPayload } from "../invitations/core";
+import { newToken, tokenHash, encryptPayload, publicOrigin, effectiveExpiry, isWithinResendCooldown, type MailPayload } from "../invitations/core";
 function configuredOrigin() { try {
     return publicOrigin();
 }
@@ -96,8 +96,11 @@ export async function resendInvitation(user: PublicUser, versionId: string, id: 
         // Avoid rapid resend loops; expiry alone is not a throttle.
         await mailBudget(tx, v.assessment.organizationId, 1);
         const latest = await tx.emailOutbox.findFirst({ where: { invitationId: id }, orderBy: { generation: "desc" } });
-        if (latest && Date.now() - latest.createdAt.getTime() < 60000)
-            throw new ApiError(429, "Wait one minute before resending an invitation.");
+        if (latest) {
+            const [clock] = await tx.$queryRaw<Array<{ databaseNow: Date }>>`SELECT clock_timestamp() AS "databaseNow"`;
+            if (isWithinResendCooldown(latest.createdAt, clock.databaseNow))
+                throw new ApiError(429, "Wait one minute before resending an invitation.");
+        }
         let expiresAt: Date;
         try {
             expiresAt = effectiveExpiry(hours, v.closesAt);

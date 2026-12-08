@@ -1,12 +1,13 @@
 import { PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
-import { decryptPayload, decryptVerificationPayload, publicOrigin, tokenHash, mailFailure, retryDelay } from "../lib/invitations/core";
-import { gmailTransport, invitationMessage, verificationMessage } from "../lib/server/mailer";
+import { decryptPayload, decryptPasswordResetPayload, decryptVerificationPayload, publicOrigin, tokenHash, mailFailure, retryDelay } from "../lib/invitations/core";
+import { gmailTransport, invitationMessage, passwordResetMessage, verificationMessage } from "../lib/server/mailer";
 import { checkConnectionUrl } from "./db-safety.mjs";
 const db = new PrismaClient(), owner = randomUUID();
 let stopping = false, lastMaintenance = 0;
-let preferVerification = true;
+let queueRotation = 0;
+let passwordResetStorageAvailable = false;
 for (const s of ["SIGTERM", "SIGINT"] as const)
     process.on(s, () => { stopping = true; });
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -17,6 +18,9 @@ async function claim() { const rows = await db.$queryRaw<{
 async function claimVerification() { const rows = await db.$queryRaw<{
     id: string;
 }[]> `UPDATE "EmailVerificationOutbox" SET state='SENDING',attempts=attempts+1,"leaseOwner"=${owner},"leaseUntil"=now()+interval '120 seconds',"updatedAt"=now() WHERE id=(SELECT o.id FROM "EmailVerificationOutbox" o JOIN "EmailVerification" v ON v.id=o."verificationId" WHERE o.attempts<5 AND v."consumedAt" IS NULL AND v."expiresAt">now() AND ((o.state IN ('QUEUED','RETRY') AND o."nextAttemptAt"<=now()) OR (o.state='SENDING' AND o."leaseUntil"<now())) ORDER BY o."nextAttemptAt" LIMIT 1 FOR UPDATE OF o SKIP LOCKED) RETURNING id`; return rows[0]?.id; }
+async function claimPasswordReset() { const rows = await db.$queryRaw<{
+    id: string;
+}[]> `UPDATE "PasswordResetOutbox" SET state='SENDING',attempts=attempts+1,"leaseOwner"=${owner},"leaseUntil"=now()+interval '120 seconds',"updatedAt"=now() WHERE id=(SELECT o.id FROM "PasswordResetOutbox" o JOIN "PasswordReset" r ON r.id=o."passwordResetId" WHERE o.attempts<5 AND r."consumedAt" IS NULL AND r."expiresAt">now() AND ((o.state IN ('QUEUED','RETRY') AND o."nextAttemptAt"<=now()) OR (o.state='SENDING' AND o."leaseUntil"<now())) ORDER BY o."nextAttemptAt" LIMIT 1 FOR UPDATE OF o SKIP LOCKED) RETURNING id`; return rows[0]?.id; }
 async function deliver(id: string, origin: string, sender: ReturnType<typeof gmailTransport>) {
     const job = await db.emailOutbox.findUnique({ where: { id }, include: { invitation: { include: { invitedBy: { select: { id: true, status: true, platformRole: true } }, assessmentVersion: { include: { assessment: { include: { organization: true } } } } } } } });
     if (!job || job.state !== "SENDING" || job.leaseOwner !== owner)
@@ -95,6 +99,73 @@ async function deliverVerification(id: string, origin: string, sender: ReturnTyp
         await record(failure.retry && job.attempts < 5 ? "RETRY" : "FAILED", failure.code);
     }
 }
+async function deliverPasswordReset(id: string, origin: string, sender: ReturnType<typeof gmailTransport>) {
+    const job = await db.passwordResetOutbox.findUnique({
+        where: { id },
+        include: { passwordReset: { include: { user: { select: { id: true, name: true, email: true, status: true } } } } },
+    });
+    if (!job || job.state !== "SENDING" || job.leaseOwner !== owner)
+        return;
+    async function record(state: "SENT" | "RETRY" | "FAILED" | "CANCELLED", code: string | null, messageId?: string) {
+        await db.$transaction(async tx => {
+            const updated = await tx.passwordResetOutbox.updateMany({
+                where: { id, state: "SENDING", leaseOwner: owner, leaseUntil: { gt: new Date() } },
+                data: {
+                    state,
+                    lastErrorCode: code,
+                    messageId: messageId?.slice(0, 200) ?? null,
+                    sentAt: state === "SENT" ? new Date() : null,
+                    encryptedPayload: ["SENT", "FAILED", "CANCELLED"].includes(state) ? "" : job!.encryptedPayload,
+                    nextAttemptAt: new Date(Date.now() + retryDelay(job!.attempts)),
+                    leaseOwner: null,
+                    leaseUntil: null,
+                },
+            });
+            if (updated.count) await tx.auditLog.create({
+                data: {
+                    actorId: job!.passwordReset.user.id,
+                    action: `PASSWORD_RESET_EMAIL_${state}`,
+                    entityType: "PasswordResetOutbox",
+                    entityId: id,
+                    details: { attempt: job!.attempts, ...(code ? { code } : {}) },
+                },
+            });
+        });
+    }
+
+    const reset = job.passwordReset, user = reset.user;
+    if (reset.consumedAt || reset.expiresAt <= new Date() || user.status !== "ACTIVE") {
+        await record("CANCELLED", "PASSWORD_RESET_NO_LONGER_ELIGIBLE");
+        return;
+    }
+    let payload;
+    try {
+        payload = decryptPasswordResetPayload(job.encryptedPayload);
+        const link = new URL(payload.link);
+        const queryToken = link.searchParams.get("token");
+        const fragmentParams = new URLSearchParams(link.hash.slice(1));
+        const fragmentToken = fragmentParams.get("token");
+        const token = queryToken ?? fragmentToken;
+        const queryLink = Boolean(queryToken && link.searchParams.size === 1 && !link.hash);
+        const fragmentLink = Boolean(fragmentToken && fragmentParams.size === 1 && !link.search);
+        if (payload.to !== user.email || link.origin !== origin || link.pathname !== "/reset-password" || (!queryLink && !fragmentLink) || !token || tokenHash(token) !== reset.tokenHash)
+            throw Error();
+    } catch {
+        await record("FAILED", "EMAIL_PAYLOAD_CONFIGURATION_ERROR");
+        return;
+    }
+    try {
+        const info = await sender.transport.sendMail(passwordResetMessage(payload, sender.user, id));
+        if (!info.accepted?.length) {
+            await record("FAILED", "SMTP_RECIPIENT_NOT_ACCEPTED");
+            return;
+        }
+        await record("SENT", null, info.messageId);
+    } catch (error) {
+        const failure = mailFailure(error);
+        await record(failure.retry && job.attempts < 5 ? "RETRY" : "FAILED", failure.code);
+    }
+}
 async function main() {
     checkConnectionUrl(process.env.DATABASE_URL, "recruitlab_app", "recruitlab");
     const origin = publicOrigin(), sender = gmailTransport();
@@ -104,30 +175,47 @@ async function main() {
             try {
                 if (Date.now() - lastMaintenance > 60000) {
                     lastMaintenance = Date.now();
+                    const [resetStorage] = await db.$queryRaw<{ available: boolean }[]>`
+                      SELECT to_regclass('public."PasswordReset"') IS NOT NULL
+                        AND to_regclass('public."PasswordResetOutbox"') IS NOT NULL AS available
+                    `;
+                    passwordResetStorageAvailable = resetStorage?.available === true;
                     // Stop expired/accepted/revoked jobs that have not started sending.
                     await db.emailOutbox.updateMany({ where: { state: { in: ["QUEUED", "RETRY"] }, invitation: { OR: [{ state: { in: ["ACCEPTED", "REVOKED"] } }, { expiresAt: { lte: new Date() } }] } }, data: { state: "CANCELLED", lastErrorCode: "INVITATION_NO_LONGER_ELIGIBLE" } });
                     // Retain receipts/state, but remove no-longer-needed encrypted bearer links.
                     await db.emailOutbox.updateMany({ where: { state: { in: ["SENT", "FAILED", "CANCELLED"] }, encryptedPayload: { not: "" }, invitation: { OR: [{ state: { in: ["ACCEPTED", "REVOKED"] } }, { expiresAt: { lte: new Date() } }] } }, data: { encryptedPayload: "" } });
                     await db.emailVerificationOutbox.updateMany({ where: { state: { in: ["QUEUED", "RETRY"] }, verification: { OR: [{ consumedAt: { not: null } }, { expiresAt: { lte: new Date() } }, { user: { status: { not: "ACTIVE" } } }] } }, data: { state: "CANCELLED", encryptedPayload: "", lastErrorCode: "VERIFICATION_NO_LONGER_ELIGIBLE" } });
                     await db.emailVerificationOutbox.updateMany({ where: { state: { in: ["SENT", "FAILED", "CANCELLED"] }, encryptedPayload: { not: "" } }, data: { encryptedPayload: "" } });
+                    if (passwordResetStorageAvailable) {
+                        await db.passwordResetOutbox.updateMany({ where: { state: { in: ["QUEUED", "RETRY"] }, passwordReset: { OR: [{ consumedAt: { not: null } }, { expiresAt: { lte: new Date() } }, { user: { status: { not: "ACTIVE" } } }] } }, data: { state: "CANCELLED", encryptedPayload: "", lastErrorCode: "PASSWORD_RESET_NO_LONGER_ELIGIBLE" } });
+                        await db.passwordResetOutbox.updateMany({ where: { state: { in: ["SENT", "FAILED", "CANCELLED"] }, encryptedPayload: { not: "" } }, data: { encryptedPayload: "" } });
+                        await db.passwordReset.deleteMany({ where: { expiresAt: { lt: new Date(Date.now() - 24 * 60 * 60_000) } } });
+                    }
                 }
                 // Exhausted sends whose process died after SMTP acceptance remain ambiguous, not falsely delivered.
                 await db.emailOutbox.updateMany({ where: { state: "SENDING", attempts: { gte: 5 }, leaseUntil: { lt: new Date() } }, data: { state: "FAILED", lastErrorCode: "DELIVERY_UNCONFIRMED_AFTER_INTERRUPTION", leaseOwner: null, leaseUntil: null } });
                 await db.emailVerificationOutbox.updateMany({ where: { state: "SENDING", attempts: { gte: 5 }, leaseUntil: { lt: new Date() } }, data: { state: "FAILED", lastErrorCode: "DELIVERY_UNCONFIRMED_AFTER_INTERRUPTION", encryptedPayload: "", leaseOwner: null, leaseUntil: null } });
-                let kind: "verification" | "invitation" | undefined;
+                let kind: "verification" | "passwordReset" | "invitation" | undefined;
                 let id: string | undefined;
-                const claims = preferVerification ? [claimVerification, claim] : [claim, claimVerification];
-                for (const claimQueue of claims) {
-                    id = await claimQueue();
+                const claims = [
+                    { kind: "verification" as const, run: claimVerification },
+                    ...(passwordResetStorageAvailable ? [{ kind: "passwordReset" as const, run: claimPasswordReset }] : []),
+                    { kind: "invitation" as const, run: claim },
+                ];
+                for (let offset = 0; offset < claims.length; offset += 1) {
+                    const index = (queueRotation + offset) % claims.length;
+                    id = await claims[index].run();
                     if (id) {
-                        kind = claimQueue === claimVerification ? "verification" : "invitation";
+                        kind = claims[index].kind;
+                        queueRotation = (index + 1) % claims.length;
                         break;
                     }
                 }
-                preferVerification = !preferVerification;
+                if (!id) queueRotation = (queueRotation + 1) % claims.length;
                 heartbeat();
                 if (id) {
                     if (kind === "verification") await deliverVerification(id, origin, sender);
+                    else if (kind === "passwordReset") await deliverPasswordReset(id, origin, sender);
                     else await deliver(id, origin, sender);
                     heartbeat();
                     await sleep(1000);

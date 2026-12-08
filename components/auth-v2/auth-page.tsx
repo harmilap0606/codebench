@@ -16,7 +16,7 @@ type Props = {
   initialMode: Mode;
   /** Show "Continue with Google". Leave off until the Google sign-in backend exists. */
   google?: boolean;
-  /** Show "Forgot password?". Leave off until the password-reset backend exists. */
+  /** Show the existing password recovery route. */
   reset?: boolean;
   /** Where each mode lives in the address bar. */
   paths?: Record<Mode, string>;
@@ -130,7 +130,7 @@ function Field({
 export default function AuthPage({
   initialMode,
   google = false,
-  reset = false,
+  reset = true,
   paths = { login: "/login", register: "/register" },
 }: Props) {
   const reduce = useReducedMotion();

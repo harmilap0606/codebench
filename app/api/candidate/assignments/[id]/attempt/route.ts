@@ -28,9 +28,10 @@ export async function POST(request: NextRequest, { params }: {
     mutationGuard(request);
     const user = await requireApiUser(request), { id } = await params;
     valid(id);
-    if (!startRequest.safeParse(await authoringBody(request)).success)
+    const parsed = startRequest.safeParse(await authoringBody(request));
+    if (!parsed.success)
         throw new ApiError(400, "Invalid start request.");
-    return NextResponse.json(await startAttempt(user, id), { headers });
+    return NextResponse.json(await startAttempt(user, id, parsed.data), { headers });
 }
 catch (e) {
     return failure(e);

@@ -7,6 +7,8 @@ export const mailPayloadSchema = z.object({ to: emailSchema, title: z.string().m
 export type MailPayload = z.infer<typeof mailPayloadSchema>;
 export const verificationMailPayloadSchema = z.object({ to: emailSchema, name: z.string().min(1).max(120), link: z.string().url().max(2048), expiresAt: z.string().datetime() }).strict();
 export type VerificationMailPayload = z.infer<typeof verificationMailPayloadSchema>;
+export const passwordResetMailPayloadSchema = z.object({ to: emailSchema, name: z.string().min(1).max(120), link: z.string().url().max(2048), expiresAt: z.string().datetime() }).strict();
+export type PasswordResetMailPayload = z.infer<typeof passwordResetMailPayloadSchema>;
 export const tokenRequest = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }).strict();
 export function newToken() { const token = randomBytes(32).toString("base64url"); return { token, hash: tokenHash(token) }; }
 export function tokenHash(token: string) { return createHash("sha256").update(token).digest("hex"); }
@@ -20,12 +22,20 @@ export function encryptPayload(payload: MailPayload, value?: string) { return en
 export function decryptPayload(value: string, secret?: string): MailPayload { return decryptValue(value, mailPayloadSchema, secret); }
 export function encryptVerificationPayload(payload: VerificationMailPayload, value?: string) { return encryptValue(payload, verificationMailPayloadSchema, value); }
 export function decryptVerificationPayload(value: string, secret?: string): VerificationMailPayload { return decryptValue(value, verificationMailPayloadSchema, secret); }
+export function encryptPasswordResetPayload(payload: PasswordResetMailPayload, value?: string) { return encryptValue(payload, passwordResetMailPayloadSchema, value); }
+export function decryptPasswordResetPayload(value: string, secret?: string): PasswordResetMailPayload { return decryptValue(value, passwordResetMailPayloadSchema, secret); }
 export function publicOrigin(env: Record<string, string | undefined> = process.env) { const url = new URL(env.MAIL_PUBLIC_ORIGIN ?? ""); if (url.username || url.password || url.search || url.hash || url.pathname !== "/")
     throw new Error("Email application origin must be an origin only."); if (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname)))
     throw new Error("Remote invitation links require HTTPS."); if (env.APP_ORIGIN && new URL(env.APP_ORIGIN).origin !== url.origin)
     throw new Error("Email link origin must match the application origin."); key(env.MAIL_OUTBOX_KEY); return url.origin; }
 export function effectiveExpiry(hours: number, closesAt: Date | null, now = new Date()) { const expiresAt = new Date(Math.min(now.getTime() + hours * 3600000, closesAt?.getTime() ?? Infinity)); if (expiresAt <= now)
     throw new Error("Assessment is already closed."); return expiresAt; }
+export function isWithinResendCooldown(lastQueuedAt: Date | null, now: Date) {
+    if (!lastQueuedAt)
+        return false;
+    const elapsedMs = now.getTime() - lastQueuedAt.getTime();
+    return elapsedMs >= 0 && elapsedMs < 60_000;
+}
 export function usable(inv: {
     state: string;
     expiresAt: Date;

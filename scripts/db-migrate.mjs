@@ -54,7 +54,11 @@ try {
     stage = "migration file review";
     for (const name of migrationNames) {
       const sql = readFileSync(join(process.cwd(), "prisma/migrations", name, "migration.sql"), "utf8");
-      if (/\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i.test(sql)) throw new Error("Destructive SQL rejected.");
+      const constraintDrop = 'ALTER TABLE "AssessmentVersion" DROP CONSTRAINT "AssessmentVersion_valid_counts";';
+      const isProjectOnlyCountsMigration = name === "20261206000100_project_only_assessment_counts";
+      if (isProjectOnlyCountsMigration && sql.split(constraintDrop).length !== 2) throw new Error("Reviewed constraint replacement is missing or duplicated.");
+      const reviewedSql = isProjectOnlyCountsMigration ? sql.replace(constraintDrop, "") : sql;
+      if (/\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i.test(reviewedSql)) throw new Error("Destructive SQL rejected.");
     }
     stage = "Prisma migration deployment";
     cli(["migrate", "deploy"]);

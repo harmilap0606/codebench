@@ -128,3 +128,35 @@ test("project reference validation migration is additive and inventoried", () =>
   assert.match(sql, /ProjectValidationCase_validationId_projectItemId_key/);
   assert.match(sql, /ProjectValidationCase_projectItemId_fkey/);
 });
+test("project-only assessment migration allows zero MCQ and coding targets", () => {
+  const name = "20261206000100_project_only_assessment_counts";
+  const sql = readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
+  assert.ok(migrationNames.includes(name));
+  assert.equal((sql.match(/ALTER TABLE "AssessmentVersion" DROP CONSTRAINT "AssessmentVersion_valid_counts";/g) ?? []).length, 1);
+  assert.match(sql, /"desiredMcqCount" \+ "desiredCodingCount" BETWEEN 0 AND 20/);
+  assert.match(sql, /"targetMarks" > 0/);
+});
+
+test("final grading guard includes completed project marks in the final score", () => {
+  const name = "20261208000100_project_grade_job_totals";
+  const sql = readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
+  assert.ok(migrationNames.includes(name));
+  assert.match(sql, /"ProjectGradeResult" WHERE "jobId"=NEW\.id/);
+  assert.match(sql, /"ProjectGradeResult" WHERE "jobId"=NEW\.id AND \("state"<>'COMPLETED' OR "earnedMarks" IS NULL\)/);
+  assert.match(sql, /sum\("earnedMarks"\) FROM "ProjectGradeResult" WHERE "jobId"=NEW\.id/);
+  assert.match(sql, /COALESCE\(\(SELECT sum\("earnedMarks"\) FROM "GradeQuestion" WHERE "jobId"=NEW\.id\),0\)/);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION guard_grading_job_fn/);
+  assert.doesNotMatch(sql, /\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i);
+});
+
+test("proctoring migration is additive and inventories both evidence tables", () => {
+  const name = "20261206000200_proctoring";
+  const sql = readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
+  assert.ok(migrationNames.includes(name));
+  for (const table of ["ProctorEvent", "ProctorSnapshot"]) assert.ok(foundationTables.includes(table));
+  assert.doesNotMatch(sql, /\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i);
+  assert.match(sql, /"proctoringConsentAt" TIMESTAMPTZ\(3\)/);
+  assert.match(sql, /"proctoringCameraOptOut" BOOLEAN NOT NULL DEFAULT false/);
+  assert.match(sql, /octet_length\("data"\) BETWEEN 100 AND 61440/);
+  assert.match(sql, /ProctorSnapshot_attemptId_sequence_key/);
+});

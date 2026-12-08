@@ -29,7 +29,7 @@ For the architecture, source-tree map, AI integration constraints, and current i
 | Administrator | `/admin` | Organizations and recruiter access |
 | Everyone | `/practice` | Standalone Python/JavaScript coding workspace |
 
-The interfaces call the existing authenticated API routes; they do not simulate successful saves, grading, execution, or publication. New accounts receive a one-time email verification link, and signed-in users can request a replacement from the portal notice. Verification email delivery is queued for the separate mail worker. A single backend API or worker does not necessarily have its own separate screen: polling, mail delivery, validation, and grading are surfaced in the workflow that uses them.
+The interfaces call the existing authenticated API routes; they do not simulate successful saves, grading, execution, or publication. New accounts receive a one-time email verification link, and signed-in users can request a replacement from the portal notice. Forgot-password requests are self-service and do not require administrator approval; reset emails are queued for the separate mail worker. See [PASSWORD_RESET.md](PASSWORD_RESET.md). A single backend API or worker does not necessarily have its own separate screen: polling, mail delivery, validation, and grading are surfaced in the workflow that uses them.
 
 ## Multilingual coding questions
 

@@ -6,11 +6,13 @@ export default function SampleRunner({
   attemptId,
   itemId,
   disabled,
+  sampleCount,
   prepare,
 }: {
   attemptId: string;
   itemId: string;
   disabled: boolean;
+  sampleCount: number;
   prepare: () => Promise<number | null>;
 }) {
   const [job, setJob] = useState<SampleView | null>(null),
@@ -53,6 +55,7 @@ export default function SampleRunner({
       clearTimeout(timer);
     };
   }, [jobId, attemptId]);
+  const passedCount = job?.cases.filter((test) => test.state === "PASSED").length ?? 0;
   async function run() {
     setBusy(true);
     setError("");
@@ -83,24 +86,28 @@ export default function SampleRunner({
   }
   return (
     <section className={s.panel}>
-      <h3>Run public samples</h3>
+      <h3>Test your code</h3>
       <p className={s.small}>
-        Saves pending answers first, then runs that saved code revision only.
-        Samples do not award marks or prove hidden-test correctness. Maximum 50
-        distinct saved-code sample runs per attempt. Changing code does not
-        change a previous result.
+        Run the saved code against public sample cases. This does not award marks
+        or reveal hidden-test results.
       </p>
       <button
         className={s.button}
         disabled={
           disabled ||
+          sampleCount === 0 ||
           busy ||
           (!!job && ["QUEUED", "RUNNING"].includes(job.state))
         }
         onClick={() => void run()}
       >
-        {busy ? "Saving and queuing…" : "Run saved code on samples"}
+        {busy ? "Saving and running…" : "Run code on public tests"}
       </button>
+      {sampleCount === 0 ? (
+        <p className={s.small}>No public sample cases are configured for this question.</p>
+      ) : (
+        <p className={s.small}>Up to 50 distinct saved-code runs per attempt.</p>
+      )}
       {error && (
         <p role="alert" className={s.error}>
           {error}
@@ -112,6 +119,11 @@ export default function SampleRunner({
           <p>
             Saved code revision {job.codeRevision} · {job.state}
           </p>
+          {job.state === "COMPLETED" && (
+            <p role="status" className={s.notice}>
+              {passedCount} / {job.cases.length} public test cases passed
+            </p>
+          )}
           {job.message && <p>{job.message}</p>}
           {job.cases.map((c) => (
             <section key={c.position}>

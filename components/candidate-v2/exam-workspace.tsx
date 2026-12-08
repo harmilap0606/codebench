@@ -15,9 +15,12 @@ import {
 } from "@/lib/assessment-languages";
 import SampleRunner from "@/components/grading/sample-runner";
 import CandidateResult from "@/components/grading/candidate-result";
+import ProjectTerminal from "@/components/attempts/project-terminal";
 import { SCORING_NOTICE } from "@/lib/grading/core";
 import Logo from "@/components/landing-v2/logo";
 import ThemeToggle from "@/components/landing-v2/theme-toggle";
+import { useProctoring } from "./use-proctoring";
+import { useCameraSnapshots } from "./use-camera-snapshots";
 import "@/components/landing-v2/landing-theme.css";
 import styles from "./exam-workspace.module.css";
 
@@ -113,6 +116,11 @@ export default function ExamWorkspace({ attemptId }: { attemptId: string }) {
   const mounted = useRef(false);
 
   const base = `/api/candidate/attempts/${attemptId}`;
+  const proctorActive = data?.proctoring?.enabled === true && data.attempt.state === "IN_PROGRESS";
+  const cameraRequired = data?.proctoring?.mode === "CAMERA" || data?.proctoring?.mode === "CAMERA_SCREEN";
+  const screenRequired = data?.proctoring?.mode === "CAMERA_SCREEN";
+  const proctor = useProctoring({ attemptId, active: proctorActive, activeItemId: data?.questions[selected]?.id, screenRequired });
+  const camera = useCameraSnapshots({ attemptId, active: proctorActive && cameraRequired, onEvent: proctor.sendEvent });
 
   const syncReceipt = useCallback((receipt: AttemptReceipt) => {
     clock.current = {
@@ -348,6 +356,34 @@ export default function ExamWorkspace({ attemptId }: { attemptId: string }) {
     pending.current.set(q.id, { draft: value, sequence: ++sequence.current });
     setDirtyCount(pending.current.size);
     setStatus("Unsaved changes — autosave checks every 5 seconds.");
+  }
+
+  async function prepareProject(
+    q: Extract<CandidateQuestion, { kind: "PROJECT" }>,
+    draft: Extract<Draft, { kind: "PROJECT" }>,
+  ) {
+    const attempt = current.current;
+    if (
+      !attempt ||
+      busy.current ||
+      finalizing.current ||
+      conflict.current ||
+      attempt.attempt.state !== "IN_PROGRESS" ||
+      remaining <= 0
+    )
+      return null;
+    const saved = attempt.questions.find((item) => item.id === q.id);
+    if (!saved || saved.kind !== "PROJECT") return null;
+    if (saved.answer.revision === 0 && !pending.current.has(q.id)) {
+      pending.current.set(q.id, {
+        draft,
+        sequence: ++sequence.current,
+      });
+      setDirtyCount(pending.current.size);
+    }
+    if (pending.current.size && !(await flush())) return null;
+    const latest = current.current?.questions.find((item) => item.id === q.id);
+    return latest?.kind === "PROJECT" ? latest.answer.revision : null;
   }
 
   function toggleFlag(qId: string) {
@@ -599,6 +635,25 @@ export default function ExamWorkspace({ attemptId }: { attemptId: string }) {
           </button>
         </div>
       </header>
+
+      {proctorActive && <div className={styles.proctorBanner}>
+        {proctor.warnings > 0 && <span>Warnings: {proctor.warnings}</span>}
+        {camera.cameraOn && <span className={styles.cameraChip}>Camera on</span>}
+        {camera.notice && <span role="status">{camera.notice}</span>}
+        {proctor.fullscreenUnavailable && <span role="status">Fullscreen is not enforceable on this iPhone or iPad. This is recorded for recruiter context.</span>}
+        {(screenRequired || data?.proctoring?.mode === "CAMERA") && <button type="button" onClick={() => void proctor.shareEntireScreen()}>{proctor.screenActive ? "Screen share active" : screenRequired ? "Share entire screen" : "Share entire screen (optional)"}</button>}
+        {proctor.shareWarning && <span role="status">{proctor.shareWarning}</span>}
+      </div>}
+      {proctorActive && <video ref={camera.videoRef} className={styles.hiddenCamera} muted playsInline aria-hidden="true" />}
+      {proctorActive && cameraRequired && !camera.cameraOn && <div className={styles.cameraGate} role="dialog" aria-modal="true" aria-label="Camera required">
+        <div><h2>Camera access is required</h2><p>{camera.notice || "Allow camera access to continue the assessment."}</p><button type="button" onClick={() => void camera.requestCamera()}>Try again</button></div>
+      </div>}
+      {proctorActive && screenRequired && !proctor.screenActive && <div className={styles.cameraGate} role="dialog" aria-modal="true" aria-label="Screen sharing required">
+        <div><h2>Share your entire screen to continue</h2><p>{proctor.shareWarning || "Choose Entire Screen in the browser prompt. CodeBench does not record screen frames."}</p><button type="button" onClick={() => void proctor.shareEntireScreen()}>Start screen share</button></div>
+      </div>}
+      {proctorActive && proctor.fullscreenSupported && !proctor.isFullscreen && <div className={styles.fullscreenGate} role="dialog" aria-modal="true" aria-label="Fullscreen required">
+        <div><h2>Return to fullscreen to continue</h2><button type="button" onClick={() => void proctor.enterFullscreen()}>Return to fullscreen</button></div>
+      </div>}
 
       {/* Error / Conflict Alert */}
       {error && (
@@ -923,6 +978,41 @@ export default function ExamWorkspace({ attemptId }: { attemptId: string }) {
                       </span>
                     </div>
 
+                    <SampleRunner
+                      key={q.id}
+                      attemptId={attemptId}
+                      itemId={q.id}
+                      sampleCount={q.samples.length}
+                      disabled={readOnly || saving}
+                      prepare={async () => {
+                        if (
+                          busy.current ||
+                          finalizing.current ||
+                          conflict.current
+                        )
+                          return null;
+                        if (
+                          current.current?.questions.find(
+                            (item) => item.id === q.id
+                          )?.answer.revision === 0 &&
+                          !pending.current.has(q.id)
+                        ) {
+                          pending.current.set(q.id, {
+                            draft,
+                            sequence: ++sequence.current,
+                          });
+                          setDirtyCount(pending.current.size);
+                        }
+                        if (pending.current.size && !(await flush()))
+                          return null;
+                        return (
+                          current.current?.questions.find(
+                            (item) => item.id === q.id
+                          )?.answer.revision ?? null
+                        );
+                      }}
+                    />
+
                     <div className={styles.editorFrame}>
                       <Editor
                         key={q.id}
@@ -931,6 +1021,10 @@ export default function ExamWorkspace({ attemptId }: { attemptId: string }) {
                           assessmentLanguageCatalog[draft.language].editor
                         }
                         value={draft.sourceCode}
+                        onMount={(editor) => editor.onDidPaste((event) => {
+                          const pasted = editor.getModel()?.getValueInRange(event.range).length ?? 0;
+                          proctor.sendEvent({ type: "PASTE", itemId: q.id, count: pasted });
+                        })}
                         theme={dark ? "vs-dark" : "vs"}
                         onChange={(value) =>
                           edit(q, { ...draft, sourceCode: value ?? "" })
@@ -973,39 +1067,6 @@ export default function ExamWorkspace({ attemptId }: { attemptId: string }) {
                       />
                     </details>
 
-                    <SampleRunner
-                      key={q.id}
-                      attemptId={attemptId}
-                      itemId={q.id}
-                      disabled={readOnly || saving}
-                      prepare={async () => {
-                        if (
-                          busy.current ||
-                          finalizing.current ||
-                          conflict.current
-                        )
-                          return null;
-                        if (
-                          current.current?.questions.find(
-                            (item) => item.id === q.id
-                          )?.answer.revision === 0 &&
-                          !pending.current.has(q.id)
-                        ) {
-                          pending.current.set(q.id, {
-                            draft,
-                            sequence: ++sequence.current,
-                          });
-                          setDirtyCount(pending.current.size);
-                        }
-                        if (pending.current.size && !(await flush()))
-                          return null;
-                        return (
-                          current.current?.questions.find(
-                            (item) => item.id === q.id
-                          )?.answer.revision ?? null
-                        );
-                      }}
-                    />
                   </div>
                 </div>
               )}
@@ -1014,12 +1075,15 @@ export default function ExamWorkspace({ attemptId }: { attemptId: string }) {
                 const activeFile = q.projectFiles.find(file => file.path === selectedProjectPath) ?? q.projectFiles[0];
                 const draftFile = draft.files.find(file => file.path === activeFile?.path);
                 const content = activeFile?.role === "CANDIDATE" ? draftFile?.content ?? activeFile.content : activeFile?.content ?? "";
-                return <div className={styles.projectWorkspace}>
-                  <aside className={styles.projectExplorer} aria-label="Project files"><strong>EXPLORER</strong>{q.projectFiles.map(file => <button type="button" key={file.path} className={file.path === activeFile?.path ? styles.projectFileSelected : ""} onClick={() => setSelectedProjectPath(file.path)}>{file.path}<small>{file.role === "VISIBLE_TEST" ? "visible test · read only" : file.editable ? "editable" : "read only"}</small></button>)}</aside>
-                  <section className={styles.projectSource}><header>{activeFile?.path ?? "No files"}{activeFile?.role === "VISIBLE_TEST" && <span>Visible test</span>}</header>{activeFile && <Editor key={`${q.id}:${activeFile.path}`} height="480px" language="plaintext" value={content} theme={dark ? "vs-dark" : "vs"} onChange={value => {
-                    if (!activeFile.editable || activeFile.role !== "CANDIDATE" || readOnly) return;
-                    edit(q, { kind: "PROJECT", files: draft.files.map(file => file.path === activeFile.path ? { ...file, content: value ?? "" } : file) });
-                  }} options={{ readOnly: readOnly || activeFile.role !== "CANDIDATE" || !activeFile.editable, minimap: { enabled: false }, automaticLayout: true, wordWrap: "on", scrollBeyondLastLine: false, ariaLabel: `Project file ${activeFile.path}`, fontSize: 13 }} />}</section>
+                return <div>
+                  <div className={styles.projectWorkspace}>
+                    <aside className={styles.projectExplorer} aria-label="Project files"><strong>EXPLORER</strong>{q.projectFiles.map(file => <button type="button" key={file.path} className={file.path === activeFile?.path ? styles.projectFileSelected : ""} onClick={() => setSelectedProjectPath(file.path)}>{file.path}<small>{file.role === "VISIBLE_TEST" ? "visible test · read only" : file.editable ? "editable" : "read only"}</small></button>)}</aside>
+                    <section className={styles.projectSource}><header>{activeFile?.path ?? "No files"}{activeFile?.role === "VISIBLE_TEST" && <span>Visible test</span>}</header>{activeFile && <Editor key={`${q.id}:${activeFile.path}`} height="480px" language="plaintext" value={content} theme={dark ? "vs-dark" : "vs"} onChange={value => {
+                      if (!activeFile.editable || activeFile.role !== "CANDIDATE" || readOnly) return;
+                      edit(q, { kind: "PROJECT", files: draft.files.map(file => file.path === activeFile.path ? { ...file, content: value ?? "" } : file) });
+                    }} options={{ readOnly: readOnly || activeFile.role !== "CANDIDATE" || !activeFile.editable, minimap: { enabled: false }, automaticLayout: true, wordWrap: "on", scrollBeyondLastLine: false, ariaLabel: `Project file ${activeFile.path}`, fontSize: 13 }} />}</section>
+                  </div>
+                  <ProjectTerminal attemptId={attemptId} projectItemId={q.id} files={draft.files} testCommand={q.testCommand} disabled={readOnly || submitting} prepare={() => prepareProject(q, draft)} />
                 </div>;
               })()}
 

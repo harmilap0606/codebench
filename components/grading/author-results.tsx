@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { SCORING_NOTICE } from "@/lib/grading/core";
 import { sortAttemptsByMarks, type ResultsSortOrder } from "@/lib/grading/sort-results";
 import ProjectSubmissionReview from "./project-submission-review";
+import ProctorSummary from "./proctor-summary";
+import CodePlayback from "./code-playback";
 import s from "./author-results.module.css";
 
 type Result = {
@@ -19,6 +21,7 @@ type Result = {
     total: string | null;
     maximum: string;
     questions: {
+      itemId: string;
       position: number;
       title: string;
       earned: string | null;
@@ -51,6 +54,7 @@ type Result = {
       verdict: string | null;
       grading: string;
     }[];
+    integrity: { consentAt: string; noticeVersion: string | null; mode: string; cameraOptOut: boolean; summary: { counts: Record<string, number>; awayMs: number; outOfFullscreenMs: number; offlineMs: number; pastedChars: number }; risk: { level: "LOW" | "MEDIUM" | "HIGH"; score: number; reasons: string[] }; snapshotCount: number } | null;
   }[];
 };
 
@@ -185,6 +189,8 @@ export default function AuthorResults({ versionId }: { versionId: string }) {
                     </span>
                   </div>
 
+                  {a.integrity && <ProctorSummary versionId={versionId} attemptId={a.id} integrity={a.integrity} codeLength={a.questions.reduce((sum, q) => sum + (q.code?.source.length ?? 0), 0) || null} questions={a.questions.map(q => ({ itemId: q.itemId, title: q.title }))} />}
+
                   {/* ── Retry button ── */}
                   {a.grading === "UNAVAILABLE" && a.gradeId && (
                     <button className={s.retryBtn} disabled={busy}
@@ -208,6 +214,7 @@ export default function AuthorResults({ versionId }: { versionId: string }) {
                               Saved source · revision {q.code.revision} · {q.code.language}
                             </p>
                             <pre className={s.pre}>{q.code.source}</pre>
+                            <CodePlayback versionId={versionId} attemptId={a.id} itemId={q.itemId} />
                           </>
                         )}
                         {q.cases.map((c) => (

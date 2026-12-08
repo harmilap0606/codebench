@@ -3,7 +3,7 @@ import { ASSESSMENT_LANGUAGES, type AssessmentExecutionMode, type AssessmentLang
 export const MAX_SOURCE_BYTES = 32 * 1024;
 export const MAX_CODE_REVISIONS = 2000;
 export const MAX_PROJECT_REVISIONS = 100;
-export const startRequest = z.object({}).strict();
+export const startRequest = z.object({ proctoringConsent: z.boolean().optional(), cameraOptOut: z.boolean().optional(), cameraPreflight: z.boolean().optional(), screenPreflight: z.boolean().optional() }).strict();
 const source = z.string().refine(v => new TextEncoder().encode(v).length <= MAX_SOURCE_BYTES, 'Source exceeds 32 KiB.');
 const revision = z.number().int().min(0).max(1000000);
 export const answerRequest = z.discriminatedUnion('kind', [
@@ -29,6 +29,7 @@ export function deadlineFor(start: Date, minutes: number, closesAt: Date | null)
 }
 export function windowState(now: Date, opensAt: Date | null, closesAt: Date | null) { return opensAt && now < opensAt ? 'NOT_OPEN' : closesAt && now >= closesAt ? 'CLOSED' : 'OPEN'; }
 export function isDue(now: Date, deadline: Date) { return now >= deadline; }
+export function hasAssessmentContent(questionCount: number, projectCount: number) { return questionCount > 0 || projectCount > 0; }
 export function sameAnswer(current: {
     optionId: string | null;
     codeSubmission: {
@@ -98,6 +99,7 @@ export type CandidateQuestion = (CandidateQuestionBase & ({ kind: 'MCQ' } | { ki
     options: [];
     samples: [];
     languages: [];
+    testCommand: string | null;
     projectFiles: { path: string; role: 'CANDIDATE' | 'VISIBLE_TEST'; content: string; editable: boolean }[];
     answer: { revision: number; optionId: null; codeSubmission: null; projectFiles: { path: string; content: string }[] | null };
 });
@@ -110,4 +112,5 @@ export type AttemptData = {
         negativeMarking: boolean;
     };
     questions: CandidateQuestion[];
+  proctoring?: { enabled: boolean; cameraOptOut: boolean; mode: "OFF" | "BASIC" | "CAMERA" | "CAMERA_SCREEN" };
 };

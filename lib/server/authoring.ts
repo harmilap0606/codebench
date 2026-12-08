@@ -64,6 +64,7 @@ export function authoringDTO(version: Detail): DraftDTO {
       targetMarks: version.targetMarks.toFixed(2), desiredMcqCount: version.desiredMcqCount, desiredCodingCount: version.desiredCodingCount,
       supportedLanguages: version.supportedLanguages, attemptLimit: 1, negativeMarking: version.negativeMarking,
       resultVisibility: version.resultVisibility as SettingsInput["resultVisibility"],
+      proctorMode: version.proctorMode,
       topicWeights: version.topicWeights.map(t => ({ topic: t.topic, percent: t.percent })) },
     totalMarks: [...version.items.map(item => item.marks), ...version.projectItems.map(item => item.marks)].reduce((sum, marks) => sum.plus(marks), new Prisma.Decimal(0)).toFixed(2),
     items: version.items.map(item => {
