@@ -857,6 +857,14 @@
   transition: border-color 0.15s ease;
 }
 
+.assessmentDetailPage .invitationRow {
+  margin-bottom: 8px;
+}
+
+.assessmentDetailPage .answerOptionRow {
+  margin-bottom: 8px;
+}
+
 .assessmentDetailPage .row:hover {
   border-color: color-mix(in srgb, var(--green) 40%, var(--border));
 }
