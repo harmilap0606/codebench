@@ -173,7 +173,7 @@ export async function clonePublished(user: PublicUser, id: string) {
             return { id: existing.id };
         const latest = await tx.assessmentVersion.aggregate({ where: { assessmentId: v.assessmentId }, _max: { version: true } }), draft = authoringDTO(v);
         const { topicWeights, opensAt, closesAt, ...settings } = draft.settings;
-        const next = await tx.assessmentVersion.create({ data: { assessmentId: v.assessmentId, version: (latest._max.version ?? 0) + 1, ...settings, opensAt: opensAt ? new Date(opensAt) : null, closesAt: closesAt ? new Date(closesAt) : null, topicWeights: { create: topicWeights } } });
+        const next = await tx.assessmentVersion.create({ data: { assessmentId: v.assessmentId, version: (latest._max.version ?? 0) + 1, ...settings, proctorMode: "CAMERA_SCREEN", opensAt: opensAt ? new Date(opensAt) : null, closesAt: closesAt ? new Date(closesAt) : null, topicWeights: { create: topicWeights } } });
         for (const item of v.items) {
             const q = item.questionVersion;
             const identity = await tx.question.create({ data: { organizationId: v.assessment.organizationId, ownerId: v.assessment.ownerId } });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Editor, { loader } from "@monaco-editor/react";
 import type {
@@ -21,6 +21,8 @@ import Logo from "@/components/landing-v2/logo";
 import ThemeToggle from "@/components/landing-v2/theme-toggle";
 import { useProctoring } from "./use-proctoring";
 import { useCameraSnapshots } from "./use-camera-snapshots";
+import { useFaceMonitoring } from "./use-face-monitoring";
+import { PROCTORING_NOTICE_VERSION } from "@/lib/proctoring/core";
 import "@/components/landing-v2/landing-theme.css";
 import styles from "./exam-workspace.module.css";
 
@@ -119,8 +121,14 @@ export default function ExamWorkspace({ attemptId }: { attemptId: string }) {
   const proctorActive = data?.proctoring?.enabled === true && data.attempt.state === "IN_PROGRESS";
   const cameraRequired = data?.proctoring?.mode === "CAMERA" || data?.proctoring?.mode === "CAMERA_SCREEN";
   const screenRequired = data?.proctoring?.mode === "CAMERA_SCREEN";
-  const proctor = useProctoring({ attemptId, active: proctorActive, activeItemId: data?.questions[selected]?.id, screenRequired });
+  const eventTimeOffsetMs = useMemo(() => data ? Date.parse(data.attempt.serverNow) - Date.now() : 0, [data?.attempt.serverNow]);
+  const proctor = useProctoring({ attemptId, active: proctorActive, activeItemId: data?.questions[selected]?.id, screenRequired, eventTimeOffsetMs });
   const camera = useCameraSnapshots({ attemptId, active: proctorActive && cameraRequired, onEvent: proctor.sendEvent });
+  const faceAnalysis = useFaceMonitoring({
+    videoRef: camera.videoRef,
+    active: proctorActive && cameraRequired && camera.cameraOn && data?.proctoring?.noticeVersion === PROCTORING_NOTICE_VERSION,
+    onEvent: proctor.sendEvent,
+  });
 
   const syncReceipt = useCallback((receipt: AttemptReceipt) => {
     clock.current = {
@@ -640,7 +648,10 @@ export default function ExamWorkspace({ attemptId }: { attemptId: string }) {
         {proctor.warnings > 0 && <span>Warnings: {proctor.warnings}</span>}
         {camera.cameraOn && <span className={styles.cameraChip}>Camera on</span>}
         {camera.notice && <span role="status">{camera.notice}</span>}
-        {proctor.fullscreenUnavailable && <span role="status">Fullscreen is not enforceable on this iPhone or iPad. This is recorded for recruiter context.</span>}
+        {faceAnalysis === "loading" && <span role="status">Loading local face and head analysis…</span>}
+        {faceAnalysis === "active" && <span role="status">Local face and head analysis active</span>}
+        {faceAnalysis === "unavailable" && <span role="status">Face and head analysis is unavailable; camera monitoring continues.</span>}
+        {proctor.fullscreenUnavailable && <span role="status">Fullscreen is not supported on this device. Use a supported desktop browser to continue.</span>}
         {(screenRequired || data?.proctoring?.mode === "CAMERA") && <button type="button" onClick={() => void proctor.shareEntireScreen()}>{proctor.screenActive ? "Screen share active" : screenRequired ? "Share entire screen" : "Share entire screen (optional)"}</button>}
         {proctor.shareWarning && <span role="status">{proctor.shareWarning}</span>}
       </div>}
@@ -651,8 +662,11 @@ export default function ExamWorkspace({ attemptId }: { attemptId: string }) {
       {proctorActive && screenRequired && !proctor.screenActive && <div className={styles.cameraGate} role="dialog" aria-modal="true" aria-label="Screen sharing required">
         <div><h2>Share your entire screen to continue</h2><p>{proctor.shareWarning || "Choose Entire Screen in the browser prompt. CodeBench does not record screen frames."}</p><button type="button" onClick={() => void proctor.shareEntireScreen()}>Start screen share</button></div>
       </div>}
+      {proctorActive && proctor.fullscreenChecked && !proctor.fullscreenSupported && <div className={styles.fullscreenGate} role="dialog" aria-modal="true" aria-label="Fullscreen required">
+        <div><h2>Fullscreen is required</h2><p>This browser or device does not support fullscreen. The assessment cannot continue here; use a supported desktop browser.</p></div>
+      </div>}
       {proctorActive && proctor.fullscreenSupported && !proctor.isFullscreen && <div className={styles.fullscreenGate} role="dialog" aria-modal="true" aria-label="Fullscreen required">
-        <div><h2>Return to fullscreen to continue</h2><button type="button" onClick={() => void proctor.enterFullscreen()}>Return to fullscreen</button></div>
+        <div><h2>Return to fullscreen to continue</h2>{proctor.fullscreenWarning && <p role="alert">{proctor.fullscreenWarning}</p>}<button type="button" onClick={() => void proctor.enterFullscreen()}>Return to fullscreen</button></div>
       </div>}
 
       {/* Error / Conflict Alert */}

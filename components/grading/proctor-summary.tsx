@@ -2,9 +2,38 @@
 import { useMemo, useState } from "react";
 import s from "./author-results.module.css";
 type Integrity = { consentAt: string; noticeVersion: string | null; cameraOptOut: boolean; mode: string; summary: { counts: Record<string, number>; awayMs: number; outOfFullscreenMs: number; offlineMs: number; pastedChars: number }; risk: { level: "LOW" | "MEDIUM" | "HIGH"; score: number; reasons: string[] }; snapshotCount: number };
-type TimelineEvent = { type: string; itemId: string | null; durationMs: number | null; count: number | null; createdAt: string };
+type TimelineEvent = { type: string; itemId: string | null; durationMs: number | null; count: number | null; occurredAt: string };
 type Snapshot = { id: string; sequence: number; createdAt: string };
 const duration = (value: number) => `${Math.round(value / 1000)} sec`;
+const eventLabels: Record<string, string> = {
+  EXAM_STARTED: "Exam started",
+  TAB_HIDDEN: "Tab switched away",
+  TAB_VISIBLE: "Returned to assessment tab",
+  WINDOW_BLUR: "Assessment window lost focus",
+  WINDOW_FOCUS: "Assessment window focused",
+  FULLSCREEN_ENTER: "Fullscreen entered",
+  FULLSCREEN_EXIT: "Fullscreen exited",
+  FULLSCREEN_UNAVAILABLE: "Fullscreen unavailable",
+  COPY: "Copied content",
+  CUT: "Cut content",
+  PASTE: "Pasted content",
+  OFFLINE: "Connection lost",
+  ONLINE: "Connection restored",
+  QUESTION_VIEW: "Question viewed",
+  MULTI_MONITOR: "Extended display detected",
+  DUPLICATE_TAB: "Attempt opened in another tab",
+  CAMERA_STOPPED: "Camera disconnected",
+  SCREEN_SHARE_STARTED: "Screen sharing started",
+  SCREEN_SHARE_STOPPED: "Screen sharing stopped",
+  NO_FACE: "No face detected (sustained)",
+  FACE_RETURNED: "Face detected again",
+  MULTIPLE_FACES: "Multiple faces detected (sustained)",
+  FACE_COUNT_NORMAL: "Face count returned to one",
+  HEAD_MOVEMENT: "Sustained head-orientation change",
+  HEAD_MOVEMENT_ENDED: "Head orientation returned",
+  FACE_ANALYSIS_UNAVAILABLE: "Face/head analysis unavailable",
+  UA_CHANGED: "Browser identity changed",
+};
 export default function ProctorSummary({ versionId, attemptId, integrity, codeLength, questions }: { versionId: string; attemptId: string; integrity: Integrity; codeLength: number | null; questions: { itemId: string; title: string }[] }) {
   const [opened, setOpened] = useState(false), [loading, setLoading] = useState(false), [events, setEvents] = useState<TimelineEvent[]>([]), [snapshots, setSnapshots] = useState<Snapshot[]>([]), [error, setError] = useState("");
   async function load() {
@@ -45,7 +74,8 @@ export default function ProctorSummary({ versionId, attemptId, integrity, codeLe
       {error && <p role="alert">{error} <button type="button" onClick={() => { setOpened(false); void load(); }}>Retry</button></p>}
       {opened && <>
         <h4>Event timeline (up to 500)</h4>
-        <ol>{events.map((event, index) => <li key={`${event.createdAt}-${index}`}>{new Date(event.createdAt).toLocaleString()} · {event.type}{event.itemId ? ` · ${questions.find(question => question.itemId === event.itemId)?.title ?? "Question"}` : ""}{event.durationMs !== null ? ` · ${duration(event.durationMs)}` : ""}{event.count !== null ? ` · ${event.count} characters` : ""}</li>)}</ol>
+        <p>Event times are approximate and use the candidate device clock; exam start uses the server clock.</p>
+        <ol>{events.map((event, index) => <li key={`${event.occurredAt}-${index}`}>{new Date(event.occurredAt).toLocaleString()} · {eventLabels[event.type] ?? event.type.replaceAll("_", " ").toLowerCase()}{event.itemId ? ` · ${questions.find(question => question.itemId === event.itemId)?.title ?? "Question"}` : ""}{event.durationMs !== null ? ` · ${duration(event.durationMs)}` : ""}{event.count !== null ? ` · ${event.count} characters` : ""}</li>)}</ol>
         <h4>Time per question</h4>
         <ul>{questions.map(question => <li key={question.itemId}>{question.title}: {duration(perQuestion.get(question.itemId) ?? 0)}</li>)}</ul>
         <h4>Camera snapshots</h4>

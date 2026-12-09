@@ -3,7 +3,7 @@ import { ASSESSMENT_LANGUAGES, type AssessmentExecutionMode, type AssessmentLang
 export const MAX_SOURCE_BYTES = 32 * 1024;
 export const MAX_CODE_REVISIONS = 2000;
 export const MAX_PROJECT_REVISIONS = 100;
-export const startRequest = z.object({ proctoringConsent: z.boolean().optional(), cameraOptOut: z.boolean().optional(), cameraPreflight: z.boolean().optional(), screenPreflight: z.boolean().optional() }).strict();
+export const startRequest = z.object({ proctoringConsent: z.boolean().optional(), cameraOptOut: z.boolean().optional(), cameraPreflight: z.boolean().optional(), screenPreflight: z.boolean().optional(), fullscreenPreflight: z.boolean().optional() }).strict();
 const source = z.string().refine(v => new TextEncoder().encode(v).length <= MAX_SOURCE_BYTES, 'Source exceeds 32 KiB.');
 const revision = z.number().int().min(0).max(1000000);
 export const answerRequest = z.discriminatedUnion('kind', [
@@ -112,5 +112,5 @@ export type AttemptData = {
         negativeMarking: boolean;
     };
     questions: CandidateQuestion[];
-  proctoring?: { enabled: boolean; cameraOptOut: boolean; mode: "OFF" | "BASIC" | "CAMERA" | "CAMERA_SCREEN" };
+  proctoring?: { enabled: boolean; cameraOptOut: boolean; mode: "OFF" | "BASIC" | "CAMERA" | "CAMERA_SCREEN"; noticeVersion: string | null };
 };

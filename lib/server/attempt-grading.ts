@@ -5,7 +5,7 @@ import { db } from "./db";
 import { owned, databaseNow, expireAttempt } from "./attempts";
 import { loadAuthoringVersion } from "./authoring";
 import { ApiError } from "./http";
-import { LARGE_JUMP_CHARS, LARGE_JUMP_SECONDS, proctorRisk, summarizeProctorEvents } from "../proctoring/core";
+import { chronologicalProctorTimeline, LARGE_JUMP_CHARS, LARGE_JUMP_SECONDS, proctorRisk, summarizeProctorEvents } from "../proctoring/core";
 import { executionProfile } from "../validation/core";
 import {
   GRADING_POLICY,
@@ -578,9 +578,10 @@ export async function authorResults(user: PublicUser, versionId: string) {
 export async function authorProctorEvents(user: PublicUser, versionId: string, attemptId: string) {
   return db.$transaction(async tx => {
     await loadAuthoringVersion(tx, user, versionId);
-    const attempt = await tx.attempt.findFirst({ where: { id: attemptId, assessmentVersionId: versionId }, select: { id: true } });
+    const attempt = await tx.attempt.findFirst({ where: { id: attemptId, assessmentVersionId: versionId }, select: { id: true, startedAt: true } });
     if (!attempt) throw new ApiError(404, "Proctoring events not found.");
-    return tx.proctorEvent.findMany({ where: { attemptId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 500, select: { type: true, itemId: true, durationMs: true, count: true, createdAt: true } });
+    const events = await tx.proctorEvent.findMany({ where: { attemptId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 499, select: { type: true, itemId: true, durationMs: true, count: true, createdAt: true } });
+    return chronologicalProctorTimeline(attempt.startedAt, events.map(({ createdAt, ...event }) => ({ ...event, occurredAt: createdAt })));
   }, options);
 }
 
