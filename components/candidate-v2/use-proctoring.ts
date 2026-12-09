@@ -4,11 +4,9 @@ import type { ProctorEventLike } from "@/lib/proctoring/core";
 import { takeDisplayPreflightStream } from "@/components/attempts/proctor-preflight-streams";
 
 type QueuedEvent = ProctorEventLike & { type: string };
-export function useProctoring({ attemptId, active, activeItemId, screenRequired = false, eventTimeOffsetMs = 0 }: { attemptId: string; active: boolean; activeItemId?: string; screenRequired?: boolean; eventTimeOffsetMs?: number }) {
+export function useProctoring({ attemptId, active, activeItemId, screenRequired = false }: { attemptId: string; active: boolean; activeItemId?: string; screenRequired?: boolean }) {
   const queue = useRef<QueuedEvent[]>([]), flushing = useRef(false), itemRef = useRef(activeItemId), questionStart = useRef(0), awayStart = useRef(0), fullscreenStart = useRef(0), offlineStart = useRef(0), lastPaste = useRef(0), tabId = useRef("");
-  const eventTimeOffset = useRef(eventTimeOffsetMs);
-  eventTimeOffset.current = eventTimeOffsetMs;
-  const [fullscreenSupported, setFullscreenSupported] = useState(false), [fullscreenChecked, setFullscreenChecked] = useState(false), [fullscreenUnavailable, setFullscreenUnavailable] = useState(false), [isFullscreen, setIsFullscreen] = useState(true), [fullscreenWarning, setFullscreenWarning] = useState(""), [warnings, setWarnings] = useState(0), [shareWarning, setShareWarning] = useState(""), [screenActive, setScreenActive] = useState(false);
+  const [fullscreenSupported, setFullscreenSupported] = useState(false), [fullscreenUnavailable, setFullscreenUnavailable] = useState(false), [isFullscreen, setIsFullscreen] = useState(true), [warnings, setWarnings] = useState(0), [shareWarning, setShareWarning] = useState(""), [screenActive, setScreenActive] = useState(false);
   const shareStream = useRef<MediaStream | null>(null);
   const sendEvent = useCallback((event: QueuedEvent) => {
     if (!active) return;
@@ -18,7 +16,7 @@ export function useProctoring({ attemptId, active, activeItemId, screenRequired 
       lastPaste.current = now;
     }
     if (event.type === "TAB_HIDDEN" || event.type === "FULLSCREEN_EXIT") setWarnings(value => value + 1);
-    queue.current.push({ ...event, occurredAt: event.occurredAt ?? Date.now() + eventTimeOffset.current });
+    queue.current.push(event);
     if (queue.current.length > 200) queue.current.splice(0, queue.current.length - 200);
   }, [active]);
   const flush = useCallback(async () => {
@@ -32,14 +30,7 @@ export function useProctoring({ attemptId, active, activeItemId, screenRequired 
     finally { flushing.current = false; }
   }, [active, attemptId]);
   const enterFullscreen = useCallback(async () => {
-    setFullscreenWarning("");
-    try {
-      if (typeof document.documentElement.requestFullscreen !== "function") throw Error("Fullscreen is unavailable.");
-      await document.documentElement.requestFullscreen();
-      if (!document.fullscreenElement) throw Error("Fullscreen was not enabled.");
-    } catch {
-      setFullscreenWarning("Fullscreen could not be enabled. Use a supported desktop browser and try again.");
-    }
+    try { await document.documentElement.requestFullscreen?.(); } catch { /* The exam remains usable on unsupported devices. */ }
   }, []);
   const shareEntireScreen = useCallback(async () => {
     setShareWarning("");
@@ -64,11 +55,11 @@ export function useProctoring({ attemptId, active, activeItemId, screenRequired 
       const track = preflightDisplay.getVideoTracks()[0];
       if (track) track.onended = () => { shareStream.current = null; setScreenActive(false); sendEvent({ type: "SCREEN_SHARE_STOPPED" }); if (screenRequired) setShareWarning("Screen sharing stopped. Restart entire-screen sharing to continue."); };
     }
-    const supported = document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === "function";
+    const supported = typeof document.documentElement.requestFullscreen === "function";
     setFullscreenSupported(supported);
-    setFullscreenChecked(true);
-    if (!supported) { setFullscreenUnavailable(true); sendEvent({ type: "FULLSCREEN_UNAVAILABLE", itemId: itemRef.current }); }
-    setIsFullscreen(Boolean(document.fullscreenElement));
+    const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (appleMobile && !supported) { setFullscreenUnavailable(true); sendEvent({ type: "FULLSCREEN_UNAVAILABLE", itemId: itemRef.current }); }
+    setIsFullscreen(!supported || Boolean(document.fullscreenElement));
     if (!questionStart.current) questionStart.current = Date.now(); itemRef.current = activeItemId;
     tabId.current = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
     const timer = window.setInterval(() => void flush(), 10_000);
@@ -109,5 +100,5 @@ export function useProctoring({ attemptId, active, activeItemId, screenRequired 
     sendEvent({ type: "QUESTION_VIEW", itemId: activeItemId, durationMs: 0 });
     itemRef.current = activeItemId; questionStart.current = now;
   }, [active, activeItemId, sendEvent]);
-  return { isFullscreen, fullscreenSupported, fullscreenChecked, fullscreenUnavailable, fullscreenWarning, warnings, enterFullscreen, sendEvent, shareEntireScreen, shareWarning, screenActive };
+  return { isFullscreen, fullscreenSupported, fullscreenUnavailable, warnings, enterFullscreen, sendEvent, shareEntireScreen, shareWarning, screenActive };
 }

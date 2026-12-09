@@ -64,10 +64,10 @@ export async function assignmentAttempt(user: PublicUser, id: string) {
             return { attempt: null, proctoring: { enabled: proctoringEnabled, mode: proctorMode } };
         await tx.$queryRaw `SELECT id FROM "Attempt" WHERE id=${existing.id}::uuid FOR UPDATE`;
         const now = await databaseNow(tx), a = await expireAttempt(tx, await tx.attempt.findUniqueOrThrow({ where: { id: existing.id } }), now);
-        return { attempt: await receipt(tx, a, now), proctoring: { enabled: proctoringEnabled && a.proctoringConsentAt !== null, mode: proctorMode, noticeVersion: a.proctoringNoticeVersion } };
+        return { attempt: await receipt(tx, a, now), proctoring: { enabled: proctoringEnabled && a.proctoringConsentAt !== null, mode: proctorMode } };
     }, txOptions);
 }
-export async function startAttempt(user: PublicUser, id: string, input: { proctoringConsent?: boolean; cameraOptOut?: boolean; cameraPreflight?: boolean; screenPreflight?: boolean; fullscreenPreflight?: boolean } = {}) {
+export async function startAttempt(user: PublicUser, id: string, input: { proctoringConsent?: boolean; cameraOptOut?: boolean; cameraPreflight?: boolean; screenPreflight?: boolean } = {}) {
     return db.$transaction(async (tx) => {
         const inv = await eligible(tx, user, id), v = inv.assessmentVersion;
         const existing = await tx.attempt.findUnique({ where: { candidateId_assessmentVersionId: { candidateId: user.id, assessmentVersionId: v.id } } });
@@ -80,8 +80,6 @@ export async function startAttempt(user: PublicUser, id: string, input: { procto
         const cameraRequired = proctoringEnabled && (v.proctorMode === 'CAMERA' || v.proctorMode === 'CAMERA_SCREEN');
         if (proctoringEnabled && input.proctoringConsent !== true)
             throw new ApiError(400, 'Proctoring consent is required.');
-        if (proctoringEnabled && input.fullscreenPreflight !== true)
-            throw new ApiError(400, 'Enter fullscreen before starting the assessment.');
         if (cameraRequired && input.cameraPreflight !== true)
             throw new ApiError(400, 'Complete the required camera check before starting.');
         if (proctoringEnabled && v.proctorMode === 'CAMERA_SCREEN' && input.screenPreflight !== true)
@@ -116,7 +114,7 @@ export async function attemptDetails(user: PublicUser, id: string) {
     return db.$transaction(async (tx) => {
         const { a: loaded, inv } = await owned(tx, user, id), now = await databaseNow(tx), a = await expireAttempt(tx, loaded, now), v = inv.assessmentVersion;
         const proctoringEnabled = process.env.PROCTORING_ENABLED === 'true' && v.proctorMode !== 'OFF';
-        const base = { attempt: await receipt(tx, a, now), assessment: { title: v.title, version: v.version, maximumMarks: v.targetMarks.toFixed(2), negativeMarking: v.negativeMarking }, proctoring: { enabled: proctoringEnabled && a.proctoringConsentAt !== null, cameraOptOut: a.proctoringCameraOptOut, mode: v.proctorMode, noticeVersion: a.proctoringNoticeVersion } };
+        const base = { attempt: await receipt(tx, a, now), assessment: { title: v.title, version: v.version, maximumMarks: v.targetMarks.toFixed(2), negativeMarking: v.negativeMarking }, proctoring: { enabled: proctoringEnabled && a.proctoringConsentAt !== null, cameraOptOut: a.proctoringCameraOptOut, mode: v.proctorMode } };
         if (a.state !== 'IN_PROGRESS')
             return { ...base, questions: [] };
         // Query-level allowlist. Hidden tests, correctness flags and reference solutions are never selected.

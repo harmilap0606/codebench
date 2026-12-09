@@ -17,7 +17,7 @@ export const settingsSchema = z.object({
   targetMarks: money.refine(v => Number(v) > 0), desiredMcqCount: z.number().int().min(0).max(20), desiredCodingCount: z.number().int().min(0).max(20),
   supportedLanguages: languages, attemptLimit: z.literal(1), negativeMarking: z.boolean(),
   resultVisibility: z.enum(["RECRUITER_ONLY", "AFTER_SUBMISSION", "AFTER_CLOSE"]),
-  proctorMode: z.enum(["OFF", "BASIC", "CAMERA", "CAMERA_SCREEN"]).default("CAMERA_SCREEN"),
+  proctorMode: z.enum(["OFF", "BASIC", "CAMERA", "CAMERA_SCREEN"]).default("CAMERA"),
   topicWeights: z.array(topicWeight).max(20),
 }).strict().superRefine((value, ctx) => {
   if (value.opensAt && value.closesAt && Date.parse(value.opensAt) >= Date.parse(value.closesAt)) ctx.addIssue({ code: "custom", message: "Opening time must precede closing time." });

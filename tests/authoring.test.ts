@@ -12,10 +12,6 @@ test("manual questions validate and privileged extra fields are rejected", () =>
   assert.equal(questionSchema.safeParse(mcq).success, true); assert.equal(questionSchema.safeParse(coding).success, true);
   assert.equal(questionSchema.safeParse({ ...mcq, ownerId: "someone-else" }).success, false);
 });
-test("assessment settings default new drafts to required camera and entire-screen sharing", () => {
-  const { proctorMode: _proctorMode, ...withoutProctorMode } = settings;
-  assert.equal(settingsSchema.parse(withoutProctorMode).proctorMode, "CAMERA_SCREEN");
-});
 test("MCQ requires exactly one correct, distinct option and valid penalty", () => {
   assert.equal(questionSchema.safeParse({ ...mcq, options: mcq.options.map(o => ({ ...o, isCorrect: true })) }).success, false);
   assert.equal(questionSchema.safeParse({ ...mcq, options: [{ text: "A", isCorrect: true }, { text: "a", isCorrect: false }] }).success, false);

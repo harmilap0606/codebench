@@ -300,7 +300,7 @@ model AssessmentVersion {
   attemptLimit        Int                     @default(1)
   negativeMarking     Boolean                 @default(false)
   resultVisibility    String                  @default("RECRUITER_ONLY") @db.VarChar(40)
-  proctorMode         ProctorMode             @default(CAMERA_SCREEN)
+  proctorMode         ProctorMode             @default(CAMERA)
   publishedAt         DateTime?               @db.Timestamptz(3)
   createdAt           DateTime                @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime                @updatedAt @db.Timestamptz(3)

@@ -160,12 +160,3 @@ test("proctoring migration is additive and inventories both evidence tables", ()
   assert.match(sql, /octet_length\("data"\) BETWEEN 100 AND 61440/);
   assert.match(sql, /ProctorSnapshot_attemptId_sequence_key/);
 });
-
-test("assessment proctoring defaults are strengthened only for drafts", () => {
-  const name = "20261208000200_assessment_proctor_preflight";
-  const sql = readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
-  assert.ok(migrationNames.includes(name));
-  assert.match(sql, /ALTER COLUMN "proctorMode" SET DEFAULT 'CAMERA_SCREEN'/);
-  assert.match(sql, /UPDATE "AssessmentVersion"\s+SET "proctorMode" = 'CAMERA_SCREEN'\s+WHERE "state" = 'DRAFT'/);
-  assert.doesNotMatch(sql, /\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i);
-});

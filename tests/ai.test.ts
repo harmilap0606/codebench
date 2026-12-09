@@ -57,7 +57,6 @@ function completeAssessmentFixture() {
       attemptLimit: 1,
       negativeMarking: false,
       resultVisibility: "RECRUITER_ONLY",
-      proctorMode: "CAMERA_SCREEN",
       topicWeights: [],
     },
     questions: [

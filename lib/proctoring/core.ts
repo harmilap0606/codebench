@@ -1,24 +1,18 @@
 import { z } from "zod";
 
-export const CLIENT_EVENT_TYPES = ["TAB_HIDDEN", "TAB_VISIBLE", "WINDOW_BLUR", "WINDOW_FOCUS", "FULLSCREEN_ENTER", "FULLSCREEN_EXIT", "FULLSCREEN_UNAVAILABLE", "COPY", "CUT", "PASTE", "OFFLINE", "ONLINE", "QUESTION_VIEW", "MULTI_MONITOR", "DUPLICATE_TAB", "CAMERA_STOPPED", "SCREEN_SHARE_STARTED", "SCREEN_SHARE_STOPPED", "NO_FACE", "FACE_RETURNED", "MULTIPLE_FACES", "FACE_COUNT_NORMAL", "HEAD_MOVEMENT", "HEAD_MOVEMENT_ENDED", "FACE_ANALYSIS_UNAVAILABLE"] as const;
+export const CLIENT_EVENT_TYPES = ["TAB_HIDDEN", "TAB_VISIBLE", "WINDOW_BLUR", "WINDOW_FOCUS", "FULLSCREEN_ENTER", "FULLSCREEN_EXIT", "FULLSCREEN_UNAVAILABLE", "COPY", "CUT", "PASTE", "OFFLINE", "ONLINE", "QUESTION_VIEW", "MULTI_MONITOR", "DUPLICATE_TAB", "CAMERA_STOPPED", "SCREEN_SHARE_STARTED", "SCREEN_SHARE_STOPPED", "NO_FACE", "MULTIPLE_FACES"] as const;
 export const SERVER_EVENT_TYPES = ["UA_CHANGED"] as const;
-export const proctorBatchRequest = z.object({ events: z.array(z.object({ type: z.enum(CLIENT_EVENT_TYPES), itemId: z.uuid().optional(), durationMs: z.number().int().min(0).max(86_400_000).optional(), count: z.number().int().min(0).max(1_000_000).optional(), occurredAt: z.number().int().min(0).max(8_640_000_000_000_000).optional() }).strict()).min(1).max(50) }).strict();
+export const proctorBatchRequest = z.object({ events: z.array(z.object({ type: z.enum(CLIENT_EVENT_TYPES), itemId: z.uuid().optional(), durationMs: z.number().int().min(0).max(86_400_000).optional(), count: z.number().int().min(0).max(1_000_000).optional() }).strict()).min(1).max(50) }).strict();
 export const MAX_PROCTOR_EVENTS_PER_ATTEMPT = 3000;
-export const PROCTORING_NOTICE_VERSION = "codebench-proctor-v2";
+export const PROCTORING_NOTICE_VERSION = "codebench-proctor-v1";
 export const MAX_SNAPSHOT_BYTES = 60 * 1024;
 export const MAX_SNAPSHOTS_PER_ATTEMPT = 400;
 export const LARGE_JUMP_CHARS = 400;
 export const LARGE_JUMP_SECONDS = 10;
-export const FACE_ANALYSIS_EVENT_TYPES = ["NO_FACE", "FACE_RETURNED", "MULTIPLE_FACES", "FACE_COUNT_NORMAL", "HEAD_MOVEMENT", "HEAD_MOVEMENT_ENDED", "FACE_ANALYSIS_UNAVAILABLE"] as const;
 const MAX_CATEGORY_SCORE = 10;
-const RISK_WEIGHTS = { tabHidden: 1, longAway: 3, fullscreenExit: 2, largePaste: 2, largeCodeJump: 2, cameraStopped: 4, noFace: 3, multipleFaces: 5, headMovement: 2, screenShareStopped: 3, multiMonitor: 2, duplicateTab: 3, uaChanged: 3 } as const;
+const RISK_WEIGHTS = { tabHidden: 1, longAway: 3, fullscreenExit: 2, largePaste: 2, largeCodeJump: 2, cameraStopped: 4, noFace: 3, multipleFaces: 5, screenShareStopped: 3, multiMonitor: 2, duplicateTab: 3, uaChanged: 3 } as const;
 
-export type ProctorEventLike = { type: string; itemId?: string | null; durationMs?: number | null; count?: number | null; occurredAt?: number | null };
-export type ProctorTimelineEvent = { type: string; itemId: string | null; durationMs: number | null; count: number | null; occurredAt: Date };
-export function chronologicalProctorTimeline(startedAt: Date, events: ProctorTimelineEvent[]) {
-  return [{ type: "EXAM_STARTED", itemId: null, durationMs: null, count: null, occurredAt: startedAt }, ...events]
-    .sort((left, right) => left.occurredAt.getTime() - right.occurredAt.getTime());
-}
+export type ProctorEventLike = { type: string; itemId?: string | null; durationMs?: number | null; count?: number | null };
 export function summarizeProctorEvents(events: ProctorEventLike[]) {
   const counts: Record<string, number> = {}, perQuestionMs: Record<string, number> = {};
   let awayMs = 0, outOfFullscreenMs = 0, offlineMs = 0, pastedChars = 0, largePastes = 0;
@@ -45,7 +39,6 @@ export function proctorRisk(summary: ReturnType<typeof summarizeProctorEvents>, 
   add(cap((summary.counts.CAMERA_STOPPED ?? 0) * RISK_WEIGHTS.cameraStopped), "The camera stopped during the attempt.");
   add(cap((summary.counts.NO_FACE ?? 0) * RISK_WEIGHTS.noFace), "No face was detected for a sustained period.");
   add(cap((summary.counts.MULTIPLE_FACES ?? 0) * RISK_WEIGHTS.multipleFaces), "Multiple faces were detected for a sustained period.");
-  add(cap((summary.counts.HEAD_MOVEMENT ?? 0) * RISK_WEIGHTS.headMovement), "A sustained head-orientation change was detected.");
   add(cap((summary.counts.SCREEN_SHARE_STOPPED ?? 0) * RISK_WEIGHTS.screenShareStopped), "Screen sharing was stopped.");
   add(cap((summary.counts.MULTI_MONITOR ?? 0) * RISK_WEIGHTS.multiMonitor), "An extended display was detected.");
   add(cap((summary.counts.DUPLICATE_TAB ?? 0) * RISK_WEIGHTS.duplicateTab), "The attempt was open in another tab.");

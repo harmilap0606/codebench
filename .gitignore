@@ -1,6 +1,0 @@
-node_modules/
-.next/
-.certs/
-.env
-.env.*
-!.env.example
