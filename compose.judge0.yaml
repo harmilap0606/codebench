@@ -1,0 +1,81 @@
+name: judge0-v1131
+
+x-logging: &default-logging
+  logging:
+    driver: json-file
+    options:
+      max-size: 100M
+
+services:
+  server:
+    build:
+      context: ./judge0
+      dockerfile: Dockerfile
+    image: codebench-judge0-cgv2:1.13.1
+    volumes:
+      - ./judge0/judge0.conf:/judge0.conf:ro
+    ports:
+      - "127.0.0.1:2358:2358"
+    privileged: true
+    cgroup: host
+    <<: *default-logging
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["/api/docker-entrypoint.sh", "rails", "s", "-b", "0.0.0.0", "-p", "2358"]
+
+  workers:
+    build:
+      context: ./judge0
+      dockerfile: Dockerfile
+    image: codebench-judge0-cgv2:1.13.1
+    volumes:
+      - ./judge0/judge0.conf:/judge0.conf:ro
+    privileged: true
+    cgroup: host
+    <<: *default-logging
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["/api/docker-entrypoint.sh", "./scripts/workers"]
+
+  db:
+    image: postgres:13.0
+    env_file: ./judge0/judge0.conf
+    volumes:
+      - judge0_postgres_data:/var/lib/postgresql/data/
+    <<: *default-logging
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U judge0 -d judge0"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:6.0
+    command: ["bash", "-c", "docker-entrypoint.sh --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    env_file: ./judge0/judge0.conf
+    volumes:
+      - judge0_redis_data:/data
+    <<: *default-logging
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  judge0_postgres_data:
+  judge0_redis_data:
+
+networks:
+  default:
+    name: judge0-v1131_default
