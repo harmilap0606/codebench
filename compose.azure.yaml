@@ -1,0 +1,185 @@
+name: codebench-azure
+services:
+  web:
+    image: codebench:azure
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    init: true
+    restart: unless-stopped
+    env_file:
+      - ./.env.azure
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+    volumes:
+      - ./data:/app/.data
+      - ./deploy/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    expose:
+      - "3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+
+  validation-worker:
+    image: codebench:azure
+    init: true
+    restart: unless-stopped
+    env_file:
+      - ./.env.azure
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+    volumes:
+      - ./deploy/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    working_dir: /app
+    command: ["node", "--conditions=react-server", "--import", "tsx", "scripts/validation-worker.ts"]
+    mem_limit: 512m
+    cpus: 0.5
+    stop_grace_period: 20s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-validation-heartbeat','utf8'))<180000?0:1)}catch{process.exit(1)}
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  grading-worker:
+    image: codebench:azure
+    init: true
+    restart: unless-stopped
+    env_file:
+      - ./.env.azure
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+    volumes:
+      - ./deploy/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    working_dir: /app
+    command: ["node", "--conditions=react-server", "--import", "tsx", "scripts/grading-worker.ts"]
+    mem_limit: 512m
+    cpus: 0.5
+    stop_grace_period: 20s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-grading-heartbeat','utf8'))<180000?0:1)}catch{process.exit(1)}
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  analysis-worker:
+    image: codebench:azure
+    init: true
+    restart: unless-stopped
+    env_file:
+      - ./.env.azure
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+    volumes:
+      - ./deploy/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    working_dir: /app
+    command: ["node", "--conditions=react-server", "--import", "tsx", "scripts/analysis-worker.ts"]
+    mem_limit: 256m
+    cpus: 0.5
+    stop_grace_period: 20s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-analysis-heartbeat','utf8'))<180000?0:1)}catch{process.exit(1)}
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  attempt-worker:
+    image: codebench:azure
+    init: true
+    restart: unless-stopped
+    env_file:
+      - ./.env.azure
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+    volumes:
+      - ./deploy/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    working_dir: /app
+    command: ["node", "--conditions=react-server", "--import", "tsx", "scripts/attempt-worker.ts"]
+    mem_limit: 256m
+    cpus: 0.5
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-attempt-heartbeat','utf8'))<60000?0:1)}catch{process.exit(1)}
+      interval: 20s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  mail-worker:
+    image: codebench:azure
+    init: true
+    restart: unless-stopped
+    env_file:
+      - ./.env.azure
+      - ./.env.mail.azure
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+    volumes:
+      - ./deploy/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    working_dir: /app
+    command: ["node", "--conditions=react-server", "--import", "tsx", "scripts/mail-worker.ts"]
+    mem_limit: 384m
+    cpus: 0.5
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-mail-heartbeat','utf8'))<180000?0:1)}catch{process.exit(1)}
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    env_file:
+      - ./.env.azure
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,13 @@
+.git
+node_modules
+.next
+.data
+.certs
+.env
+.env.*
+!.env.example
+*.zip
+*.dump
+*.log
+coverage
+dist
