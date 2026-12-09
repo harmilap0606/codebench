@@ -1,8 +1,0 @@
-node_modules
-.next
-.git
-.certs
-.data
-.env*
-*.log
-*.zip
