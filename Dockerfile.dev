@@ -11,6 +11,6 @@ COPY scripts ./scripts
 RUN npm ci
 COPY . .
 # This generates client files only; it does not connect or apply migrations.
-RUN DATABASE_URL=postgresql://unused:unused@127.0.0.1:5432/unused ./node_modules/.bin/prisma generate
+RUN DATABASE_URL=postgresql://unused:unused@127.0.0.1:5432/unused node node_modules/prisma/build/index.js generate
 EXPOSE 3000
 CMD ["node", "node_modules/next/dist/bin/next", "dev", "--webpack", "--hostname", "0.0.0.0"]

@@ -70,7 +70,7 @@ POST /api/project-drafts/{projectDraftId}/import accepts multipart form data wit
 
 ## Generate a project from a brief
 
-POST /api/project-drafts/{projectDraftId}/generation accepts `{ "revision": 1, "prompt": "..." }` and returns 202 with a `job` ID. Jobs use the separate `project-generation-worker` and the configured local Ollama model. Set `AI_ENABLED=true`, `AI_PROVIDER=ollama`, `AI_MODEL`, and `OLLAMA_BASE_URL`; `AI_TIMEOUT_MS` controls inference timeout. No Gemini API key is required. The generated bundle is schema-validated and held for recruiter review; the draft is unchanged until acceptance.
+POST /api/project-drafts/{projectDraftId}/generation accepts `{ "revision": 1, "prompt": "..." }` and returns 202 with a `job` ID. Jobs use the separate `project-generation-worker` and the configured Groq model. Set `AI_ENABLED=true`, `AI_PROVIDER=groq`, `AI_MODEL=openai/gpt-oss-20b`, `AI_TIMEOUT_MS=60000`, and `GROQ_API_KEY` in the private `.env.groq` file. Compose loads the Groq credential only into the web service and the two AI-generation workers. The generated bundle is schema-validated and held for recruiter review; the draft is unchanged until acceptance.
 
 GET /api/project-generation-jobs/{jobId} returns status and, at `NEEDS_REVIEW`, the generated project bundle to its authorized recruiter.
 

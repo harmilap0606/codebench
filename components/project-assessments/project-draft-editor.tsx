@@ -24,7 +24,7 @@ type ProjectBriefExtraction = {
   brief: ProjectBrief;
   missingFields: string[];
   followUpQuestions: string[];
-  provider: "ollama";
+  provider: "groq" | "ollama";
   model: string;
   promptVersion: string;
 };
@@ -227,15 +227,15 @@ export default function ProjectDraftEditor({ initial, readOnly = false }: { init
         signal: AbortSignal.timeout(610000),
       }));
       const parsed = projectBriefSchema.safeParse(result.brief);
-      if (!parsed.success) throw new Error("Ollama returned project details outside the supported fields.");
-      if (result.provider !== "ollama" || typeof result.model !== "string" || !Array.isArray(result.missingFields) || !Array.isArray(result.followUpQuestions)) {
+      if (!parsed.success) throw new Error("The AI provider returned project details outside the supported fields.");
+      if ((result.provider !== "groq" && result.provider !== "ollama") || typeof result.model !== "string" || !Array.isArray(result.missingFields) || !Array.isArray(result.followUpQuestions)) {
         throw new Error("CodeBench returned an invalid project brief response.");
       }
       setProjectBriefExtraction({ ...result, brief: parsed.data });
       setMessage(`Project brief extracted with ${result.provider} · ${result.model}. Review it before applying.`);
     } catch (cause) {
       setBriefError(cause instanceof Error && cause.name === "TimeoutError"
-        ? "Ollama brief extraction timed out. Check that Ollama is running or choose a smaller/faster model."
+        ? "Project brief extraction timed out. Check the configured AI provider or choose a smaller/faster model."
         : cause instanceof Error ? cause.message : "Could not extract the project brief.");
     } finally { setBusy(false); }
   }
@@ -320,9 +320,9 @@ export default function ProjectDraftEditor({ initial, readOnly = false }: { init
     {error && <p className={styles.error} role="alert">{error}</p>}
     {readOnly && <p className={styles.notice}>Administrator view is read-only.</p>}
     {!readOnly && <section className={styles.detailsPanel}>
-      <div className={styles.sectionTitle}><div><h2>Project brief assistant</h2><p>Use local Ollama to extract editable project details or generate a complete project bundle for review.</p></div></div>
+      <div className={styles.sectionTitle}><div><h2>Project brief assistant</h2><p>Use the configured AI provider to extract editable project details or generate a complete project bundle for review.</p></div></div>
       <label>Project brief<textarea rows={5} maxLength={16000} disabled={busy || generationStatus === "QUEUED" || generationStatus === "RUNNING"} value={generationPrompt} onChange={event => { setGenerationPrompt(event.target.value); setProjectBriefExtraction(undefined); setBriefError(""); }} placeholder="Describe the role, project task, expected behavior, difficulty, time limit, and technology stack. Do not include secrets." /></label>
-      <div className={styles.saveBar}><span>{generationStatus === "QUEUED" || generationStatus === "RUNNING" ? `Generation ${generationStatus.toLowerCase()}…` : generationStatus === "NEEDS_REVIEW" ? "Generated files are ready for review" : generationError}</span><button className={styles.secondaryButton} disabled={busy || !generationPrompt.trim() || generationStatus === "QUEUED" || generationStatus === "RUNNING"} onClick={extractProjectBrief}>Extract details with Ollama</button><button className={styles.primaryButton} disabled={busy || filesDirty || detailsDirty || !generationPrompt.trim() || generationStatus === "QUEUED" || generationStatus === "RUNNING" || generationStatus === "NEEDS_REVIEW"} onClick={generateProject}>Generate project</button></div>
+      <div className={styles.saveBar}><span>{generationStatus === "QUEUED" || generationStatus === "RUNNING" ? `Generation ${generationStatus.toLowerCase()}…` : generationStatus === "NEEDS_REVIEW" ? "Generated files are ready for review" : generationError}</span><button className={styles.secondaryButton} disabled={busy || !generationPrompt.trim() || generationStatus === "QUEUED" || generationStatus === "RUNNING"} onClick={extractProjectBrief}>Extract details with AI</button><button className={styles.primaryButton} disabled={busy || filesDirty || detailsDirty || !generationPrompt.trim() || generationStatus === "QUEUED" || generationStatus === "RUNNING" || generationStatus === "NEEDS_REVIEW"} onClick={generateProject}>Generate project</button></div>
       {briefError && <p className={styles.error} role="alert">{briefError}</p>}
       {projectBriefExtraction && <div className={styles.resultPanel} aria-live="polite">
         <p>Source: {projectBriefExtraction.provider} · {projectBriefExtraction.model} · {projectBriefExtraction.promptVersion}</p>

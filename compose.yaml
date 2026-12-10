@@ -14,6 +14,7 @@ services:
     - .env.local
     - .env.aiven
     - .env.aiven.web
+    - .env.groq
     environment:
       APP_ORIGIN: "https://rahul-victus.tail931157.ts.net"
       APP_ALLOWED_ORIGINS: "http://127.0.0.1:3001,http://localhost:3001"

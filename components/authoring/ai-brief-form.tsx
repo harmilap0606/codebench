@@ -24,7 +24,7 @@ const extractionTimeoutMs = 330000;
 
 type Extraction = {
   brief: GenerationBrief;
-  provider: "gemini" | "ollama" | "mock";
+  provider: "gemini" | "groq" | "ollama" | "mock";
   model: string;
   promptVersion: string;
 };
@@ -242,7 +242,7 @@ export default function AiBriefForm({
       });
     } catch (cause) {
       setError(cause instanceof Error && cause.name === "TimeoutError"
-        ? "Brief extraction took longer than 5 minutes. Check that Ollama is running, or use a smaller/faster model."
+        ? "Brief extraction timed out. Check the configured AI provider or choose a smaller/faster model."
         : cause instanceof Error ? cause.message : "Unable to connect.");
     } finally {
       setBusy(false);

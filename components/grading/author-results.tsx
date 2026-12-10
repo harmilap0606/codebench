@@ -10,6 +10,8 @@ import s from "./author-results.module.css";
 type Result = {
   title: string;
   version: number;
+  resultVisibility: "RECRUITER_ONLY" | "AFTER_SUBMISSION" | "AFTER_CLOSE";
+  closesAt: string | null;
   policy: string;
   attempts: {
     id: string;
@@ -62,6 +64,7 @@ export default function AuthorResults({ versionId }: { versionId: string }) {
   const [result, setResult] = useState<Result | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
+    [visibilityDraft, setVisibilityDraft] = useState<Result["resultVisibility"] | null>(null),
     [sortOrder, setSortOrder] = useState<ResultsSortOrder>("desc");
 
   const load = useCallback(async () => {
@@ -104,6 +107,27 @@ export default function AuthorResults({ versionId }: { versionId: string }) {
     }
   }
 
+  async function saveVisibility() {
+    if (!result || !visibilityDraft) return;
+    setBusy(true);
+    try {
+      const r = await fetch(`/api/assessment-versions/${versionId}/results`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ resultVisibility: visibilityDraft }),
+          signal: AbortSignal.timeout(15000),
+        }),
+        d = await r.json();
+      if (!r.ok) throw Error(d.error ?? "Unable to update candidate result visibility.");
+      setVisibilityDraft(null);
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const sortedAttempts = result ? sortAttemptsByMarks(result.attempts, sortOrder) : [];
 
   return (
@@ -118,6 +142,7 @@ export default function AuthorResults({ versionId }: { versionId: string }) {
           <p className={s.pageSub}>
             Results belong to this exact published version. Completed grading is immutable. Auto-refreshes every 10 s.
           </p>
+          <p className={s.pageSub}>Visibility changes apply to every candidate on this published version.</p>
         </div>
 
         {/* Toolbar */}
@@ -130,6 +155,20 @@ export default function AuthorResults({ versionId }: { versionId: string }) {
               <option value="asc">Lowest first</option>
             </select>
           </label>
+          <label className={s.sortLabel}>
+            Candidate score visibility
+            <select className={s.select}
+              value={visibilityDraft ?? result?.resultVisibility ?? "RECRUITER_ONLY"}
+              onChange={(e) => setVisibilityDraft(e.target.value as Result["resultVisibility"])}>
+              <option value="RECRUITER_ONLY">Recruiter only</option>
+              <option value="AFTER_SUBMISSION">After grading completes</option>
+              <option value="AFTER_CLOSE" disabled={!result?.closesAt}>After assessment closes</option>
+            </select>
+          </label>
+          <button type="button" className={s.refreshBtn} onClick={() => void saveVisibility()}
+            disabled={busy || !result || !visibilityDraft || visibilityDraft === result.resultVisibility}>
+            Save visibility
+          </button>
           <button type="button" className={s.refreshBtn} onClick={() => void load()} disabled={busy}>
             ↻ Refresh
           </button>

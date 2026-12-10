@@ -2,17 +2,18 @@
 set -Eeuo pipefail
 
 # Qualifies the deployed React/Vite runner through the web container, then enables
-# only that exact pinned runtime in .env.aiven.web. Run from the CodeBench repo root.
+# the pinned runtime in every service that executes or validates project code.
 readonly PROFILE_ID="node24-react-vite-v1"
 readonly IMAGE_TAG="codebench-project-react:initial"
 readonly RUNNER_ENV="/etc/codebench/project-runner.env"
 readonly APP_ENV=".env.aiven.web"
 readonly COMPOSE=(docker compose -f compose.dev.yaml -f compose.aiven.yaml)
+readonly WORKER_COMPOSE=(docker compose -f compose.worker.yaml -f compose.worker.aiven.yaml)
 
-for file in compose.dev.yaml compose.aiven.yaml package.json scripts/project-runtime-qualification.mjs "$APP_ENV"; do
+for file in compose.dev.yaml compose.aiven.yaml compose.worker.yaml compose.worker.aiven.yaml compose.yaml package.json scripts/project-runtime-qualification.mjs "$APP_ENV"; do
   [[ -f "$file" ]] || { echo "STOP: run this from the active CodeBench repository root; missing $file" >&2; exit 2; }
 done
-[[ -r "$RUNNER_ENV" ]] || { echo "STOP: runner configuration is not readable at $RUNNER_ENV" >&2; exit 2; }
+sudo test -r "$RUNNER_ENV" || { echo "STOP: runner configuration is not readable at $RUNNER_ENV" >&2; exit 2; }
 command -v docker >/dev/null || { echo "STOP: Docker CLI is unavailable." >&2; exit 2; }
 command -v python3 >/dev/null || { echo "STOP: python3 is required for safe env-file updates." >&2; exit 2; }
 
@@ -43,7 +44,7 @@ IMAGE_ID="$(sudo docker image inspect "$IMAGE_TAG" --format '{{.Id}}')"
 [[ "$IMAGE_ID" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "STOP: could not read the exact runner image ID." >&2; exit 2; }
 
 # Require the runner service's pin and the system Docker image ID to match exactly.
-python3 - "$RUNNER_ENV" "$PROFILE_ID" "$IMAGE_TAG" "$IMAGE_ID" <<'PY'
+sudo python3 - "$RUNNER_ENV" "$PROFILE_ID" "$IMAGE_TAG" "$IMAGE_ID" <<'PY'
 import json, pathlib, shlex, sys
 path, profile, tag, image_id = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
 values = []
@@ -82,6 +83,7 @@ rollback() {
     echo "Activation did not complete; restoring the previous app environment." >&2
     cp --preserve=mode "$BACKUP" "$APP_ENV"
     "${COMPOSE[@]}" up -d --force-recreate web >/dev/null 2>&1 || true
+    "${WORKER_COMPOSE[@]}" up -d --force-recreate validation-worker grading-worker >/dev/null 2>&1 || true
   fi
   rm -f "$BACKUP"
   exit "$status"
@@ -143,7 +145,12 @@ print("App env updated atomically; existing profile entries preserved.")
 PY
 
 "${COMPOSE[@]}" up -d --force-recreate web
+"${WORKER_COMPOSE[@]}" up -d --force-recreate validation-worker grading-worker
 "${COMPOSE[@]}" exec -T web node -e 'const id="node24-react-vite-v1", digest=JSON.parse(process.env.PROJECT_RUNTIME_IMAGE_DIGESTS||"{}")[id], enabled=(process.env.PROJECT_RUNTIME_VERIFIED_PROFILES||"").split(",").map(s=>s.trim()).includes(id); if(!enabled || !/^sha256:[a-f0-9]{64}$/.test(digest||"")) process.exit(1); console.log("PASS React/Vite profile activation settings loaded by web")'
+for service in validation-worker grading-worker; do
+  echo "Checking runtime settings in $service ..."
+  "${WORKER_COMPOSE[@]}" exec -T "$service" node -e 'const id="node24-react-vite-v1", digest=JSON.parse(process.env.PROJECT_RUNTIME_IMAGE_DIGESTS||"{}")[id], enabled=(process.env.PROJECT_RUNTIME_VERIFIED_PROFILES||"").split(",").map(s=>s.trim()).includes(id); if(!enabled || !/^sha256:[a-f0-9]{64}$/.test(digest||"")) process.exit(1); console.log("PASS project runtime settings loaded by worker")'
+done
 
 healthy=0
 for _ in $(seq 1 30); do
@@ -154,4 +161,4 @@ done
 
 SUCCESS=1
 echo "RUNTIME_PROFILE_ENABLED=$PROFILE_ID"
-echo "The deployment gate is enabled. Now run recruiter validation and publish, then test candidate assignment, multi-file editing, terminal, submission, and recruiter results in the product UI."
+echo "The deployment gate is enabled in web, validation-worker, and grading-worker. Run recruiter validation and publish, then test candidate assignment, multi-file editing, terminal, submission, and recruiter results in the product UI."

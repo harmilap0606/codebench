@@ -14,6 +14,7 @@ import {
   totalMarks,
   blankCode,
   GRADING_POLICY,
+  nextGradingAttempt,
 } from "../lib/grading/core";
 import { executionForTest } from "../lib/grading/source";
 import { privateGraderFiles } from "../lib/project-assessments/grader";
@@ -167,7 +168,7 @@ function load(tx: Prisma.TransactionClient, id: string) {
 }
 async function fail(id: string, code: string) {
   await locked(id, async (tx, j) => {
-    const failures = j.attempts + 1;
+    const failures = nextGradingAttempt(j.attempts);
     if (failures < 3) {
       await tx.projectGradeResult.updateMany({
         where: { jobId: id, state: { in: ["RUNNING", "UNAVAILABLE"] } },

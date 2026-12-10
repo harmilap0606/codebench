@@ -7,6 +7,7 @@ import {
 export const money = z.string().regex(/^\d{1,6}(\.\d{1,2})?$/, "Use a nonnegative amount with up to two decimal places.");
 const difficulty = z.enum(["EASY", "INTERMEDIATE", "HARD"]);
 const languages = z.array(z.enum(ASSESSMENT_LANGUAGES)).min(1).max(MAX_ASSESSMENT_LANGUAGES).refine(a => new Set(a).size === a.length, "Choose no more than five distinct languages.");
+export const resultVisibilitySchema = z.enum(["RECRUITER_ONLY", "AFTER_SUBMISSION", "AFTER_CLOSE"]);
 const optionalDate = z.string().datetime({ offset: true }).nullable();
 const topicWeight = z.object({ topic: z.string().trim().min(1).max(80), percent: z.number().int().min(1).max(100) }).strict();
 export const settingsSchema = z.object({
@@ -16,7 +17,7 @@ export const settingsSchema = z.object({
   durationMinutes: z.number().int().min(1).max(240), opensAt: optionalDate, closesAt: optionalDate,
   targetMarks: money.refine(v => Number(v) > 0), desiredMcqCount: z.number().int().min(0).max(20), desiredCodingCount: z.number().int().min(0).max(20),
   supportedLanguages: languages, attemptLimit: z.literal(1), negativeMarking: z.boolean(),
-  resultVisibility: z.enum(["RECRUITER_ONLY", "AFTER_SUBMISSION", "AFTER_CLOSE"]),
+  resultVisibility: resultVisibilitySchema,
   proctorMode: z.enum(["OFF", "BASIC", "CAMERA", "CAMERA_SCREEN"]).default("CAMERA"),
   topicWeights: z.array(topicWeight).max(20),
 }).strict().superRefine((value, ctx) => {

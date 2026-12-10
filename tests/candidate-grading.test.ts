@@ -11,6 +11,8 @@ import {
   scoreVisible,
   GRADING_POLICY,
   blankCode,
+  nextGradingAttempt,
+  retryAttemptsAfterUnavailable,
 } from "../lib/grading/core";
 import { outcome } from "../lib/validation/core";
 import { pollCandidateExecution } from "../lib/server/judge";
@@ -48,6 +50,14 @@ test("missing, pending and infrastructure evidence never produces coding marks",
   assert.equal(codingMarks("10", []), null);
   assert.equal(codingMarks("10", [{ state: "PASSED", weight: 0 }]), null);
   assert.equal(totalMarks(["10.00", null]), null);
+});
+test("profile-mismatch runs can retry after recovery without lifting the normal retry cap", () => {
+  assert.equal(retryAttemptsAfterUnavailable(5, false, false), 5);
+  assert.equal(retryAttemptsAfterUnavailable(6, false, false), null);
+  assert.equal(retryAttemptsAfterUnavailable(6, true, false), 6);
+  assert.equal(retryAttemptsAfterUnavailable(6, true, true), null);
+  assert.equal(nextGradingAttempt(5), 6);
+  assert.equal(nextGradingAttempt(6), 6);
 });
 test("assessment total floors at zero after signed question marks are summed", () => {
   assert.equal(totalMarks(["-2.50", "1.00"]), "0.00");
@@ -94,6 +104,18 @@ test("grading migration is additive and guards incomplete/immutable/private evid
   assert.match(sql, /Incomplete execution evidence/);
   assert.match(sql, /Hidden execution output must remain ephemeral/);
   assert.match(sql, /Infrastructure failures cannot become incorrect answers/);
+});
+test("published versions permit only an audited result-visibility update", () => {
+  const sql = readFileSync(
+    "prisma/migrations/20261210000100_published_result_visibility/migration.sql",
+    "utf8",
+  );
+  assert.match(sql, /NEW\."resultVisibility" IS DISTINCT FROM OLD\."resultVisibility"/);
+  assert.match(
+    sql,
+    /to_jsonb\(NEW\) - 'resultVisibility' - 'updatedAt'\) IS NOT DISTINCT FROM \(to_jsonb\(OLD\) - 'resultVisibility' - 'updatedAt'\)/,
+  );
+  assert.match(sql, /Published assessment is immutable/);
 });
 test("candidate execution adapter decodes and bounds diagnostics without changing reference adapter", async () => {
   const old = process.env.JUDGE0_URL;

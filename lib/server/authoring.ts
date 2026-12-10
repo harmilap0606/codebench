@@ -183,6 +183,39 @@ export async function saveSettings(user: PublicUser, id: string, revision: numbe
     await persistSettings(tx, id, input);
   });
 }
+export async function updatePublishedResultVisibility(
+  user: PublicUser,
+  id: string,
+  resultVisibility: SettingsInput["resultVisibility"],
+) {
+  return db.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "AssessmentVersion" WHERE id=${id}::uuid FOR UPDATE`;
+    const version = await loadAuthoringVersion(tx, user, id);
+    if (version.state !== "PUBLISHED")
+      throw new ApiError(409, "Only published assessments can change candidate result visibility.");
+    if (resultVisibility === "AFTER_CLOSE" && !version.closesAt)
+      throw new ApiError(400, "Set an assessment closing time before choosing after-close visibility.");
+    if (version.resultVisibility === resultVisibility)
+      return { resultVisibility };
+    const updated = await tx.assessmentVersion.updateMany({
+      where: { id, state: "PUBLISHED", resultVisibility: version.resultVisibility },
+      data: { resultVisibility },
+    });
+    if (updated.count !== 1)
+      throw new ApiError(409, "Assessment settings changed. Refresh and try again.");
+    await tx.auditLog.create({
+      data: {
+        actorId: user.id,
+        organizationId: version.assessment.organizationId,
+        action: "ASSESSMENT_RESULT_VISIBILITY_UPDATED",
+        entityType: "AssessmentVersion",
+        entityId: id,
+        details: { from: version.resultVisibility, to: resultVisibility },
+      },
+    });
+    return { resultVisibility };
+  }, { maxWait: 10000, timeout: 15000 });
+}
 export async function persistSettings(tx: Prisma.TransactionClient, id: string, input: SettingsInput) {
   const { topicWeights, opensAt, closesAt, ...fields } = input;
   await tx.assessmentVersion.update({ where: { id }, data: { ...fields, opensAt: opensAt ? new Date(opensAt) : null, closesAt: closesAt ? new Date(closesAt) : null,

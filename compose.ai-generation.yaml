@@ -11,8 +11,8 @@ services:
     cpus: 0.5
     env_file:
       - .env.local
+      - .env.groq
     environment:
-      OLLAMA_BASE_URL: "http://host.docker.internal:11434"
       NEXT_TELEMETRY_DISABLED: "1"
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -37,6 +37,7 @@ services:
     cpus: 0.75
     env_file:
       - .env.local
+      - .env.groq
     environment:
       NEXT_TELEMETRY_DISABLED: "1"
     extra_hosts:

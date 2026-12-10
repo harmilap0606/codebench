@@ -126,30 +126,25 @@ candidate files and visible tests. Private grader and reference files remain
 server-side.
 
 Project generation uses the separate `project-generation-worker` service and
-the configured local Ollama model. Set `AI_ENABLED=true`,
-`AI_PROVIDER=ollama`, `AI_MODEL`, and `OLLAMA_BASE_URL` in the private
-`.env.local` file; `AI_TIMEOUT_MS` controls inference timeout. The worker uses
-the same structured Ollama endpoint as project-brief and complete-assessment
-generation. The project worker regenerates Prisma Client before polling jobs.
-No Gemini API key is required for project generation. Runtime profile and
-install/build/run/test commands are authoring metadata only.
+the configured Groq model. Set `AI_ENABLED=true`, `AI_PROVIDER=groq`,
+`AI_MODEL=openai/gpt-oss-20b`, `AI_TIMEOUT_MS=60000`, and `GROQ_API_KEY` in the
+ignored `.env.groq` file. Compose loads this key only into the web service and
+AI-generation workers. The project worker regenerates Prisma Client before
+polling jobs. Runtime profile and install/build/run/test commands are
+authoring metadata only.
 Multi-file candidate workspaces, saved submissions, grading, and result review
 are implemented; actual project execution remains disabled until an isolated
 runner image and matching verified runtime profile are deployed. This
 authoring phase does not execute uploaded or generated code.
 
-The project editor also offers Ollama project-brief extraction. Configure
-`AI_ENABLED=true`, `AI_PROVIDER=ollama`, `AI_MODEL`, and
-`OLLAMA_BASE_URL` in the web environment. `AI_TIMEOUT_MS` controls the model
-timeout (1-600 seconds). In Docker, Ollama must be reachable from the web
-container and the project-generation worker; on native Linux Docker, map
-`host.docker.internal` to `host-gateway` for both services. Extraction returns
+The project editor also offers Groq project-brief extraction. It uses the same
+server-side key and settings as full project generation. Extraction returns
 reviewable title, candidate instructions, difficulty, duration, and
 runtime-profile suggestions. It does not create files, tests, grader cases, or
 solutions, and does not change the saved draft. The recruiter must apply the
-suggestions and save project details. “Generate project” uses the same local
-Ollama model, validates the full bundle, and holds it for recruiter review
-before acceptance.
+suggestions and save project details. “Generate project” uses the same Groq
+model, validates the full bundle, and holds it for recruiter review before
+acceptance.
 
 After the project-generation migration is reviewed, check and apply migrations
 from the nested repository root:
@@ -159,11 +154,16 @@ docker compose -f compose.dev.yaml -f compose.aiven.yaml -f compose.migrations.y
 docker compose -f compose.dev.yaml -f compose.aiven.yaml -f compose.migrations.yaml run --rm migrate node scripts/db-migrate.mjs apply
 ```
 
-Then start the web service and project-generation worker:
+Then start the web service and its validation, grading, and AI workers:
 
 ```powershell
-docker compose -f compose.dev.yaml -f compose.aiven.yaml -f compose.ai-generation.yaml -f compose.ai-generation.aiven.yaml up -d --build --force-recreate web project-generation-worker
+docker compose -f compose.dev.yaml -f compose.aiven.yaml -f compose.ai-generation.yaml -f compose.ai-generation.aiven.yaml -f compose.worker.yaml -f compose.worker.aiven.yaml up -d --build --force-recreate web validation-worker grading-worker ai-generation-worker project-generation-worker
 ```
+
+Start the Judge0 stack from `compose.judge0.yaml` first. The web, validation,
+and grading services use its external `judge0-v1131_default` network and the
+shared `http://server:2358` endpoint so queued jobs keep the same execution
+profile across services.
 
 ## AI assessment generation
 
@@ -178,15 +178,21 @@ publication. It is never published automatically. Drafts that already contain
 questions are not eligible for complete-assessment generation. Recruiters can
 also use the existing brief extractor without modifying the draft.
 
-Set `AI_ENABLED=true`, `AI_PROVIDER=ollama`, `AI_MODEL` to the exact local model
-name, and `AI_TIMEOUT_MS=500000` (up to `600000` is supported). Complete assessment generation, project-brief extraction, and full project
-generation use Ollama; Gemini remains available for assessment brief extraction.
-The Ollama API must be reachable from the web container, the AI worker, and the
-project-generation worker. Gemini brief extraction requires `AI_TIMEOUT_MS` to
-be at most `60000`.
-On native Linux Docker, the AI Compose file maps `host.docker.internal` to the
-host gateway. Ollama must listen on that gateway, not only on `127.0.0.1`.
-Add a systemd drop-in for the Docker bridge gateway, then restart Ollama:
+Complete assessment generation, project-brief extraction, and full project
+generation all support Groq. Configure `.env.groq` with the rotated
+`GROQ_API_KEY`, `AI_ENABLED=true`, `AI_PROVIDER=groq`,
+`AI_MODEL=openai/gpt-oss-20b`, and `AI_TIMEOUT_MS=60000`. Do not reuse the key
+previously pasted into chat. Gemini remains available for assessment brief
+extraction only. Groq is called from the server and worker containers; its key
+is never exposed to candidate browsers.
+
+The local Ollama provider remains an optional alternative. To use it, edit
+`.env.groq` to set `AI_PROVIDER=ollama`, `AI_MODEL` to the exact local model
+name, and `AI_TIMEOUT_MS=500000` (up to `600000` is supported). The existing
+`OLLAMA_BASE_URL` in `.env.local` points to the host gateway. On native Linux
+Docker, the AI Compose file maps `host.docker.internal` to the host gateway.
+Ollama must listen on that gateway, not only on `127.0.0.1`. Add a systemd
+drop-in for the Docker bridge gateway, then restart Ollama:
 
 ```sh
 gateway=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
@@ -203,16 +209,14 @@ If a job remains running after its worker lease expires, reopen the brief to
 restart it with the saved prompt. Progress and restart both require the database
 to be reachable; restore database connectivity first if the progress service is
 unavailable.
-Assessment generation uses an 8K context, caps output at 6144 tokens, and asks
-Ollama to keep the model loaded for 10 minutes between requests. These reduce
-memory pressure and cold-start delay; actual generation time still depends on
-the host's CPU/GPU and the number and complexity of coding questions.
+Groq requests use structured JSON output and a bounded output-token limit.
+Assessment generation is schema-validated before it can modify a draft.
 
 The brief form supports browser speech-to-text in Chrome or Edge on localhost
 or HTTPS, with microphone permission and an available browser speech service.
 Choose a voice language; recognition reconnects after normal pauses and reports
 permission, microphone, and network errors in the form. Speech is handled by
-the browser's recognition service, not Ollama; the browser may send audio to
+the browser's recognition service, not the configured AI provider; the browser may send audio to
 that provider. The transcript is sent to the app only after the recruiter
 submits it. A browser speech `network` error can occur even when general internet
 works, for example when a VPN, proxy, or privacy blocker prevents access to the
@@ -220,7 +224,7 @@ speech provider. See [.env.example](.env.example) for non-secret configuration
 names. Up to three AI jobs per organization may be active at once; no daily
 token quota is enforced.
 
-### Local Ollama on Windows with Docker Desktop
+### Optional local Ollama on Windows with Docker Desktop
 
 Pull and check a small model from PowerShell:
 
@@ -239,9 +243,7 @@ from its tray icon and relaunch it from Start. Ollama's local API does not
 authenticate clients: do not expose port 11434 to the public internet, and
 restrict access with the Windows firewall on untrusted networks.
 
-After the AI foundation migration is approved and applied by the designated
-maintainer (see [TEAM-AIVEN.md](TEAM-AIVEN.md)), add these values to the private
-`.env.local` file:
+To switch from Groq to local Ollama, edit the private `.env.groq` file:
 
 ```dotenv
 AI_ENABLED=true

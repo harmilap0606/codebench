@@ -6,7 +6,7 @@ import {
   projectBriefFollowUpQuestions,
 } from "@/lib/ai/project-brief";
 import { sanitizeBriefText } from "@/lib/ai/contracts";
-import { getOllamaProjectBriefExtractor } from "@/lib/ai/provider";
+import { getProjectBriefExtractor } from "@/lib/ai/provider";
 import { requireApiUser } from "@/lib/server/auth";
 import { assertCanGenerateAssessments } from "@/lib/server/authoring";
 import { authoringBody } from "@/lib/server/authoring-http";
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       throw new ApiError(409, "Project draft changed. Reload before extracting a brief.");
     }
 
-    const extractor = getOllamaProjectBriefExtractor();
+    const extractor = getProjectBriefExtractor();
     const brief = await extractor.extract(sanitizeBriefText(parsed.data.text));
     const missingFields = missingProjectBriefFields(brief);
     await db.auditLog.create({

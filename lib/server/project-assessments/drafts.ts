@@ -4,7 +4,7 @@ import { Prisma } from "@prisma/client";
 import type { PublicUser } from "@/lib/auth/contracts";
 import type { CreateProjectDraftInput, ReplaceProjectFilesInput, UpdateProjectDraftInput } from "@/lib/project-assessments/contracts";
 import { normalizeProjectPath } from "@/lib/project-assessments/path-policy";
-import { parseProjectGrader } from "@/lib/project-assessments/grader-spec";
+import { parseProjectGrader, projectGraderFormatMessage } from "@/lib/project-assessments/grader-spec";
 import { activeProjectRuntimeProfile, PROJECT_RUNTIME_PROFILES, requireProjectRuntimeProfile } from "@/lib/project-assessments/runtime-profiles";
 import { assertCanGenerateAssessments, assertScope } from "@/lib/server/authoring";
 import { db } from "@/lib/server/db";
@@ -323,7 +323,7 @@ export async function validateProjectDraft(user: PublicUser, id: string, revisio
   else {
     const graders = privateGrader.filter(file => file.content.trim()).map(file => parseProjectGrader(file.content, draft.runtimeProfileId));
     if (graders.some(grader => !grader)) {
-      errors.push("Private grader files must use the supported JSON test format for this runtime profile; author-written test code is not executed.");
+      errors.push(projectGraderFormatMessage(draft.runtimeProfileId));
     } else if (graders.reduce((sum, grader) => sum + (grader?.cases.length ?? 0), 0) > 100) errors.push("A project can contain at most 100 hidden test cases.");
   }
   if (!reference.some(file => file.content.trim())) errors.push("Add a non-empty reference solution for evaluator verification.");

@@ -3,7 +3,7 @@ import { questionSchema, settingsSchema } from "../authoring/contracts";
 import type { DraftDTO } from "../authoring/types";
 import { ASSESSMENT_LANGUAGES, assessmentLanguageCatalog, type AssessmentLanguage } from "../assessment-languages";
 import { referenceProjectFiles } from "../project-assessments/reference";
-import { parseProjectGrader } from "../project-assessments/grader-spec";
+import { parseProjectGrader, projectGraderFormatMessage } from "../project-assessments/grader-spec";
 export const POLICY = "reference-validation-v3:multilingual-sql-fixtures:function-harness:trim-end-crlf:weighted-hidden";
 export type Profile = {
     languageIds: Partial<Record<AssessmentLanguage, number>>;
@@ -87,7 +87,7 @@ export function structuralIssues(draft: DraftDTO): string[] {
         else {
             const graderFiles = files.filter(file => file.role === "PRIVATE_GRADER" && file.content.trim());
             const graders = graderFiles.map(file => parseProjectGrader(file.content, item.project.runtimeProfileId));
-            if (graders.some(grader => !grader)) issues.push(`Project "${item.project.title}" private grader files must use the supported JSON test format for its runtime profile.`);
+            if (graders.some(grader => !grader)) issues.push(`Project "${item.project.title}": ${projectGraderFormatMessage(item.project.runtimeProfileId)}`);
             else if (graders.reduce((sum, grader) => sum + (grader?.cases.length ?? 0), 0) > 100) issues.push(`Project "${item.project.title}" exceeds the 100 hidden-case execution limit.`);
         }
         if (!files.some(file => file.role === "REFERENCE" && file.content.trim())) issues.push(`Project "${item.project.title}" needs a reference solution.`);

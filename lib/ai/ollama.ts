@@ -18,6 +18,8 @@ import {
 import {
   generatedProjectBundleJsonSchema,
   generatedProjectBundleSchema,
+  generatedProjectBundleValidationMessage,
+  PROJECT_GENERATION_REPAIR_SYSTEM_PROMPT,
   PROJECT_GENERATION_SYSTEM_PROMPT,
   type GeneratedProjectBundle,
 } from "./project-generation";
@@ -334,12 +336,37 @@ export async function generateOllamaProjectBundle(text: string): Promise<Generat
     throw new ApiError(502, "Ollama returned malformed project JSON. No draft was changed.");
   }
   const project = generatedProjectBundleSchema.safeParse(output);
-  if (!project.success) {
-    const issue = project.error.issues[0];
-    const field = issue?.path.length ? ` (${issue.path.join(".")})` : "";
-    throw new ApiError(502, `Ollama project output did not match the required structure${field}: ${issue?.message ?? "invalid project"}. No draft was changed.`);
+  if (project.success) return project.data;
+
+  const repairedContent = await ollamaChat(
+    model,
+    baseUrl,
+    timeoutMs,
+    PROJECT_GENERATION_REPAIR_SYSTEM_PROMPT,
+    JSON.stringify({
+      brief: sanitizeBriefText(text),
+      validationIssues: generatedProjectBundleValidationMessage(project.error),
+      project: output,
+    }),
+    generatedProjectBundleJsonSchema,
+    8192,
+    16384,
+    4 * 1024 * 1024,
+    true,
+  );
+  let repairedOutput: unknown;
+  try {
+    repairedOutput = JSON.parse(repairedContent);
+  } catch {
+    throw new ApiError(502, "Ollama returned malformed repaired project JSON. No draft was changed.");
   }
-  return project.data;
+  const repaired = generatedProjectBundleSchema.safeParse(repairedOutput);
+  if (repaired.success) return repaired.data;
+
+  throw new ApiError(
+    502,
+    `Ollama project output could not be repaired: ${generatedProjectBundleValidationMessage(repaired.error)}. No draft was changed.`,
+  );
 }
 
 export function createOllamaProjectGenerator() {

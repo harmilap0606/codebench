@@ -2,10 +2,12 @@ services:
   ai-generation-worker:
     env_file:
       - .env.aiven
+      - .env.groq
     volumes:
       - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
   project-generation-worker:
     env_file:
       - .env.aiven
+      - .env.groq
     volumes:
       - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro

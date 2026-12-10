@@ -1,6 +1,6 @@
 import type { GenerationBrief } from "./contracts";
 
-export type AiProviderName = "gemini" | "ollama" | "mock";
+export type AiProviderName = "gemini" | "groq" | "ollama" | "mock";
 
 export interface AiProvider {
   readonly name: AiProviderName;

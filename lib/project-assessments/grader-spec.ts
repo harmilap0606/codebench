@@ -3,6 +3,7 @@ type JsonObject = Record<string, unknown>;
 export type ProjectGraderAdapter = "python-function" | "node-function" | "java-method" | "node-http" | "react-browser";
 const adapterForProfile: Record<string, ProjectGraderAdapter> = {
   "node20-express5-v1": "node-http",
+  "node20-function-v1": "node-function",
   "node24-react-vite-v1": "react-browser",
   "python312-package-v1": "python-function",
   "java21-maven-v1": "java-method",
@@ -10,6 +11,13 @@ const adapterForProfile: Record<string, ProjectGraderAdapter> = {
 
 export function graderAdapterForProfile(profileId: string) {
   return adapterForProfile[profileId] ?? null;
+}
+
+export function projectGraderFormatMessage(profileId: string) {
+  const adapter = graderAdapterForProfile(profileId);
+  return adapter
+    ? `Private grader files must use valid JSON with the "${adapter}" adapter for runtime profile "${profileId}"; author-written test code is not executed.`
+    : `Private grader files are not supported for runtime profile "${profileId}".`;
 }
 
 export function parseProjectGrader(content: string, profileId: string): { cases: JsonObject[] } | null {

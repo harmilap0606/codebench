@@ -2,5 +2,18 @@
   validation-worker:
     env_file:
       - .env.aiven
+      - .env.aiven.web
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "rahul-victus.tail931157.ts.net:host-gateway"
+    volumes:
+      - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+  grading-worker:
+    env_file:
+      - .env.aiven
+      - .env.aiven.web
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "rahul-victus.tail931157.ts.net:host-gateway"
     volumes:
       - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro

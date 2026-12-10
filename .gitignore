@@ -1,0 +1,21 @@
+# Local environment and credentials
+.env*
+!.env.example
+.certs/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local data and generated files
+.data/
+node_modules/
+.next/
+coverage/
+dist/
+build/
+*.tsbuildinfo
+
+# Local tooling and OS files
+.DS_Store
+Thumbs.db

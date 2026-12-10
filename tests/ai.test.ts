@@ -14,6 +14,7 @@ import {
   normalizeGeneratedAssessment,
 } from "../lib/ai/assessment-generation";
 import { createGeminiProvider } from "../lib/ai/gemini";
+import { generateGroqCompleteAssessment } from "../lib/ai/groq";
 import { createMockProvider } from "../lib/ai/mock";
 import { createOllamaProvider, generateCompleteAssessment } from "../lib/ai/ollama";
 import {
@@ -24,8 +25,15 @@ import {
   projectBriefSchema,
 } from "../lib/ai/project-brief";
 import { difficultyRubrics } from "../lib/ai/rubrics";
-import { getAiProvider, getOllamaProjectBriefExtractor, getProjectGenerator } from "../lib/ai/provider";
+import {
+  getAiProvider,
+  getAssessmentGenerator,
+  getProjectBriefExtractor,
+  getProjectGenerator,
+} from "../lib/ai/provider";
+import { generatedProjectBundleSchema } from "../lib/ai/project-generation";
 import { ASSESSMENT_GENERATION_SYSTEM_PROMPT } from "../lib/ai/prompts/assessment-v1";
+import { graderAdapterForProfile } from "../lib/project-assessments/grader-spec";
 import { collectSpeechTranscript, speechRecognitionErrorMessage } from "../lib/ai/speech";
 import { generationLeaseMs, generationRetryAvailable } from "../lib/ai/generation-retry";
 
@@ -36,6 +44,168 @@ test("AI generation retry is available only after the running job lease expires"
   assert.equal(generationRetryAvailable("RUNNING", null, now), true);
   assert.equal(generationRetryAvailable("QUEUED", new Date(now - generationLeaseMs * 2), now), false);
   assert.equal(generationRetryAvailable("FAILED", new Date(now - generationLeaseMs * 2), now), false);
+});
+
+test("generated project graders must use the adapter for their runtime profile", () => {
+  const project = {
+    title: "React counter",
+    description: "Build a small counter.",
+    difficulty: "EASY",
+    durationMinutes: 30,
+    runtimeProfileId: "node24-react-vite-v1",
+    commands: { install: null, build: "npm run build", run: "npm run dev", test: "npm test" },
+    files: [
+      { path: "README.md", role: "CANDIDATE", editable: false, content: "Build a counter." },
+      { path: "package.json", role: "CANDIDATE", editable: false, content: "{}" },
+      { path: "src/App.jsx", role: "CANDIDATE", editable: true, content: "export default function App() {}" },
+      { path: "tests/app.test.js", role: "VISIBLE_TEST", editable: false, content: "Visible test instructions." },
+      {
+        path: "grader/private.json",
+        role: "PRIVATE_GRADER",
+        editable: false,
+        content: JSON.stringify({
+          schemaVersion: 1,
+          adapter: "react-browser",
+          cases: [{
+            name: "counter-title",
+            steps: [],
+            assertions: [{ kind: "visibleText", text: "Counter" }],
+            expected: [true],
+          }],
+        }),
+      },
+      { path: "reference/src/App.jsx", role: "REFERENCE", editable: false, content: "export default function App() { return <h1>Counter</h1>; }" },
+    ],
+  };
+  assert.equal(graderAdapterForProfile("node20-function-v1"), "node-function");
+  assert.equal(generatedProjectBundleSchema.safeParse(project).success, true);
+
+  const mismatchedAdapter = {
+    ...project,
+    files: project.files.map(file => file.role === "PRIVATE_GRADER"
+      ? { ...file, content: JSON.stringify({ schemaVersion: 1, adapter: "node-function", entry: "src/taskUtils.js#addTask", cases: [{ name: "case", args: [[], "Task"], expected: [] }] }) }
+      : file),
+  };
+  const parsed = generatedProjectBundleSchema.safeParse(mismatchedAdapter);
+  assert.equal(parsed.success, false);
+  if (!parsed.success) assert.ok(parsed.error.issues.some(issue => issue.path.join(".") === "files.4.content"));
+});
+
+test("Groq assessment repair keeps coding tests when the first response omits them", async () => {
+  const originalFetch = globalThis.fetch;
+  const previousEnvironment = {
+    AI_ENABLED: process.env.AI_ENABLED,
+    AI_PROVIDER: process.env.AI_PROVIDER,
+    AI_MODEL: process.env.AI_MODEL,
+    AI_TIMEOUT_MS: process.env.AI_TIMEOUT_MS,
+    GROQ_API_KEY: process.env.GROQ_API_KEY,
+  };
+  process.env.AI_ENABLED = "true";
+  process.env.AI_PROVIDER = "groq";
+  process.env.AI_MODEL = "openai/gpt-oss-20b";
+  process.env.AI_TIMEOUT_MS = "60000";
+  process.env.GROQ_API_KEY = "test-groq-key";
+
+  const fixture = completeAssessmentFixture();
+  const codingQuestion = fixture.questions.find(question => question.kind === "CODING");
+  assert.ok(codingQuestion && codingQuestion.kind === "CODING");
+  const complete = {
+    ...fixture,
+    settings: { ...fixture.settings, targetMarks: "5", desiredMcqCount: 0, desiredCodingCount: 1 },
+    questions: [codingQuestion],
+  };
+  const missingCodingTests = {
+    ...complete,
+    questions: complete.questions.map(question => question.kind === "CODING"
+      ? Object.fromEntries(Object.entries(question).filter(([key]) => key !== "tests"))
+      : question),
+  };
+  const responses = [missingCodingTests, complete];
+  const requests: Array<{ messages: Array<{ role: string; content: string }> }> = [];
+  try {
+    globalThis.fetch = async (_input, init) => {
+      requests.push(JSON.parse(String(init?.body)) as typeof requests[number]);
+      return new Response(JSON.stringify({
+        choices: [{
+          finish_reason: "stop",
+          message: { role: "assistant", content: JSON.stringify(responses.shift()) },
+        }],
+      }), { headers: { "Content-Type": "application/json" } });
+    };
+
+    assert.deepEqual(await generateGroqCompleteAssessment("Create one beginner Python addition question."), complete);
+    assert.equal(requests.length, 2);
+    assert.match(requests[1]?.messages[0]?.content ?? "", /For every CODING question, include a tests array/);
+    assert.match(requests[1]?.messages[1]?.content ?? "", /questions\.0\.tests/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const [key, value] of Object.entries(previousEnvironment)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test("Groq assessment repair enforces the supported Python function execution contract", async () => {
+  const originalFetch = globalThis.fetch;
+  const previousEnvironment = {
+    AI_ENABLED: process.env.AI_ENABLED,
+    AI_PROVIDER: process.env.AI_PROVIDER,
+    AI_MODEL: process.env.AI_MODEL,
+    AI_TIMEOUT_MS: process.env.AI_TIMEOUT_MS,
+    GROQ_API_KEY: process.env.GROQ_API_KEY,
+  };
+  process.env.AI_ENABLED = "true";
+  process.env.AI_PROVIDER = "groq";
+  process.env.AI_MODEL = "openai/gpt-oss-20b";
+  process.env.AI_TIMEOUT_MS = "60000";
+  process.env.GROQ_API_KEY = "test-groq-key";
+
+  const fixture = completeAssessmentFixture();
+  const codingQuestion = fixture.questions.find(question => question.kind === "CODING");
+  assert.ok(codingQuestion && codingQuestion.kind === "CODING");
+  const complete = {
+    ...fixture,
+    settings: { ...fixture.settings, targetMarks: "5", desiredMcqCount: 0, desiredCodingCount: 1 },
+    questions: [codingQuestion],
+  };
+  const invalidPythonMode = {
+    ...complete,
+    questions: complete.questions.map(question => question.kind === "CODING"
+      ? {
+        ...question,
+        languages: (question.languages ?? []).map(language => ({
+          ...language,
+          executionMode: "SCRIPT",
+          testHarnessCode: "",
+        })),
+      }
+      : question),
+  };
+  const responses = [invalidPythonMode, complete];
+  const requests: Array<{ messages: Array<{ role: string; content: string }> }> = [];
+  try {
+    globalThis.fetch = async (_input, init) => {
+      requests.push(JSON.parse(String(init?.body)) as typeof requests[number]);
+      return new Response(JSON.stringify({
+        choices: [{
+          finish_reason: "stop",
+          message: { role: "assistant", content: JSON.stringify(responses.shift()) },
+        }],
+      }), { headers: { "Content-Type": "application/json" } });
+    };
+
+    assert.deepEqual(await generateGroqCompleteAssessment("Create one beginner Python addition question."), complete);
+    assert.equal(requests.length, 2);
+    assert.match(requests[1]?.messages[0]?.content ?? "", /executionMode MUST be "FUNCTION"/);
+    assert.match(requests[1]?.messages[0]?.content ?? "", /non-empty testHarnessCode/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const [key, value] of Object.entries(previousEnvironment)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });
 
 function completeAssessmentFixture() {
@@ -57,6 +227,7 @@ function completeAssessmentFixture() {
       attemptLimit: 1,
       negativeMarking: false,
       resultVisibility: "RECRUITER_ONLY",
+      proctorMode: "CAMERA",
       topicWeights: [],
     },
     questions: [
@@ -708,7 +879,7 @@ test("Ollama project brief extraction returns only validated project details", a
       }), { headers: { "Content-Type": "application/json" } });
     };
 
-    const extractor = getOllamaProjectBriefExtractor();
+    const extractor = getProjectBriefExtractor();
     assert.equal(extractor.provider, "ollama");
     assert.equal(extractor.model, "qwen2.5:3b");
     assert.deepEqual(await extractor.extract("Build a React dashboard\u0000"), {
@@ -740,7 +911,7 @@ test("Ollama project brief extraction returns only validated project details", a
     await assert.rejects(() => extractor.extract("Build a project"), /did not match the allowed fields/);
 
     process.env.AI_PROVIDER = "gemini";
-    assert.throws(() => getOllamaProjectBriefExtractor(), /requires AI_ENABLED=true and AI_PROVIDER=ollama/);
+    assert.throws(() => getProjectBriefExtractor(), /requires AI_PROVIDER=groq or ollama/);
   } finally {
     globalThis.fetch = originalFetch;
     for (const [key, value] of Object.entries(previousEnvironment)) {
@@ -779,7 +950,7 @@ test("project bundle generation uses Ollama without a Gemini key and validates i
       { path: "src/App.jsx", role: "CANDIDATE", editable: true, content: "export default function App() { return <main />; }" },
       { path: "package.json", role: "CANDIDATE", editable: false, content: "{\"scripts\":{\"dev\":\"vite\"}}" },
       { path: "tests/dashboard.test.js", role: "VISIBLE_TEST", editable: false, content: "Visible dashboard checks." },
-      { path: "grader/private.json", role: "PRIVATE_GRADER", editable: false, content: "{\"schemaVersion\":1,\"adapter\":\"react-browser\",\"cases\":[]}" },
+      { path: "grader/private.json", role: "PRIVATE_GRADER", editable: false, content: "{\"schemaVersion\":1,\"adapter\":\"react-browser\",\"cases\":[{\"name\":\"visible-inventory\",\"steps\":[],\"assertions\":[{\"kind\":\"visibleText\",\"text\":\"Inventory\"}],\"expected\":[true]}]}" },
       { path: "reference/App.jsx", role: "REFERENCE", editable: false, content: "export default function App() { return <main>Inventory</main>; }" },
     ],
   };
@@ -826,7 +997,7 @@ test("project bundle generation uses Ollama without a Gemini key and validates i
     assert.deepEqual(body.messages.map(message => message.role), ["system", "user"]);
 
     responseContent = JSON.stringify({ ...expected, extra: true });
-    await assert.rejects(() => generator.generate("Build an inventory dashboard."), /did not match the required structure/);
+    await assert.rejects(() => generator.generate("Build an inventory dashboard."), /could not be repaired/);
 
     responseContent = JSON.stringify({
       ...expected,
@@ -835,7 +1006,226 @@ test("project bundle generation uses Ollama without a Gemini key and validates i
     await assert.rejects(() => generator.generate("Build an inventory dashboard."), /non-empty reference solution/);
 
     process.env.AI_PROVIDER = "gemini";
-    assert.throws(() => getProjectGenerator(), /requires AI_ENABLED=true and AI_PROVIDER=ollama/);
+    assert.throws(() => getProjectGenerator(), /requires AI_PROVIDER=groq or ollama/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const [key, value] of Object.entries(previousEnvironment)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test("Groq handles assessment briefs, project briefs, complete assessments, and project bundles", async () => {
+  const originalFetch = globalThis.fetch;
+  const previousEnvironment = {
+    AI_ENABLED: process.env.AI_ENABLED,
+    AI_PROVIDER: process.env.AI_PROVIDER,
+    AI_MODEL: process.env.AI_MODEL,
+    AI_TIMEOUT_MS: process.env.AI_TIMEOUT_MS,
+    GROQ_API_KEY: process.env.GROQ_API_KEY,
+  };
+  process.env.AI_ENABLED = "true";
+  process.env.AI_PROVIDER = "groq";
+  process.env.AI_MODEL = "openai/gpt-oss-20b";
+  process.env.AI_TIMEOUT_MS = "60000";
+  process.env.GROQ_API_KEY = "test-groq-key";
+
+  const expectedProject = {
+    title: "Inventory dashboard",
+    description: "Build a dashboard that displays stock levels and low-stock alerts.",
+    difficulty: "INTERMEDIATE",
+    durationMinutes: 45,
+    runtimeProfileId: "node24-react-vite-v1",
+    commands: { install: "npm install", build: "npm run build", run: "npm run dev", test: "npm test" },
+    files: [
+      { path: "README.md", role: "CANDIDATE", editable: false, content: "Build an inventory dashboard." },
+      { path: "src/App.jsx", role: "CANDIDATE", editable: true, content: "export default function App() { return <main />; }" },
+      { path: "package.json", role: "CANDIDATE", editable: false, content: "{\"scripts\":{\"dev\":\"vite\"}}" },
+      { path: "tests/dashboard.test.js", role: "VISIBLE_TEST", editable: false, content: "Visible dashboard checks." },
+      { path: "grader/private.json", role: "PRIVATE_GRADER", editable: false, content: "{\"schemaVersion\":1,\"adapter\":\"react-browser\",\"cases\":[{\"name\":\"visible-inventory\",\"steps\":[],\"assertions\":[{\"kind\":\"visibleText\",\"text\":\"Inventory\"}],\"expected\":[true]}]}" },
+      { path: "reference/App.jsx", role: "REFERENCE", editable: false, content: "export default function App() { return <main>Inventory</main>; }" },
+    ],
+  };
+  const invalidProject = {
+    ...expectedProject,
+    files: expectedProject.files.map(file => file.role === "PRIVATE_GRADER"
+      ? {
+        ...file,
+        content: JSON.stringify({
+          schemaVersion: 1,
+          adapter: "node-function",
+          entry: "src/utils/taskUtils.js#addTask",
+          cases: [{ name: "add-task", args: [[], "Task"], expected: [{ id: 0, text: "Task", completed: false }] }],
+        }),
+      }
+      : file),
+  };
+  const invalidProjectFileShapes = {
+    ...expectedProject,
+    files: expectedProject.files.map((file, index) => index % 2 === 1 ? file.content : file),
+  };
+  const responses: unknown[] = [
+    { roleTitle: "Engineer", level: "INTERMEDIATE" },
+    { title: "Inventory dashboard", runtimeProfileId: "node24-react-vite-v1" },
+    completeAssessmentFixture(),
+    invalidProject,
+    expectedProject,
+    invalidProjectFileShapes,
+    expectedProject,
+  ];
+
+  try {
+    const requests: Array<{ url: string; init?: RequestInit }> = [];
+    globalThis.fetch = async (input, init) => {
+      requests.push({ url: String(input), init });
+      return new Response(JSON.stringify({
+        choices: [{
+          finish_reason: "stop",
+          message: { role: "assistant", content: JSON.stringify(responses.shift()) },
+        }],
+      }), { headers: { "Content-Type": "application/json" } });
+    };
+
+    const assessmentBriefProvider = getAiProvider();
+    assert.equal(assessmentBriefProvider.name, "groq");
+    assert.deepEqual(await assessmentBriefProvider.extractBrief("Backend engineer"), {
+      roleTitle: "Engineer",
+      level: "INTERMEDIATE",
+    });
+
+    const projectBriefExtractor = getProjectBriefExtractor();
+    assert.equal(projectBriefExtractor.provider, "groq");
+    assert.deepEqual(await projectBriefExtractor.extract("Build an inventory dashboard."), {
+      title: "Inventory dashboard",
+      runtimeProfileId: "node24-react-vite-v1",
+    });
+
+    const assessmentGenerator = getAssessmentGenerator();
+    assert.equal(assessmentGenerator.provider, "groq");
+    assert.equal(assessmentGenerator.model, "openai/gpt-oss-20b");
+    assert.deepEqual(await assessmentGenerator.generate("Create a backend assessment"), completeAssessmentFixture());
+
+    const projectGenerator = getProjectGenerator();
+    assert.equal(projectGenerator.provider, "groq");
+    assert.deepEqual(await projectGenerator.generate("Build an inventory dashboard."), expectedProject);
+    assert.deepEqual(await projectGenerator.generate("Build an inventory dashboard."), expectedProject);
+
+    assert.equal(requests.length, 7);
+    for (const [index, request] of requests.entries()) {
+      assert.equal(request.url, "https://api.groq.com/openai/v1/chat/completions");
+      assert.equal(new Headers(request.init?.headers).get("authorization"), "Bearer test-groq-key");
+      const body = JSON.parse(String(request.init?.body)) as {
+        model: string;
+        stream: boolean;
+        reasoning_effort: string;
+        max_completion_tokens: number;
+        response_format: { type: string; json_schema: { strict: boolean; schema: { type: string } } };
+        messages: Array<{ role: string; content: string }>;
+      };
+      assert.equal(body.model, "openai/gpt-oss-20b");
+      assert.equal(body.stream, false);
+      assert.equal(body.reasoning_effort, "low");
+      assert.equal(body.response_format.type, "json_schema");
+      assert.equal(body.response_format.json_schema.strict, index >= 3);
+      assert.equal(body.response_format.json_schema.schema.type, "object");
+      assert.deepEqual(body.messages.map(message => message.role), ["system", "user"]);
+    }
+
+    const assessmentRequest = JSON.parse(String(requests[2]?.init?.body)) as { max_completion_tokens: number };
+    const projectRequest = JSON.parse(String(requests[3]?.init?.body)) as { max_completion_tokens: number };
+    assert.equal(assessmentRequest.max_completion_tokens, 6144);
+    assert.equal(projectRequest.max_completion_tokens, 8192);
+    const projectSchema = JSON.parse(String(requests[3]?.init?.body)) as {
+      response_format: {
+        json_schema: {
+          schema: {
+            properties: { files: { items: { type: string; required: string[] } } };
+          };
+        };
+      };
+    };
+    assert.equal(projectSchema.response_format.json_schema.schema.properties.files.items.type, "object");
+    assert.deepEqual(projectSchema.response_format.json_schema.schema.properties.files.items.required, [
+      "path", "role", "editable", "content",
+    ]);
+    const repairRequest = JSON.parse(String(requests[4]?.init?.body)) as {
+      messages: Array<{ role: string; content: string }>;
+      max_completion_tokens: number;
+    };
+    assert.equal(repairRequest.max_completion_tokens, 8192);
+    assert.match(repairRequest.messages[0]?.content ?? "", /Repair the complete project bundle/);
+    assert.match(repairRequest.messages[0]?.content ?? "", /Every files\[\] entry MUST be an object/);
+    assert.match(repairRequest.messages[0]?.content ?? "", /node24-react-vite-v1=react-browser/);
+    assert.match(repairRequest.messages[1]?.content ?? "", /files\.4\.content/);
+    assert.match(repairRequest.messages[1]?.content ?? "", /files\.4\.content/);
+    const fileShapeRepairRequest = JSON.parse(String(requests[6]?.init?.body)) as {
+      messages: Array<{ role: string; content: string }>;
+    };
+    assert.match(fileShapeRepairRequest.messages[0]?.content ?? "", /Every files\[\] entry MUST be an object/);
+    assert.match(fileShapeRepairRequest.messages[1]?.content ?? "", /files\.1/);
+
+    let strictAttempts = 0;
+    globalThis.fetch = async () => {
+      strictAttempts += 1;
+      if (strictAttempts === 1) {
+        return new Response(JSON.stringify({
+          error: { message: "Failed to generate JSON. Please adjust your prompt." },
+        }), { status: 400 });
+      }
+      return new Response(JSON.stringify({
+        choices: [{
+          finish_reason: "stop",
+          message: { role: "assistant", content: JSON.stringify(expectedProject) },
+        }],
+      }));
+    };
+    assert.deepEqual(await projectGenerator.generate("Build an inventory dashboard."), expectedProject);
+    assert.equal(strictAttempts, 2);
+
+    const provider = getAiProvider();
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      error: { message: "private upstream detail and test-groq-key" },
+    }), { status: 401 });
+    await assert.rejects(
+      () => provider.extractBrief("Backend engineer"),
+      (error: unknown) => error instanceof Error
+        && error.message.includes("GROQ_API_KEY")
+        && !error.message.includes("test-groq-key")
+        && !error.message.includes("private upstream detail"),
+    );
+
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      error: { message: "usage limit reached" },
+    }), { status: 429 });
+    await assert.rejects(() => provider.extractBrief("Backend engineer"), /rate limit or usage quota/);
+
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      error: { message: "Unsupported JSON Schema keyword minItems; test-groq-key gsk_secret-value" },
+    }), { status: 400 });
+    await assert.rejects(
+      () => projectGenerator.generate("Build an inventory dashboard."),
+      (error: unknown) => error instanceof Error
+        && error.message.includes("Unsupported JSON Schema keyword minItems")
+        && !error.message.includes("test-groq-key")
+        && !error.message.includes("gsk_secret-value"),
+    );
+
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      choices: [{ finish_reason: "length", message: { content: "{\"roleTitle\":" } }],
+    }));
+    await assert.rejects(() => provider.extractBrief("Backend engineer"), /output token limit/);
+
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      choices: [{ finish_reason: "stop", message: { content: "{" } }],
+    }));
+    await assert.rejects(() => provider.extractBrief("Backend engineer"), /malformed brief data/);
+
+    globalThis.fetch = async () => new Response("x".repeat(64 * 1024 + 1));
+    await assert.rejects(() => provider.extractBrief("Backend engineer"), /response exceeded the allowed size/);
+
+    delete process.env.GROQ_API_KEY;
+    assert.throws(() => getAiProvider(), /Configure GROQ_API_KEY and AI_MODEL/);
   } finally {
     globalThis.fetch = originalFetch;
     for (const [key, value] of Object.entries(previousEnvironment)) {

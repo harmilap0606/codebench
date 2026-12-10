@@ -6,12 +6,14 @@ import { owned, databaseNow, expireAttempt } from "./attempts";
 import { loadAuthoringVersion } from "./authoring";
 import { ApiError } from "./http";
 import { LARGE_JUMP_CHARS, LARGE_JUMP_SECONDS, proctorRisk, summarizeProctorEvents } from "../proctoring/core";
-import { executionProfile } from "../validation/core";
+import { executionProfile, sameProfile } from "../validation/core";
 import {
   GRADING_POLICY,
+  MAX_GRADING_ATTEMPTS,
   MAX_SAMPLE_JOBS,
   blankCode,
   mcqMarks,
+  retryAttemptsAfterUnavailable,
   scoreVisible,
 } from "../grading/core";
 type Tx = Prisma.TransactionClient;
@@ -188,7 +190,26 @@ async function retry(tx: Tx, id: string, actorId: string) {
   await tx.$queryRaw`SELECT id FROM "GradeJob" WHERE id=${id}::uuid FOR UPDATE`;
   const j = await tx.gradeJob.findUniqueOrThrow({ where: { id } });
   if (j.state !== "UNAVAILABLE") return j;
-  if (j.attempts >= 6)
+  const executionProfileRecovered =
+    j.errorCode === "EXECUTION_PROFILE_CHANGED" &&
+    j.policyVersion === GRADING_POLICY &&
+    sameProfile(j.executionProfile, executionProfile());
+  const profileRecoveryRetryAlreadyUsed =
+    j.attempts >= MAX_GRADING_ATTEMPTS &&
+    executionProfileRecovered &&
+    (await tx.auditLog.count({
+      where: {
+        action: "GRADING_PROFILE_RECOVERY_RETRIED",
+        entityType: "GradeJob",
+        entityId: id,
+      },
+    })) > 0;
+  const attempts = retryAttemptsAfterUnavailable(
+    j.attempts,
+    executionProfileRecovered,
+    profileRecoveryRetryAlreadyUsed,
+  );
+  if (attempts === null)
     throw new ApiError(
       429,
       "Retry limit reached. Request an execution-service review; no score was assigned.",
@@ -197,6 +218,7 @@ async function retry(tx: Tx, id: string, actorId: string) {
     where: { id },
     data: {
       state: "QUEUED",
+      attempts,
       nextAttemptAt: await databaseNow(tx),
       finishedAt: null,
       errorCode: null,
@@ -241,6 +263,19 @@ async function retry(tx: Tx, id: string, actorId: string) {
       entityId: id,
     },
   });
+  if (
+    j.attempts >= MAX_GRADING_ATTEMPTS &&
+    executionProfileRecovered &&
+    !profileRecoveryRetryAlreadyUsed
+  )
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "GRADING_PROFILE_RECOVERY_RETRIED",
+        entityType: "GradeJob",
+        entityId: id,
+      },
+    });
   return next;
 }
 export async function requestSample(
@@ -471,6 +506,8 @@ export async function authorResults(user: PublicUser, versionId: string) {
       result: {
         title: v.title,
         version: v.version,
+        resultVisibility: v.resultVisibility,
+        closesAt: v.closesAt?.toISOString() ?? null,
         policy: GRADING_POLICY,
         attempts: attempts.map((a) => {
         const j = a.gradeJobs[0];

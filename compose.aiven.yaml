@@ -3,6 +3,7 @@
     env_file:
       - .env.aiven
       - .env.aiven.web
+      - .env.groq
     volumes:
       - ./.certs/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
     extra_hosts:

@@ -64,6 +64,20 @@ export function scoreVisible(rule: string, closesAt: Date | null, now: Date) {
   );
 }
 export const MAX_SAMPLE_JOBS = 50;
+export const MAX_GRADING_ATTEMPTS = 6;
+export function retryAttemptsAfterUnavailable(
+  attempts: number,
+  executionProfileRecovered: boolean,
+  profileRecoveryRetryAlreadyUsed: boolean,
+) {
+  if (attempts < MAX_GRADING_ATTEMPTS) return attempts;
+  return executionProfileRecovered && !profileRecoveryRetryAlreadyUsed
+    ? attempts
+    : null;
+}
+export function nextGradingAttempt(attempts: number) {
+  return Math.min(attempts + 1, MAX_GRADING_ATTEMPTS);
+}
 export type GradeView = {
   id?: string;
   state: string;

@@ -9,7 +9,7 @@ chmod +x scripts/deploy-project-runtime.sh
 ./scripts/deploy-project-runtime.sh
 ```
 
-The script checks the runner systemd service, system Docker/gVisor/cgroup setup, exact pinned image ID, and runner configuration. It then runs the grading and PTY checks through the running CodeBench web container. **Only after both pass** does it atomically add the exact digest and React profile to `.env.aiven.web`, preserve existing profile entries, recreate only `web`, and confirm the web container loaded the setting and became healthy. If qualification fails, the profile is not enabled. If activation or health verification fails, it restores the previous env file and recreates only `web` with the previous settings. It does not change the database, runner service, credentials, other profiles, or Judge0.
+The script checks the runner systemd service, system Docker/gVisor/cgroup setup, exact pinned image ID, and runner configuration. It then runs the grading and PTY checks through the running CodeBench web container. **Only after both pass** does it atomically add the exact digest and React profile to `.env.aiven.web`, preserve existing profile entries, recreate `web`, `validation-worker`, and `grading-worker`, and verify that all three services loaded the setting. The workers must be recreated too: validation and candidate grading run in separate processes and otherwise keep stale runtime settings. If qualification fails, the profile is not enabled. If activation or health verification fails, it restores the previous env file and recreates those services with the previous settings. It does not change the database, runner service, credentials, other profiles, or Judge0.
 
 This qualifies/enables the host runtime. Use CodeBench's existing recruiter assessment and candidate invitation workflow for the full product check below.
 
@@ -51,10 +51,11 @@ PROJECT_RUNTIME_VERIFIED_PROFILES=node24-react-vite-v1
 
 If `PROJECT_RUNTIME_IMAGE_DIGESTS` already contains other entries, preserve them and add this one; do not enable other profiles without independently qualifying them. These settings are deployment controls. Recruiters and candidates do not set them.
 
-Recreate only the web service so it loads the new environment:
+Recreate the web service and both execution workers so every process loads the new environment:
 
 ```sh
 docker compose -f compose.dev.yaml -f compose.aiven.yaml up -d --force-recreate web
+docker compose -f compose.yaml up -d --force-recreate validation-worker grading-worker
 ```
 
 ## 4. Exercise the real product flow
