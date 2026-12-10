@@ -1,0 +1,149 @@
+name: CodeBench CI and Azure deployment
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codebench-production
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+        env:
+          DATABASE_URL: postgresql://build:build@127.0.0.1:5432/build
+      - run: npm run typecheck
+      - run: npm test
+
+  publish-and-deploy:
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      ACR_NAME: ${{ vars.AZURE_ACR_NAME }}
+      ACR_LOGIN_SERVER: ${{ vars.AZURE_ACR_LOGIN_SERVER }}
+      VM_RESOURCE_GROUP: ${{ vars.AZURE_VM_RESOURCE_GROUP }}
+      VM_NAME: ${{ vars.AZURE_VM_NAME }}
+      KEYVAULT_NAME: ${{ vars.AZURE_KEYVAULT_NAME }}
+      APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate repository deployment variables
+        shell: bash
+        run: |
+          for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID ACR_NAME ACR_LOGIN_SERVER VM_RESOURCE_GROUP VM_NAME KEYVAULT_NAME APP_DOMAIN; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Missing repository variable for $name." >&2
+              exit 1
+            fi
+          done
+          if [[ ! "$ACR_NAME" =~ ^[a-z0-9]{5,50}$ || ! "$ACR_LOGIN_SERVER" =~ ^[a-z0-9-]+\.azurecr\.io$ || ! "$KEYVAULT_NAME" =~ ^[A-Za-z0-9-]{3,24}$ || ! "$APP_DOMAIN" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]]; then
+            echo "Invalid Azure deployment variables." >&2
+            exit 1
+          fi
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Sign in to Azure Container Registry
+        run: az acr login --name "$ACR_NAME"
+
+      - name: Build and publish CodeBench image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.production
+          push: true
+          tags: |
+            ${{ env.ACR_LOGIN_SERVER }}/codebench:${{ github.sha }}
+            ${{ env.ACR_LOGIN_SERVER }}/codebench:main
+          cache-from: type=gha,scope=codebench
+          cache-to: type=gha,scope=codebench,mode=max
+
+      - name: Build and publish Judge0 image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./judge0
+          file: ./judge0/Dockerfile
+          push: true
+          tags: |
+            ${{ env.ACR_LOGIN_SERVER }}/codebench-judge0:${{ github.sha }}
+            ${{ env.ACR_LOGIN_SERVER }}/codebench-judge0:main
+          cache-from: type=gha,scope=judge0
+          cache-to: type=gha,scope=judge0,mode=max
+
+      - name: Mark the complete release in ACR
+        run: |
+          docker buildx build \
+            --file deploy/azure/release-marker.Dockerfile \
+            --build-arg "GIT_SHA=$GITHUB_SHA" \
+            --push \
+            --tag "$ACR_LOGIN_SERVER/codebench-release:$GITHUB_SHA" \
+            --tag "$ACR_LOGIN_SERVER/codebench-release:main" \
+            deploy/azure
+
+      - name: Check whether the VM is already running
+        id: vm-state
+        shell: bash
+        run: |
+          state="$(az vm get-instance-view \
+            --resource-group "$VM_RESOURCE_GROUP" \
+            --name "$VM_NAME" \
+            --query "instanceView.statuses[?starts_with(code, 'PowerState/')].displayStatus | [0]" \
+            --output tsv)"
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy commit to a running VM
+        if: steps.vm-state.outputs.state == 'VM running'
+        shell: bash
+        run: |
+          if [[ ! "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Unexpected commit SHA." >&2
+            exit 1
+          fi
+          deploy_script="$(cat deploy/azure/deploy-vm.sh)"
+          encoded_script="$(printf '%s' "$deploy_script" | base64 -w0)"
+          deploy_config="$(printf 'CODEBENCH_REPOSITORY=%s\nACR_NAME=%s\nACR_LOGIN_SERVER=%s\nKEYVAULT_NAME=%s\nAPP_DOMAIN=%s\n' \
+            'harmilap0606/codebench' "$ACR_NAME" "$ACR_LOGIN_SERVER" "$KEYVAULT_NAME" "$APP_DOMAIN")"
+          encoded_config="$(printf '%s' "$deploy_config" | base64 -w0)"
+          remote_script="install -d -m 0700 /etc/codebench && printf '%s' '$encoded_config' | base64 -d > /etc/codebench/deploy.env && chmod 0600 /etc/codebench/deploy.env && printf '%s' '$encoded_script' | base64 -d | bash -s -- '$GITHUB_SHA' '$GITHUB_SHA'"
+          az vm run-command invoke \
+            --resource-group "$VM_RESOURCE_GROUP" \
+            --name "$VM_NAME" \
+            --command-id RunShellScript \
+            --scripts "$remote_script" \
+            --query "value[0].message" \
+            --output tsv
+
+      - name: Defer deployment while the VM is deallocated
+        if: steps.vm-state.outputs.state != 'VM running'
+        run: echo "::notice::Images are published. After the first successful deployment installs the boot service, future VM starts deploy the latest main commit. For the first deployment, start the VM and rerun this workflow."

@@ -102,6 +102,8 @@ Open http://127.0.0.1:3000. The product overview and practice editor can be open
 
 For a local PostgreSQL-backed team setup, follow [TEAM-HANDOVER.md](TEAM-HANDOVER.md). For the shared Aiven configuration, follow [TEAM-AIVEN.md](TEAM-AIVEN.md); its documented web address is http://127.0.0.1:3001. Keep private environment files and certificates out of source control.
 
+For production deployment to the Azure VM and GitHub Actions CI/CD setup, see [DEPLOY-AZURE.md](DEPLOY-AZURE.md).
+
 ## Public access with Tailscale Funnel
 
 The configured public link is <https://rahul-victus.tail931157.ts.net>. Funnel makes this app reachable from the public internet; it is not limited to devices in your tailnet. Invitation and verification emails must use this HTTPS origin, never a localhost URL. Keep authentication enabled and share the link only as intended.

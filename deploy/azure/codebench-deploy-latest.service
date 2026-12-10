@@ -1,0 +1,13 @@
+[Unit]
+Description=Deploy the latest CodeBench main-branch image
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/codebench-deploy-latest
+TimeoutStartSec=20min
+
+[Install]
+WantedBy=multi-user.target
