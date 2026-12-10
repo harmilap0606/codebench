@@ -48,7 +48,7 @@ test("reset page prefers query tokens but still accepts legacy fragment links", 
 
 test("login always exposes self-service password recovery", () => {
   const authPage = readFileSync("components/auth-v2/auth-page.tsx", "utf8");
-  assert.match(authPage, /<Link href="\/forgot-password">Forgot password\?<\/Link>/);
+  assert.match(authPage, /<Link href="\/forgot-password"[\s\S]*?Forgot password\?[\s\S]*?<\/Link>/);
   assert.doesNotMatch(authPage, /Recovery is not available yet|Ask your administrator/);
 });
 

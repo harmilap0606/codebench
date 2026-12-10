@@ -1,0 +1,427 @@
+name: codebench-production
+
+x-codebench: &codebench
+  image: ${ACR_LOGIN_SERVER:?Set ACR_LOGIN_SERVER}/codebench:${IMAGE_TAG:?Set IMAGE_TAG}
+  init: true
+  restart: unless-stopped
+  working_dir: /app
+  environment:
+    NODE_ENV: production
+    NEXT_TELEMETRY_DISABLED: "1"
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: "20m"
+      max-file: "3"
+
+services:
+  web:
+    <<: *codebench
+    env_file:
+      - /etc/codebench/app.env
+      - /etc/codebench/execution.env
+      - /etc/codebench/ai.env
+      - /etc/codebench/mail.env
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+      JUDGE0_URL: http://judge0-server:2358
+    volumes:
+      - /etc/codebench/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+      - codebench-data:/app/.data
+    expose:
+      - "3000"
+    mem_limit: 1536m
+    cpus: 1.25
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 30s
+      timeout: 10s
+      start_period: 120s
+      retries: 3
+    networks:
+      - frontend
+      - app-backend
+
+  caddy:
+    image: caddy:2-alpine
+    init: true
+    restart: unless-stopped
+    env_file:
+      - /etc/codebench/public.env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+    networks:
+      - frontend
+
+  validation-worker:
+    <<: *codebench
+    env_file:
+      - /etc/codebench/app.env
+      - /etc/codebench/execution.env
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+      JUDGE0_URL: http://judge0-server:2358
+    volumes:
+      - /etc/codebench/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    command:
+      - node
+      - --conditions=react-server
+      - --import
+      - tsx
+      - scripts/validation-worker.ts
+    mem_limit: 384m
+    cpus: 0.25
+    stop_grace_period: 20s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-validation-heartbeat','utf8'))<180000?0:1)}catch{process.exit(1)}
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    networks:
+      - app-backend
+
+  grading-worker:
+    <<: *codebench
+    env_file:
+      - /etc/codebench/app.env
+      - /etc/codebench/execution.env
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+      JUDGE0_URL: http://judge0-server:2358
+    volumes:
+      - /etc/codebench/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    command:
+      - node
+      - --conditions=react-server
+      - --import
+      - tsx
+      - scripts/grading-worker.ts
+    mem_limit: 512m
+    cpus: 0.25
+    stop_grace_period: 20s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-grading-heartbeat','utf8'))<180000?0:1)}catch{process.exit(1)}
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    networks:
+      - app-backend
+
+  analysis-worker:
+    <<: *codebench
+    env_file:
+      - /etc/codebench/app.env
+    volumes:
+      - /etc/codebench/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    command:
+      - node
+      - --conditions=react-server
+      - --import
+      - tsx
+      - scripts/analysis-worker.ts
+    mem_limit: 256m
+    cpus: 0.25
+    stop_grace_period: 20s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-analysis-heartbeat','utf8'))<180000?0:1)}catch{process.exit(1)}
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    networks:
+      - app-backend
+
+  attempt-worker:
+    <<: *codebench
+    env_file:
+      - /etc/codebench/app.env
+    volumes:
+      - /etc/codebench/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    command:
+      - node
+      - --conditions=react-server
+      - --import
+      - tsx
+      - scripts/attempt-worker.ts
+    mem_limit: 256m
+    cpus: 0.25
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-attempt-heartbeat','utf8'))<60000?0:1)}catch{process.exit(1)}
+      interval: 20s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    networks:
+      - app-backend
+
+  mail-worker:
+    <<: *codebench
+    env_file:
+      - /etc/codebench/app.env
+      - /etc/codebench/mail.env
+    volumes:
+      - /etc/codebench/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    command:
+      - node
+      - --conditions=react-server
+      - --import
+      - tsx
+      - scripts/mail-worker.ts
+    mem_limit: 384m
+    cpus: 0.25
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-mail-heartbeat','utf8'))<180000?0:1)}catch{process.exit(1)}
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    networks:
+      - app-backend
+
+  ai-generation-worker:
+    <<: *codebench
+    env_file:
+      - /etc/codebench/app.env
+      - /etc/codebench/ai.env
+    volumes:
+      - /etc/codebench/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    command:
+      - node
+      - --conditions=react-server
+      - --import
+      - tsx
+      - scripts/ai-generation-worker.ts
+    mem_limit: 512m
+    cpus: 0.25
+    stop_grace_period: 20s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-ai-generation-heartbeat','utf8'))<180000?0:1)}catch{process.exit(1)}
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    networks:
+      - app-backend
+
+  project-generation-worker:
+    <<: *codebench
+    env_file:
+      - /etc/codebench/app.env
+      - /etc/codebench/ai.env
+    volumes:
+      - /etc/codebench/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    command:
+      - node
+      - --conditions=react-server
+      - --import
+      - tsx
+      - scripts/project-generation-worker.ts
+    mem_limit: 768m
+    cpus: 0.5
+    stop_grace_period: 20s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - const fs=require('node:fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/recruitlab-project-generation-heartbeat','utf8'))<180000?0:1)}catch{process.exit(1)}
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    networks:
+      - app-backend
+
+  migrate:
+    <<: *codebench
+    profiles:
+      - maintenance
+    env_file:
+      - /etc/codebench/migrations.env
+    entrypoint:
+      - node
+      - scripts/db-migrate.mjs
+    volumes:
+      - /etc/codebench/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
+    restart: "no"
+    networks:
+      - app-backend
+
+  judge0-server:
+    image: ${ACR_LOGIN_SERVER:?Set ACR_LOGIN_SERVER}/codebench-judge0:${IMAGE_TAG:?Set IMAGE_TAG}
+    init: true
+    restart: unless-stopped
+    privileged: true
+    cgroup: host
+    env_file:
+      - /etc/codebench/judge0.conf
+    volumes:
+      - /etc/codebench/judge0.conf:/judge0.conf:ro
+    command:
+      - /api/docker-entrypoint.sh
+      - rails
+      - s
+      - -b
+      - 0.0.0.0
+      - -p
+      - "2358"
+    depends_on:
+      judge0-db:
+        condition: service_healthy
+      judge0-redis:
+        condition: service_healthy
+    mem_limit: 1g
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+    networks:
+      - app-backend
+      - judge0-data
+
+  judge0-workers:
+    image: ${ACR_LOGIN_SERVER:?Set ACR_LOGIN_SERVER}/codebench-judge0:${IMAGE_TAG:?Set IMAGE_TAG}
+    init: true
+    restart: unless-stopped
+    privileged: true
+    cgroup: host
+    env_file:
+      - /etc/codebench/judge0.conf
+    volumes:
+      - /etc/codebench/judge0.conf:/judge0.conf:ro
+    command:
+      - /api/docker-entrypoint.sh
+      - ./scripts/workers
+    depends_on:
+      judge0-db:
+        condition: service_healthy
+      judge0-redis:
+        condition: service_healthy
+    mem_limit: 8g
+    cpus: 1.5
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+    networks:
+      - judge0-data
+
+  judge0-db:
+    image: postgres:13.0
+    restart: unless-stopped
+    env_file:
+      - /etc/codebench/judge0.conf
+    volumes:
+      - judge0-postgres-data:/var/lib/postgresql/data
+    mem_limit: 2g
+    cpus: 0.5
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+    networks:
+      - judge0-data
+
+  judge0-redis:
+    image: redis:6.0
+    restart: unless-stopped
+    env_file:
+      - /etc/codebench/judge0.conf
+    command:
+      - bash
+      - -c
+      - docker-entrypoint.sh --appendonly yes --requirepass "$$REDIS_PASSWORD"
+    volumes:
+      - judge0-redis-data:/data
+    mem_limit: 1g
+    cpus: 0.25
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+    networks:
+      - judge0-data
+
+volumes:
+  codebench-data:
+  caddy-data:
+  caddy-config:
+  judge0-postgres-data:
+  judge0-redis-data:
+
+networks:
+  frontend:
+  app-backend:
+  judge0-data:
+    internal: true

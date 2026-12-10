@@ -26,11 +26,11 @@ test("proctor ingestion route uses the same-origin mutation guard", () => {
   assert.match(route, /mutationGuard\(request\)/);
 });
 test("enabled proctoring requires camera preflight and blocks an opted-out start", () => {
-  const startCard = readFileSync("components/candidate-v2/start-card.tsx", "utf8");
+  const startAttempt = readFileSync("components/attempts/start-attempt.tsx", "utf8");
   const startService = readFileSync("lib/server/attempts.ts", "utf8");
   const workspace = readFileSync("components/candidate-v2/exam-workspace.tsx", "utf8");
-  assert.match(startCard, /navigator\.mediaDevices\?\.getUserMedia/);
-  assert.doesNotMatch(startCard, /I cannot use a camera/);
+  assert.match(startAttempt, /navigator\.mediaDevices\?\.getUserMedia/);
+  assert.match(startAttempt, /cameraOptOut: false/);
   assert.match(startService, /input\.cameraOptOut === true/);
   assert.match(workspace, /Camera access is required/);
 });

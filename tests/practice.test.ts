@@ -30,7 +30,7 @@ test("every public practice API requires account identity, not caller demo cooki
   }
   const page = await readFile("app/practice/page.tsx", "utf8");
   assert.match(page, /await requirePageUser\(\)/);
-  assert.match(page, /Interview practice is coming soon/);
+  assert.match(page, /<PracticeHub\s*\/>/);
   const editorPage = await readFile("app/practice/workspace/page.tsx", "utf8");
   assert.match(editorPage, /await requirePageUser\(\)/);
   const dashboardComponent = await readFile("components/candidate-v2/dashboard.tsx", "utf8");
