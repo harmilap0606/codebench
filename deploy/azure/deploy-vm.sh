@@ -56,7 +56,12 @@ for entry in "${secret_map[@]}"; do
     --file "/etc/codebench/$file_name" \
     --encoding utf-8 \
     --output none
-  chmod 0600 "/etc/codebench/$file_name"
+  if [[ "$file_name" == "aiven-ca.pem" ]]; then
+    # Public CA trust material must be readable by the non-root app container.
+    chmod 0644 "/etc/codebench/$file_name"
+  else
+    chmod 0600 "/etc/codebench/$file_name"
+  fi
 done
 printf 'APP_DOMAIN=%s\n' "$APP_DOMAIN" > /etc/codebench/public.env
 chmod 0600 /etc/codebench/public.env
