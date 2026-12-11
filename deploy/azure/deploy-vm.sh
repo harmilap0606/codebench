@@ -55,6 +55,7 @@ for entry in "${secret_map[@]}"; do
     --name "$secret_name" \
     --file "/etc/codebench/$file_name" \
     --encoding utf-8 \
+    --overwrite \
     --output none
   if [[ "$file_name" == "aiven-ca.pem" ]]; then
     # Public CA trust material must be readable by the non-root app container.
