@@ -157,7 +157,7 @@ test("final grading guard includes completed project marks in the final score", 
 });
 
 test("endpoint-only grading retry preserves the rest of the execution profile", () => {
-  const name = "20261211000100_reconcile_endpoint_only_grade_retry";
+  const name = "20261210000100_allow_endpoint_only_grade_retry";
   const sql = readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
   assert.ok(migrationNames.includes(name));
   assert.match(sql, /OLD\.state='UNAVAILABLE'/);
