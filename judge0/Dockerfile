@@ -2,6 +2,11 @@ FROM judge0/judge0:1.13.1
 
 USER root
 
+# Isolate 2.x always uses cgroup timing and removed Judge0 1.13.1's timing flags.
+RUN test "$(grep -c -- '--cg-timing' /api/app/jobs/isolate_job.rb)" -eq 3 && \
+    sed -i '/--cg-timing/d' /api/app/jobs/isolate_job.rb && \
+    ! grep -q -- '--cg-timing' /api/app/jobs/isolate_job.rb
+
 # Judge0 1.13.1 is based on Debian 10, whose package repositories are archived.
 RUN sed -i \
         -e 's|http://deb.debian.org/debian|http://archive.debian.org/debian|g' \
