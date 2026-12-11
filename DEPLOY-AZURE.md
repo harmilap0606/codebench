@@ -2,7 +2,7 @@
 
 This deployment runs the CodeBench web app and Judge0 on the existing Ubuntu VM. GitHub Actions tests changes on `main`, builds commit-tagged container images, and publishes them to the existing Azure Container Registry (ACR). It publishes a release marker only after both images have been built successfully, so a VM starting later cannot combine images from different builds. The workflow never starts the VM. If the VM is running, the workflow deploys the commit; if it is deallocated, deployment is deferred. After the first successful deployment, a VM boot service deploys the latest fully published `main` release the next time the VM starts.
 
-The application database remains the configured external PostgreSQL service. The Judge0 database and Redis run as containers on the VM. The project-runner service remains disabled until its private access and sandbox configuration are separately qualified.
+The application database remains the configured external PostgreSQL service. The Judge0 database and Redis run as containers on the VM. The project-runner service is installed on the VM and is exposed only through a private Docker-network HTTPS proxy. It remains disabled in CodeBench until the pinned image has passed the synthetic grading and PTY qualification.
 
 ## 1. Configure Azure identity and permissions
 
@@ -48,6 +48,10 @@ Prepare the following files locally from the matching `deploy/azure/*.example` t
 | `codebench-migrations-env` | `migrations.env` |
 | `codebench-judge0-conf` | `judge0.conf` |
 | `codebench-aiven-ca` | Your Aiven CA certificate PEM file |
+| `codebench-project-runner-ca` | Project runner private CA certificate |
+| `codebench-project-runner-cert` | Project runner proxy server certificate |
+| `codebench-project-runner-key` | Project runner proxy private key |
+| `codebench-project-runner-env` | `project-runner.env` |
 
 Use the Azure CLI `--file` option to upload each file, so values are not included in the command text. For example:
 
@@ -60,9 +64,15 @@ az keyvault secret set --vault-name $vault --name codebench-mail-env --file 'C:\
 az keyvault secret set --vault-name $vault --name codebench-migrations-env --file 'C:\secure\codebench\migrations.env' --output none
 az keyvault secret set --vault-name $vault --name codebench-judge0-conf --file 'C:\secure\codebench\judge0.conf' --output none
 az keyvault secret set --vault-name $vault --name codebench-aiven-ca --file 'C:\secure\codebench\aiven-ca.pem' --output none
+az keyvault secret set --vault-name $vault --name codebench-project-runner-ca --file 'C:\secure\codebench\project-runner-ca.pem' --output none
+az keyvault secret set --vault-name $vault --name codebench-project-runner-cert --file 'C:\secure\codebench\project-runner-cert.pem' --output none
+az keyvault secret set --vault-name $vault --name codebench-project-runner-key --file 'C:\secure\codebench\project-runner-key.pem' --output none
+az keyvault secret set --vault-name $vault --name codebench-project-runner-env --file 'C:\secure\codebench\project-runner.env' --output none
 ```
 
 Confirm that the database maintainer has reviewed and approved any pending migrations before deploying. The deployment checks migration status but does not apply schema changes automatically.
+
+The project runner uses a private, pinned React/Vite image and a private HTTPS proxy attached only to the application Docker network. The deployment installs the runner service on the VM when it is first missing. The exact image ID is configured in `PROJECT_RUNNER_PROFILE_IMAGES` and `PROJECT_RUNTIME_IMAGE_DIGESTS`; do not enable the profile until `scripts/project-runtime-qualification.mjs` passes through the application container.
 
 ## 3. First deployment
 
