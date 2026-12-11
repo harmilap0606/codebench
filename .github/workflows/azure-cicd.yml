@@ -135,7 +135,7 @@ jobs:
           deploy_config="$(printf 'CODEBENCH_REPOSITORY=%s\nACR_NAME=%s\nACR_LOGIN_SERVER=%s\nKEYVAULT_NAME=%s\nAPP_DOMAIN=%s\n' \
             'harmilap0606/codebench' "$ACR_NAME" "$ACR_LOGIN_SERVER" "$KEYVAULT_NAME" "$APP_DOMAIN")"
           encoded_config="$(printf '%s' "$deploy_config" | base64 -w0)"
-          remote_script="install -d -m 0700 /etc/codebench && printf '%s' '$encoded_config' | base64 -d > /etc/codebench/deploy.env && chmod 0600 /etc/codebench/deploy.env && printf '%s' '$encoded_script' | base64 -d | bash -s -- '$GITHUB_SHA' '$GITHUB_SHA'"
+          remote_script="install -d -m 0700 /etc/codebench && printf '%s' '$encoded_config' | base64 -d > /etc/codebench/deploy.env && chmod 0600 /etc/codebench/deploy.env && printf '%s' '$encoded_script' | base64 -d > /etc/codebench/deploy-vm.sh && chmod 0700 /etc/codebench/deploy-vm.sh && /etc/codebench/deploy-vm.sh '$GITHUB_SHA' '$GITHUB_SHA'; rc=\$?; rm -f /etc/codebench/deploy-vm.sh; exit \$rc"
           deployment_output="$(az vm run-command invoke \
             --resource-group "$VM_RESOURCE_GROUP" \
             --name "$VM_NAME" \
