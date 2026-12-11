@@ -12,7 +12,7 @@ try {
     url.searchParams.get("sslmode") !== "require" ||
     url.searchParams.get("sslaccept") !== "strict" ||
     url.searchParams.get("sslcert") !== "/run/secrets/aiven-ca.pem" ||
-    url.searchParams.get("connection_limit") !== "1"
+    url.searchParams.get("connection_limit") !== "3"
   ) {
     throw new Error("Unexpected database configuration. Stop for review.");
   }
@@ -40,7 +40,7 @@ try {
 
   console.log("PASS: Docker connected to Aiven as recruitlab_app.");
   console.log("PASS: TLS is active; strict certificate validation configured.");
-  console.log("PASS: Connection pool limited to 1 per Prisma client.");
+  console.log("PASS: Connection pool limited to 3 per Prisma client.");
   console.log("Restored row counts:", { users, assessments, attempts });
 } catch (error) {
   const code =
