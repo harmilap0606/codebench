@@ -32,7 +32,6 @@ services:
       JUDGE0_URL: http://judge0-server:2358
     volumes:
       - /etc/codebench/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
-      - /etc/codebench/project-runner-ca.pem:/run/secrets/project-runner-ca.pem:ro
       - codebench-data:/app/.data
     expose:
       - "3000"
@@ -87,7 +86,6 @@ services:
       JUDGE0_URL: http://judge0-server:2358
     volumes:
       - /etc/codebench/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
-      - /etc/codebench/project-runner-ca.pem:/run/secrets/project-runner-ca.pem:ro
     command:
       - node
       - --conditions=react-server
@@ -121,7 +119,6 @@ services:
       JUDGE0_URL: http://judge0-server:2358
     volumes:
       - /etc/codebench/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
-      - /etc/codebench/project-runner-ca.pem:/run/secrets/project-runner-ca.pem:ro
     command:
       - node
       - --conditions=react-server
@@ -226,29 +223,6 @@ services:
       timeout: 5s
       start_period: 30s
       retries: 3
-    networks:
-      - app-backend
-
-  project-runner-proxy:
-    image: caddy:2-alpine
-    init: true
-    restart: unless-stopped
-    volumes:
-      - ./project-runner.Caddyfile:/etc/caddy/Caddyfile:ro
-      - /etc/codebench/project-runner-cert.pem:/etc/caddy/project-runner-cert.pem:ro
-      - /etc/codebench/project-runner-key.pem:/etc/caddy/project-runner-key.pem:ro
-    expose:
-      - "8443"
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - wget --quiet --spider --no-check-certificate https://127.0.0.1:8443/healthz || exit 1
-      interval: 30s
-      timeout: 5s
-      start_period: 10s
-      retries: 3
-    extra_hosts:
-      - host.docker.internal:host-gateway
     networks:
       - app-backend
 
