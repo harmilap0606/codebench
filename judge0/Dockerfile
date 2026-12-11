@@ -2,15 +2,23 @@ FROM judge0/judge0:1.13.1
 
 USER root
 
-# Build upstream ioi/isolate with native cgroups v2 support
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Judge0 1.13.1 is based on Debian 10, whose package repositories are archived.
+RUN sed -i \
+        -e 's|http://deb.debian.org/debian|http://archive.debian.org/debian|g' \
+        -e 's|http://security.debian.org/debian-security|http://archive.debian.org/debian-security|g' \
+        -e '/buster-updates/d' \
+        /etc/apt/sources.list && \
+    apt-get -o Acquire::Check-Valid-Until=false update && \
+    apt-get install -y --no-install-recommends \
         build-essential \
         git \
         libcap-dev \
         libsystemd-dev \
+        libseccomp-dev \
         pkg-config \
         ca-certificates && \
-    git clone --depth 1 https://github.com/ioi/isolate.git /tmp/isolate && \
+    git clone --depth 1 --branch v2.1.2 https://github.com/ioi/isolate.git /tmp/isolate && \
+    test "$(git -C /tmp/isolate rev-parse HEAD)" = "b5e87ec10c5c83830b0ab4b9d908437e4c14e426" && \
     make -C /tmp/isolate isolate && \
     make -C /tmp/isolate install && \
     rm -rf /tmp/isolate /var/lib/apt/lists/*
