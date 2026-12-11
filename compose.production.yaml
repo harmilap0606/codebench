@@ -311,12 +311,7 @@ services:
       - /etc/codebench/judge0.conf:/judge0.conf:ro
     command:
       - /api/docker-entrypoint.sh
-      - rails
-      - s
-      - -b
-      - 0.0.0.0
-      - -p
-      - "2358"
+      - /api/scripts/server
     depends_on:
       judge0-db:
         condition: service_healthy
