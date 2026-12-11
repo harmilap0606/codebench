@@ -1,6 +1,5 @@
 import { createServer } from "node:http";
 import { randomUUID, timingSafeEqual } from "node:crypto";
-import { runnerToken } from "./config.mjs";
 import { RunStore } from "./store.mjs";
 import { executeRun, requestRunnerShutdown } from "./engine.mjs";
 import { validateRunnerRequest } from "./spec.mjs";
@@ -16,7 +15,9 @@ const profileAdapters = {
   "python312-package-v1": ["python-function", ["python3", "/opt/codebench-runner/python-function.py"]],
   "java21-maven-v1": ["java-method", ["java", "-jar", "/opt/codebench-runner/java-method.jar"]],
 };
-const token = runnerToken(process.env);
+const token = process.env.PROJECT_RUNNER_TOKEN ?? "";
+if (token.length < 32) throw new Er
+ror("PROJECT_RUNNER_TOKEN must contain at least 32 characters.");
 const configuredImages = JSON.parse(process.env.PROJECT_RUNNER_PROFILE_IMAGES ?? "{}");
 const profiles = {};
 for (const [id, [adapter, command]] of Object.entries(profileAdapters)) {
