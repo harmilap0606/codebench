@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { checkConnectionUrl, checkIdentity, checkFoundationTables, foundationTables, migrationName, migrationNames } from "../scripts/db-safety.mjs";
 
 test("migration configuration rejects administrator and runtime identities", () => {
@@ -26,6 +26,13 @@ test("foundation preflight never resets unrelated or unmanaged data", () => {
   assert.doesNotThrow(() => checkFoundationTables(["_prisma_migrations", "User"]));
   assert.throws(() => checkFoundationTables(["Customer"]));
   assert.throws(() => checkFoundationTables(["User"]));
+});
+test("migration inventory matches checked-in migration directories", () => {
+  const directories = readdirSync("prisma/migrations", { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(entry => entry.name)
+    .sort();
+  assert.deepEqual([...migrationNames].sort(), directories);
 });
 test("identity migration is additive, with safe defaults and relational integrity", () => {
   const sql = readFileSync(`prisma/migrations/${migrationName}/migration.sql`, "utf8");
@@ -146,6 +153,17 @@ test("final grading guard includes completed project marks in the final score", 
   assert.match(sql, /sum\("earnedMarks"\) FROM "ProjectGradeResult" WHERE "jobId"=NEW\.id/);
   assert.match(sql, /COALESCE\(\(SELECT sum\("earnedMarks"\) FROM "GradeQuestion" WHERE "jobId"=NEW\.id\),0\)/);
   assert.match(sql, /CREATE OR REPLACE FUNCTION guard_grading_job_fn/);
+  assert.doesNotMatch(sql, /\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i);
+});
+
+test("endpoint-only grading retry preserves the rest of the execution profile", () => {
+  const name = "20261211000100_reconcile_endpoint_only_grade_retry";
+  const sql = readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
+  assert.ok(migrationNames.includes(name));
+  assert.match(sql, /OLD\.state='UNAVAILABLE'/);
+  assert.match(sql, /NEW\.state='QUEUED'/);
+  assert.match(sql, /OLD\."executionProfile"->>'endpoint' IS DISTINCT FROM NEW\."executionProfile"->>'endpoint'/);
+  assert.match(sql, /\(OLD\."executionProfile" - 'endpoint'\) IS NOT DISTINCT FROM \(NEW\."executionProfile" - 'endpoint'\)/);
   assert.doesNotMatch(sql, /\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i);
 });
 
