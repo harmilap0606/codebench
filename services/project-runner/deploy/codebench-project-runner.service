@@ -12,7 +12,7 @@ SupplementaryGroups=docker
 WorkingDirectory=/opt/codebench-project-runner
 EnvironmentFile=/etc/codebench/project-runner.env
 Environment=NODE_ENV=production
-Environment=HOST=127.0.0.1
+Environment=HOST=172.17.0.1
 Environment=PORT=8080
 Environment=DOCKER_BIN=/usr/bin/docker
 ExecStart=/usr/bin/env DOCKER_HOST=unix:///var/run/docker.sock DOCKER_CONTEXT=default DOCKER_BIN=/usr/bin/docker /opt/codebench-node24-v24.23.0/bin/node --experimental-sqlite /opt/codebench-project-runner/src/server.mjs
