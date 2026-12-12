@@ -20,6 +20,38 @@ function decryptValue<T>(value: string, schema: z.ZodType<T>, secret?: string): 
     throw new Error("Invalid encrypted mail payload."); const cipher = createDecipheriv("aes-256-gcm", key(secret), Buffer.from(iv, "base64")); cipher.setAuthTag(Buffer.from(tag, "base64")); return schema.parse(JSON.parse(Buffer.concat([cipher.update(Buffer.from(content, "base64")), cipher.final()]).toString("utf8"))); }
 export function encryptPayload(payload: MailPayload, value?: string) { return encryptValue(payload, mailPayloadSchema, value); }
 export function decryptPayload(value: string, secret?: string): MailPayload { return decryptValue(value, mailPayloadSchema, secret); }
+export type InvitationPayloadFailureReason = "PAYLOAD_DECRYPT_OR_SCHEMA_FAILED" | "PAYLOAD_LINK_INVALID" | "PAYLOAD_RECIPIENT_MISMATCH" | "PAYLOAD_ORIGIN_MISMATCH" | "PAYLOAD_PATH_OR_QUERY_MISMATCH" | "PAYLOAD_TOKEN_MISSING" | "PAYLOAD_TOKEN_HASH_MISMATCH";
+export type InvitationPayloadValidation =
+    | { valid: true; payload: MailPayload }
+    | { valid: false; reason: InvitationPayloadFailureReason };
+export function validateInvitationPayload(value: string, recipient: string, origin: string, expectedTokenHash: string, secret?: string): InvitationPayloadValidation {
+    let payload: MailPayload;
+    try {
+        payload = decryptPayload(value, secret);
+    }
+    catch {
+        return { valid: false, reason: "PAYLOAD_DECRYPT_OR_SCHEMA_FAILED" };
+    }
+    let link: URL;
+    try {
+        link = new URL(payload.link);
+    }
+    catch {
+        return { valid: false, reason: "PAYLOAD_LINK_INVALID" };
+    }
+    if (payload.to !== recipient)
+        return { valid: false, reason: "PAYLOAD_RECIPIENT_MISMATCH" };
+    if (link.origin !== origin)
+        return { valid: false, reason: "PAYLOAD_ORIGIN_MISMATCH" };
+    if (link.pathname !== "/invitations/accept" || link.search)
+        return { valid: false, reason: "PAYLOAD_PATH_OR_QUERY_MISMATCH" };
+    const token = new URLSearchParams(link.hash.slice(1)).get("token");
+    if (!token)
+        return { valid: false, reason: "PAYLOAD_TOKEN_MISSING" };
+    if (tokenHash(token) !== expectedTokenHash)
+        return { valid: false, reason: "PAYLOAD_TOKEN_HASH_MISMATCH" };
+    return { valid: true, payload };
+}
 export function encryptVerificationPayload(payload: VerificationMailPayload, value?: string) { return encryptValue(payload, verificationMailPayloadSchema, value); }
 export function decryptVerificationPayload(value: string, secret?: string): VerificationMailPayload { return decryptValue(value, verificationMailPayloadSchema, secret); }
 export function encryptPasswordResetPayload(payload: PasswordResetMailPayload, value?: string) { return encryptValue(payload, passwordResetMailPayloadSchema, value); }
@@ -46,4 +78,12 @@ export function mailFailure(error: unknown) { const e = error as {
 }; if (e?.code === "EAUTH" || e?.responseCode === 535)
     return { code: "SMTP_AUTHENTICATION_FAILED", retry: false }; if (e?.responseCode && e.responseCode >= 500)
     return { code: "SMTP_PERMANENT_REJECTION", retry: false }; return { code: e?.code === "ETIMEDOUT" ? "SMTP_TIMEOUT" : "SMTP_TEMPORARILY_UNAVAILABLE", retry: true }; }
+export function smtpFailureDiagnostics(error: unknown) {
+    if (typeof error !== "object" || error === null || !("responseCode" in error))
+        return {};
+    const responseCode = error.responseCode;
+    return typeof responseCode === "number" && Number.isInteger(responseCode) && responseCode >= 100 && responseCode <= 599
+        ? { smtpResponseCode: responseCode }
+        : {};
+}
 export function retryDelay(attempt: number) { return Math.min(900000, 60000 * 2 ** Math.max(0, attempt - 1)); }

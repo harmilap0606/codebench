@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
-import { decryptPayload, decryptPasswordResetPayload, decryptVerificationPayload, publicOrigin, tokenHash, mailFailure, retryDelay } from "../lib/invitations/core";
+import { decryptPasswordResetPayload, decryptVerificationPayload, publicOrigin, tokenHash, mailFailure, retryDelay, smtpFailureDiagnostics, validateInvitationPayload } from "../lib/invitations/core";
 import { gmailTransport, invitationMessage, passwordResetMessage, verificationMessage } from "../lib/server/mailer";
 import { checkConnectionUrl } from "./db-safety.mjs";
 const db = new PrismaClient(), owner = randomUUID();
@@ -35,17 +35,13 @@ async function deliver(id: string, origin: string, sender: ReturnType<typeof gma
         await record("CANCELLED", "INVITATION_NO_LONGER_ELIGIBLE");
         return;
     }
-    let payload;
-    try {
-        payload = decryptPayload(job.encryptedPayload);
-        const link = new URL(payload.link), token = new URLSearchParams(link.hash.slice(1)).get("token");
-        if (payload.to !== inv.email || link.origin !== origin || link.pathname !== "/invitations/accept" || link.search || !token || tokenHash(token) !== inv.tokenHash)
-            throw Error();
-    }
-    catch {
+    const validation = validateInvitationPayload(job.encryptedPayload, inv.email, origin, inv.tokenHash);
+    if (!validation.valid) {
+        console.error("Invitation payload validation failed.", { reason: validation.reason });
         await record("FAILED", "EMAIL_PAYLOAD_CONFIGURATION_ERROR");
         return;
     }
+    const payload = validation.payload;
     try {
         const info = await sender.transport.sendMail(invitationMessage(payload, sender.user, id));
         if (!info.accepted?.length) {
@@ -56,6 +52,7 @@ async function deliver(id: string, origin: string, sender: ReturnType<typeof gma
     }
     catch (error) {
         const failure = mailFailure(error);
+        console.error("Invitation SMTP delivery failed.", { code: failure.code, ...smtpFailureDiagnostics(error) });
         await record(failure.retry && job.attempts < 5 ? "RETRY" : "FAILED", failure.code);
     }
 }
@@ -96,6 +93,7 @@ async function deliverVerification(id: string, origin: string, sender: ReturnTyp
     }
     catch (error) {
         const failure = mailFailure(error);
+        console.error("Verification SMTP delivery failed.", { code: failure.code, ...smtpFailureDiagnostics(error) });
         await record(failure.retry && job.attempts < 5 ? "RETRY" : "FAILED", failure.code);
     }
 }
@@ -163,6 +161,7 @@ async function deliverPasswordReset(id: string, origin: string, sender: ReturnTy
         await record("SENT", null, info.messageId);
     } catch (error) {
         const failure = mailFailure(error);
+        console.error("Password-reset SMTP delivery failed.", { code: failure.code, ...smtpFailureDiagnostics(error) });
         await record(failure.retry && job.attempts < 5 ? "RETRY" : "FAILED", failure.code);
     }
 }

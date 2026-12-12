@@ -98,7 +98,7 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:3000. The product overview and practice editor can be opened without a database. Database-backed account and assessment workflows need a configured `APP_ORIGIN`, PostgreSQL, and the appropriate workers/providers. Registration and verification email require `MAIL_OUTBOX_KEY` and `MAIL_PUBLIC_ORIGIN` in the web environment; actual delivery additionally requires the mail worker with its SMTP configuration.
+Open http://127.0.0.1:3000. The product overview and practice editor can be opened without a database. Database-backed account and assessment workflows need a configured `APP_ORIGIN`, PostgreSQL, and the appropriate workers/providers. Registration and verification email require `MAIL_OUTBOX_KEY` and `MAIL_PUBLIC_ORIGIN` in the web environment; actual delivery additionally requires the mail worker with its SMTP configuration. Mail-worker diagnostics log fixed invitation-payload failure reasons and numeric SMTP response codes only; raw provider replies, addresses, tokens, and secrets are not logged.
 
 For a local PostgreSQL-backed team setup, follow [TEAM-HANDOVER.md](TEAM-HANDOVER.md). For the shared Aiven configuration, follow [TEAM-AIVEN.md](TEAM-AIVEN.md); its documented web address is http://127.0.0.1:3001. Keep private environment files and certificates out of source control.
 
