@@ -28,11 +28,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Install and qualify the runner, or enable the verified profile.
+        description: Install, re-qualify, or enable the verified profile.
         required: true
         type: choice
         options:
           - install
+          - qualify
           - enable
         default: install
 

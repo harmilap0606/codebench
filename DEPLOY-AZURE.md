@@ -93,10 +93,10 @@ The existing public domain must be confirmed before setting `APP_DOMAIN`. DNS an
 
 ## 5. Isolated multi-file project runner
 
-The project runner is deployed separately from the standard app/Judge0 build. Its GitHub workflow runs focused service tests on runner-only changes and offers a manual `install` or `enable` operation. It never builds or pulls Judge0 images and never starts a stopped VM.
+The project runner is deployed separately from the standard app/Judge0 build. Its GitHub workflow runs focused service tests on runner-only changes and offers manual `install`, `qualify`, and `enable` operations. It never builds or pulls Judge0 images and never starts a stopped VM.
 
 1. Prepare the five runner Key Vault secrets above. The server secret must pin `node24-react-vite-v1` to the exact local image ID already installed on the VM. The initial client secret needs the private HTTPS URL and bearer token, but must leave `PROJECT_RUNTIME_IMAGE_DIGESTS` empty and `PROJECT_RUNTIME_VERIFIED_PROFILES` blank.
-2. Dispatch **CodeBench project-runner maintenance** in `workflow_dispatch` mode `install`. This installs the systemd runner, starts the private proxy, and runs only synthetic React grading/PTY checks. It does not restart the web or worker containers.
+2. Dispatch **CodeBench project-runner maintenance** in `workflow_dispatch` mode `install`. This installs the systemd runner, starts the private proxy, and runs only synthetic React grading/PTY checks. It does not restart the web or worker containers. If a proxy/config issue needs correction, use `qualify` to re-run synthetic checks without replacing the runner or restarting app workers.
 3. Only if qualification passes, update `codebench-project-runner-client-env` with the exact image ID in `PROJECT_RUNTIME_IMAGE_DIGESTS` and `node24-react-vite-v1` in `PROJECT_RUNTIME_VERIFIED_PROFILES`. Dispatch the same workflow in `enable` mode. It waits for active assessment validations to drain and recreates only `web` and `validation-worker`.
 
 The runner uses system Docker and gVisor; it does not change Judge0 settings or containers. `grading-worker` is intentionally left untouched, so this rollout restores recruiter-side multi-file validation only. Candidate project grading remains unavailable until a separately approved `grading-worker` rollout.

@@ -80,7 +80,9 @@ services:
         max-size: "20m"
         max-file: "3"
     networks:
-      - app-backend
+      app-backend:
+        aliases:
+          - codebench-project-runner-proxy
 
   caddy:
     image: caddy:2-alpine

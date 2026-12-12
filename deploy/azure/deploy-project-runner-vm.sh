@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-mode="${1:?Usage: deploy-project-runner-vm.sh <install|enable> <commit-sha>}"
-release_ref="${2:?Usage: deploy-project-runner-vm.sh <install|enable> <commit-sha>}"
-if [[ ! "$mode" =~ ^(install|enable)$ || ! "$release_ref" =~ ^([0-9a-f]{40}|main)$ ]]; then
+mode="${1:?Usage: deploy-project-runner-vm.sh <install|qualify|enable> <commit-sha>}"
+release_ref="${2:?Usage: deploy-project-runner-vm.sh <install|qualify|enable> <commit-sha>}"
+if [[ ! "$mode" =~ ^(install|qualify|enable)$ || ! "$release_ref" =~ ^([0-9a-f]{40}|main)$ ]]; then
   echo "Invalid project-runner deployment request." >&2
   exit 2
 fi
@@ -177,9 +177,16 @@ if [[ "$mode" == "install" ]]; then
     echo "Project runner did not become healthy on the private host-gateway address." >&2
     exit 1
   fi
+else
+  if ! systemctl is-active --quiet codebench-project-runner || ! curl --fail --silent http://172.17.0.1:8080/healthz >/dev/null; then
+    echo "The existing project-runner service is unavailable; refusing to qualify it." >&2
+    exit 1
+  fi
+fi
 
+if [[ "$mode" != "enable" ]]; then
   compose pull project-runner-proxy
-  compose up -d --no-deps project-runner-proxy
+  compose up -d --force-recreate --no-deps project-runner-proxy
   proxy_id="$(compose ps -q project-runner-proxy)"
   proxy_healthy=false
   for _ in $(seq 1 30); do
@@ -207,7 +214,11 @@ if [[ "$mode" == "install" ]]; then
     --volume /etc/codebench/project-runner-ca.pem:/run/secrets/project-runner-ca.pem:ro \
     "$app_image" node scripts/project-runtime-qualification.mjs
 
-  echo "Runner service and synthetic qualification passed; application workers remain unchanged."
+  if [[ "$mode" == "install" ]]; then
+    echo "Runner service and synthetic qualification passed; application workers remain unchanged."
+  else
+    echo "Repeated synthetic qualification passed; application workers remain unchanged."
+  fi
   echo "After recording the verified profile in Key Vault, invoke this script with enable to restart only web and validation-worker."
   exit 0
 fi
