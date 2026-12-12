@@ -1,0 +1,12 @@
+:8443 {
+	tls /run/secrets/project-runner-cert.pem /run/secrets/project-runner-key.pem
+
+	@codebench remote_ip 172.18.0.0/16 127.0.0.1/32
+	handle @codebench {
+		reverse_proxy host.docker.internal:8080
+	}
+
+	handle {
+		respond "Forbidden" 403
+	}
+}

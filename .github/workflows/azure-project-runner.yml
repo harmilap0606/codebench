@@ -1,0 +1,122 @@
+name: CodeBench project-runner maintenance
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/azure-cicd.yml'
+      - '.github/workflows/azure-project-runner.yml'
+      - 'DEPLOY-AZURE.md'
+      - 'compose.production.yaml'
+      - 'deploy/azure/deploy-project-runner-vm.sh'
+      - 'deploy/azure/deploy-vm.sh'
+      - 'deploy/azure/project-runner*'
+      - 'services/project-runner/**'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/azure-cicd.yml'
+      - '.github/workflows/azure-project-runner.yml'
+      - 'DEPLOY-AZURE.md'
+      - 'compose.production.yaml'
+      - 'deploy/azure/deploy-project-runner-vm.sh'
+      - 'deploy/azure/deploy-vm.sh'
+      - 'deploy/azure/project-runner*'
+      - 'services/project-runner/**'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install and qualify the runner, or enable the verified profile.
+        required: true
+        type: choice
+        options:
+          - install
+          - enable
+        default: install
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codebench-project-runner
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test project-runner service
+        run: npm test --prefix services/project-runner
+      - name: Check deployment shell syntax
+        run: bash -n deploy/azure/deploy-project-runner-vm.sh deploy/azure/deploy-vm.sh
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      VM_RESOURCE_GROUP: ${{ vars.AZURE_VM_RESOURCE_GROUP }}
+      VM_NAME: ${{ vars.AZURE_VM_NAME }}
+      MODE: ${{ inputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Azure deployment variables
+        shell: bash
+        run: |
+          for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID VM_RESOURCE_GROUP VM_NAME; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Missing repository variable for $name." >&2
+              exit 1
+            fi
+          done
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Require the VM to be running
+        id: vm-state
+        shell: bash
+        run: |
+          state="$(az vm get-instance-view \
+            --resource-group "$VM_RESOURCE_GROUP" \
+            --name "$VM_NAME" \
+            --query "instanceView.statuses[?starts_with(code, 'PowerState/')].displayStatus | [0]" \
+            --output tsv)"
+          if [[ "$state" != "VM running" ]]; then
+            echo "The VM is not running; this workflow will not start it." >&2
+            exit 1
+          fi
+
+      - name: Run the runner-only VM deployment
+        shell: bash
+        run: |
+          if [[ ! "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Unexpected commit SHA." >&2
+            exit 1
+          fi
+          deploy_script="$(cat deploy/azure/deploy-project-runner-vm.sh)"
+          encoded_script="$(printf '%s' "$deploy_script" | base64 -w0)"
+          remote_script="printf '%s' '$encoded_script' | base64 -d > /tmp/codebench-project-runner-deploy.sh && chmod 0700 /tmp/codebench-project-runner-deploy.sh && bash /tmp/codebench-project-runner-deploy.sh '$MODE' '$GITHUB_SHA'; result=\$?; rm -f /tmp/codebench-project-runner-deploy.sh; exit \$result"
+          az vm run-command invoke \
+            --resource-group "$VM_RESOURCE_GROUP" \
+            --name "$VM_NAME" \
+            --command-id RunShellScript \
+            --scripts "$remote_script" \
+            --query "value[0].message" \
+            --output tsv

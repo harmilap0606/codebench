@@ -4,6 +4,15 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - '.github/workflows/azure-cicd.yml'
+      - '.github/workflows/azure-project-runner.yml'
+      - 'DEPLOY-AZURE.md'
+      - 'compose.production.yaml'
+      - 'deploy/azure/deploy-project-runner-vm.sh'
+      - 'deploy/azure/deploy-vm.sh'
+      - 'deploy/azure/project-runner*'
+      - 'services/project-runner/**'
   pull_request:
     branches:
       - main
