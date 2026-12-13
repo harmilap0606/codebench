@@ -1,5 +1,5 @@
-:8443 {
-	tls /run/secrets/project-runner-cert.pem /run/secrets/project-runner-key.pem
+https://codebench-project-runner-proxy:8443 {
+	tls /etc/caddy/project-runner-cert.pem /etc/caddy/project-runner-key.pem
 
 	@codebench remote_ip 172.18.0.0/16 127.0.0.1/32
 	handle @codebench {

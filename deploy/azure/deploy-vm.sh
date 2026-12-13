@@ -46,6 +46,10 @@ secret_map=(
   "codebench-migrations-env:migrations.env"
   "codebench-judge0-conf:judge0.conf"
   "codebench-aiven-ca:aiven-ca.pem"
+  "codebench-project-runner-ca:project-runner-ca.pem"
+  "codebench-project-runner-cert:project-runner-cert.pem"
+  "codebench-project-runner-key:project-runner-key.pem"
+  "codebench-project-runner-env:project-runner.env"
 )
 for entry in "${secret_map[@]}"; do
   secret_name="${entry%%:*}"
@@ -67,7 +71,7 @@ done
 printf 'APP_DOMAIN=%s\n' "$APP_DOMAIN" > /etc/codebench/public.env
 chmod 0600 /etc/codebench/public.env
 
-for file in app.env execution.env ai.env mail.env migrations.env judge0.conf aiven-ca.pem; do
+for file in app.env execution.env ai.env mail.env migrations.env judge0.conf aiven-ca.pem project-runner-ca.pem project-runner-cert.pem project-runner-key.pem project-runner.env; do
   if [[ ! -s "/etc/codebench/$file" ]]; then
     echo "Missing or empty /etc/codebench/$file after Key Vault download." >&2
     exit 1
@@ -79,10 +83,12 @@ mkdir -p "$release_dir"
 raw_base="https://raw.githubusercontent.com/$CODEBENCH_REPOSITORY/$release_ref"
 curl --fail --silent --show-error --location "$raw_base/compose.production.yaml" -o "$release_dir/compose.production.yaml"
 curl --fail --silent --show-error --location "$raw_base/deploy/azure/Caddyfile" -o "$release_dir/Caddyfile"
+curl --fail --silent --show-error --location "$raw_base/deploy/azure/project-runner.Caddyfile" -o "$release_dir/project-runner.Caddyfile"
+curl --fail --silent --show-error --location "$raw_base/deploy/azure/setup-project-runner.sh" -o "$release_dir/setup-project-runner.sh"
 curl --fail --silent --show-error --location "$raw_base/deploy/azure/deploy-latest.sh" -o "$release_dir/deploy-latest.sh"
 curl --fail --silent --show-error --location "$raw_base/deploy/azure/codebench-deploy-latest.service" -o "$release_dir/codebench-deploy-latest.service"
-chmod 0644 "$release_dir/compose.production.yaml" "$release_dir/Caddyfile" "$release_dir/codebench-deploy-latest.service"
-chmod 0755 "$release_dir/deploy-latest.sh"
+chmod 0644 "$release_dir/compose.production.yaml" "$release_dir/Caddyfile" "$release_dir/project-runner.Caddyfile" "$release_dir/codebench-deploy-latest.service"
+chmod 0755 "$release_dir/deploy-latest.sh" "$release_dir/setup-project-runner.sh"
 
 cat > "$release_dir/release.env" <<EOF
 ACR_LOGIN_SERVER=$ACR_LOGIN_SERVER
@@ -98,6 +104,10 @@ compose() {
 compose config --quiet
 compose pull
 compose run --rm migrate status
+
+if ! systemctl is-active --quiet codebench-project-runner.service; then
+  "$release_dir/setup-project-runner.sh" "$release_ref"
+fi
 
 previous_release=""
 if [[ -s /opt/codebench/current-release ]]; then
