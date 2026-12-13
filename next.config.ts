@@ -1,7 +1,13 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
-  allowedDevOrigins: ["127.0.0.1", "rahul-victus.tail931157.ts.net"],
+  allowedDevOrigins: [
+    "127.0.0.1",
+    "localhost",
+    "**.run.app",
+    "*.run.app",
+    "rahul-victus.tail931157.ts.net",
+  ],
   poweredByHeader: false,
   experimental: {
     agentUpgrade: "security",
@@ -16,7 +22,7 @@ const config: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
         ],
       },

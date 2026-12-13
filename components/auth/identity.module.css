@@ -2378,3 +2378,169 @@
     display: none;
   }
 }
+
+/* Monochrome pixel-editorial overrides for identity, recovery & portal views */
+.shell,
+.authShell,
+.appShell {
+  font-family: var(--font-mono);
+  background: var(--canvas);
+  color: var(--text);
+}
+
+.shell > .header {
+  border-bottom: 1px solid var(--border);
+}
+
+.shell .brand {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.authShell::before {
+  background:
+    linear-gradient(to right, rgba(10, 10, 10, 0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(to bottom, rgba(10, 10, 10, 0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--canvas-alt);
+  border-left: 1px solid var(--border);
+}
+
+:global(html[data-theme="dark"]) .authShell::before {
+  background:
+    linear-gradient(to right, rgba(242, 242, 242, 0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(to bottom, rgba(242, 242, 242, 0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--canvas-alt);
+  border-left: 1px solid var(--border);
+}
+
+.shell > .card,
+.authShell > .card,
+.appShell .summaryCard,
+.appShell .assignmentCard,
+.appShell .organizationCard,
+.appShell .panel,
+.appShell .card,
+.appShell .appearanceCard,
+:global(html[data-theme="light"]) .shell > .card,
+:global(html[data-theme="light"]) .appShell .summaryCard,
+:global(html[data-theme="light"]) .appShell .assignmentCard,
+:global(html[data-theme="light"]) .appShell .organizationCard,
+:global(html[data-theme="light"]) .appShell .panel,
+:global(html[data-theme="light"]) .appShell .card,
+:global(html[data-theme="light"]) .appShell .appearanceCard {
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.shell h1,
+.shell h2,
+.authShell h1,
+.authShell h2,
+.appShell h1,
+.appShell h2,
+.appShell h3,
+.appShell .pageTitle,
+.appShell .cardTitle {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.shell .pageEyebrow {
+  font-family: var(--font-mono);
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.shell .input,
+.shell .select,
+.shell .button,
+.shell .notice,
+.authShell .input,
+.authShell .select,
+.appShell .input,
+.appShell .select,
+.authShell .button,
+.appShell .button,
+.authShell .notice,
+.appShell .notice,
+.appShell .themeOptions button,
+.appShell .badge,
+.appShell .pill {
+  border-radius: 3px;
+  font-family: var(--font-mono);
+}
+
+.shell .input,
+.shell .select {
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.shell .input:focus,
+.shell .select:focus {
+  border-color: var(--text);
+  outline: none;
+  box-shadow: none;
+}
+
+.shell .button:not(.secondary),
+.authShell .button:not(.secondary),
+.appShell .button:not(.secondary),
+:global(html[data-theme="light"]) .shell .button:not(.secondary),
+:global(html[data-theme="light"]) .appShell .button:not(.secondary) {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
+}
+
+.shell .button:not(.secondary):hover:not(:disabled),
+.authShell .button:not(.secondary):hover:not(:disabled),
+.appShell .button:not(.secondary):hover:not(:disabled),
+:global(html[data-theme="light"]) .shell .button:not(.secondary):hover:not(:disabled),
+:global(html[data-theme="light"]) .appShell .button:not(.secondary):hover:not(:disabled) {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  opacity: 0.88;
+}
+
+.shell .secondary,
+.authShell .secondary,
+.appShell .secondary,
+:global(html[data-theme="light"]) .appShell .navLogout .secondary {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.shell .secondary:hover:not(:disabled),
+.authShell .secondary:hover:not(:disabled),
+.appShell .secondary:hover:not(:disabled),
+:global(html[data-theme="light"]) .appShell .navLogout .secondary:hover:not(:disabled) {
+  border-color: var(--border-hover);
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.shell .muted a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:global(html[data-theme="light"]) .appShell .overviewEyebrow,
+:global(html[data-theme="light"]) .appShell .pageEyebrow,
+:global(html[data-theme="light"]) .appShell .feedback {
+  color: var(--muted);
+}
+

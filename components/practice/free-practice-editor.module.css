@@ -1,26 +1,24 @@
 /* ============================================================
    Free Practice Code Editor (/practice/workspace)
-   Matches ExamWorkspace layout + landing-theme.css tokens
+   Monochrome Pixel-Editorial Tokens
    ============================================================ */
 
 .page {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: transparent;
+  background: var(--bg);
   color: var(--text);
 }
 
-/* ── Top Bar (matches exam-workspace) ── */
 .topBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 12px 24px;
-  border-bottom: 1.5px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 84%, transparent);
-  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--surface);
   position: sticky;
   top: 0;
   z-index: 30;
@@ -38,9 +36,10 @@
   align-items: center;
   gap: 9px;
   color: var(--text);
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
   text-decoration: none;
   flex-shrink: 0;
 }
@@ -50,11 +49,11 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 3px;
   background: var(--green);
   color: var(--on-green);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .titleGroup {
@@ -63,16 +62,17 @@
 
 .titleGroup h1 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--heading-main);
   line-height: 1.2;
 }
 
 .titleGroup p {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-soft);
 }
 
@@ -89,22 +89,21 @@
   gap: 6px;
   min-height: 36px;
   padding: 6px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--syn-var);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
   text-decoration: none;
-  transition: border-color 0.15s ease, color 0.15s ease;
 }
 
 .backLink:hover {
-  border-color: var(--green);
+  background: var(--surface-2);
   color: var(--green-ink);
 }
 
-/* ── Main Container ── */
 .main {
   flex: 1;
   width: 100%;
@@ -122,19 +121,18 @@
   flex-wrap: wrap;
   margin-bottom: 18px;
   padding: 12px 16px;
-  border: 1px solid color-mix(in srgb, var(--green) 26%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--green) 7%, var(--surface));
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
   color: var(--text-soft);
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.5;
 }
 
 .notice strong {
-  color: var(--green-ink);
+  color: var(--text);
 }
 
-/* ── Split Workspace Grid ── */
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.9fr);
@@ -143,18 +141,12 @@
 }
 
 .panel {
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 94%, white);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
   overflow: hidden;
 }
 
-:global(html[data-theme="dark"]) .panel,
-:global(html[data-theme="dark"]) .sidePanel {
-  background: #111714;
-}
-
-/* ── Editor Toolbar ── */
 .toolbar {
   display: flex;
   align-items: center;
@@ -163,7 +155,7 @@
   flex-wrap: wrap;
   padding: 11px 16px;
   border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+  background: var(--surface-2);
 }
 
 .langGroup {
@@ -173,33 +165,33 @@
 }
 
 .langLabel {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--syn-var);
 }
 
 .language {
   height: 36px;
   min-height: 36px;
   padding: 0 32px 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
   background-color: var(--surface);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%235b6860' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23525252' stroke-width='1.75' stroke-linecap='square'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 10px center;
   appearance: none;
   -webkit-appearance: none;
   color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
   outline: none;
 }
 
 .language:focus {
-  border-color: var(--green);
+  border-color: var(--text);
 }
 
 .language option {
@@ -209,13 +201,13 @@
 
 .saveStatus {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--text-soft);
 }
 
 .saveStatusSaved {
-  color: var(--green-ink);
+  color: var(--status-pass);
 }
 
 .editor {
@@ -226,7 +218,7 @@
 .editorLoading {
   padding: 24px;
   color: var(--text-soft);
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .actions {
@@ -241,9 +233,9 @@
 
 .runMeta {
   margin: 0;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--text-soft);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .runButton {
@@ -254,40 +246,36 @@
   height: 40px;
   min-height: 40px;
   padding: 0 20px;
-  border: 1.5px solid var(--green);
-  border-radius: 10px;
+  border: 1px solid var(--green);
+  border-radius: 3px;
   background: var(--green);
   color: var(--on-green);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .runButton:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--green) 86%, black);
-  transform: translateY(-1px);
+  background: var(--green-hover);
 }
 
 .runButton:disabled {
   opacity: 0.48;
   cursor: not-allowed;
-  transform: none;
 }
 
 .error {
   margin: 12px 16px 0;
   padding: 11px 14px;
-  border: 1.5px solid color-mix(in srgb, #e53e3e 35%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, #e53e3e 8%, var(--surface));
-  color: #e53e3e;
-  font-size: 13px;
+  border: 1px solid var(--status-danger);
+  border-radius: 3px;
+  background: var(--surface-2);
+  color: var(--status-danger);
+  font-size: 12.5px;
   font-weight: 600;
 }
 
-/* ── Right Pane (Stdin + Output) ── */
 .sideColumn {
   display: grid;
   gap: 16px;
@@ -295,10 +283,9 @@
 
 .sidePanel {
   padding: 20px 22px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
   background: var(--surface);
-  box-shadow: var(--shadow-soft);
 }
 
 .sideHead {
@@ -312,10 +299,11 @@
 .sideHead h2,
 .sideHead label {
   margin: 0;
-  font-size: 13.5px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--heading-sub);
 }
 
 .metricsRow {
@@ -326,12 +314,12 @@
 
 .metricChip {
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: 2px;
   border: 1px solid var(--border);
   background: var(--surface-2);
-  color: var(--text-soft);
+  color: var(--syn-num);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -341,38 +329,37 @@
   width: 100%;
   min-height: 110px;
   padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
   background: var(--surface-2);
   color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
   line-height: 1.55;
   resize: vertical;
   outline: none;
 }
 
 .stdin:focus {
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 14%, transparent);
+  border-color: var(--text);
 }
 
 .resultLabel {
   margin: 14px 0 6px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: var(--text-soft);
+  color: var(--syn-var);
 }
 
 .output {
   margin: 0;
   padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 3px;
   background: var(--surface-2);
   color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -380,9 +367,9 @@
 }
 
 .diagnostic {
-  border-color: color-mix(in srgb, #e53e3e 35%, transparent);
-  background: color-mix(in srgb, #e53e3e 7%, var(--surface-2));
-  color: #e53e3e;
+  border-color: var(--status-danger);
+  background: var(--surface-2);
+  color: var(--status-danger);
   min-height: 60px;
 }
 

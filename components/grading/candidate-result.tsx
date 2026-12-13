@@ -49,11 +49,6 @@ export default function CandidateResult({ attemptId }: { attemptId: string }) {
         </span>
       </div>
 
-      <details className={s.rules}>
-        <summary>How marks are calculated</summary>
-        <p>{SCORING_NOTICE}</p>
-      </details>
-
       {error && (
         <p role="alert" className={s.error}>
           {error}

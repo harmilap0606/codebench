@@ -1,5 +1,5 @@
 /* ============================================================
-   Practice Studio (/practice) — Architectural Workspace Layout
+   Practice Studio (/practice) — Monochrome Pixel-Editorial Layout
    ============================================================ */
 
 .wrap {
@@ -9,36 +9,39 @@
 .head {
   padding-bottom: 24px;
   margin-bottom: 28px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-strong);
 }
 
 .eyebrow {
   margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--green-ink);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--syn-kw);
 }
 
 .title {
-  margin: 0 0 10px;
+  margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.95rem, 3.6vw, 2.75rem);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  color: var(--text);
-  line-height: 1.07;
-  text-wrap: balance;
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--heading-main);
+  line-height: 1.08;
 }
 
 .sub {
   margin: 0;
   max-width: 58ch;
-  font-size: 15.5px;
+  font-size: 14px;
   color: var(--text-soft);
   line-height: 1.6;
 }
 
-/* Immediate Obsidian Workspace Launcher */
+/* Inverted Monochrome Workspace Launcher */
 .launcher {
   display: flex;
   align-items: center;
@@ -46,14 +49,16 @@
   gap: 24px 36px;
   flex-wrap: wrap;
   margin-bottom: 40px;
-  padding: 28px 32px;
-  border-radius: 14px;
-  border: 1px solid rgba(243, 245, 242, 0.12);
-  background:
-    radial-gradient(ellipse 65% 85% at 92% 18%, rgba(34, 197, 139, 0.22), transparent 60%),
-    linear-gradient(135deg, #090e0b 0%, #102018 58%, #0c1712 100%);
-  color: #f4f7f4;
-  box-shadow: var(--shadow);
+  padding: 28px 30px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  background: #0a0a0a;
+  color: #f4f4f4;
+}
+
+:global(html[data-theme="dark"]) .launcher {
+  background: #161616;
+  border-color: rgba(255, 255, 255, 0.24);
 }
 
 .launcherCopy {
@@ -63,26 +68,29 @@
 .launcherKicker {
   display: inline-block;
   margin-bottom: 8px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #6ee7b7;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #4eb8a6;
 }
 
 .launcher h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
-  font-weight: 700;
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  font-weight: 400;
   line-height: 1.18;
-  letter-spacing: -0.03em;
-  color: #f6f8f6;
+  text-transform: uppercase;
+  color: #ffffff;
 }
 
 .launcher p {
   margin: 8px 0 0;
-  font-size: 14.5px;
+  font-size: 13.5px;
   line-height: 1.6;
-  color: rgba(243, 245, 242, 0.74);
+  color: #b5b5b5;
 }
 
 .launcherMeta {
@@ -96,26 +104,25 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  height: 44px;
+  height: 42px;
   padding: 0 20px;
-  border-radius: 10px;
-  background: #f4f0e6;
-  color: #111915;
-  font-size: 14px;
-  font-weight: 700;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #0a0a0a;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.16s ease, transform 0.16s ease;
 }
 
 .launcherBtn:hover {
-  background: #ffffff;
-  transform: translateY(-1px);
+  background: #e5e5e5;
 }
 
 .launcherNote {
   font-size: 12px;
-  color: rgba(243, 245, 242, 0.62);
+  color: #a3a3a3;
 }
 
 /* Section head */
@@ -131,14 +138,15 @@
 .sectionHead h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: 19px;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--heading-sub);
 }
 
 .sectionHead p {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-soft);
 }
 
@@ -159,22 +167,14 @@
   flex-direction: column;
   min-width: 0;
   padding: 24px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 94%, white);
-}
-
-:global(html[data-theme="dark"]) .planCard {
-  background: #111714;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
 }
 
 .planCardFeatured {
-  border-color: color-mix(in srgb, var(--green) 50%, var(--border));
-  background: color-mix(in srgb, var(--green) 5%, color-mix(in srgb, var(--surface) 95%, white));
-}
-
-:global(html[data-theme="dark"]) .planCardFeatured {
-  background: color-mix(in srgb, var(--green) 8%, #111714);
+  border-color: var(--text);
+  background: var(--surface);
 }
 
 .planTop {
@@ -191,28 +191,32 @@
 .planName {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  color: var(--text);
+  font-size: 18px;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--heading-sub);
 }
 
 .planStatusLive {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--green-ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--status-pass);
 }
 
 .planStatusSoon {
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-weight: 600;
+  text-transform: uppercase;
   color: var(--text-soft);
 }
 
 .planTagline {
   margin: 6px 0 0;
   min-height: 40px;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text-soft);
   line-height: 1.5;
 }
@@ -227,12 +231,10 @@
 
 .planPrice {
   font-family: var(--font-display);
-  font-size: clamp(26px, 2.8vw, 34px);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-  line-height: 1.08;
+  font-size: clamp(24px, 2.5vw, 32px);
+  font-weight: 400;
+  color: var(--syn-num);
+  line-height: 1.05;
 }
 
 .planPriceUnit {
@@ -246,22 +248,21 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 44px;
+  min-height: 42px;
   padding: 10px 16px;
-  border: 1.5px solid var(--green);
-  border-radius: 10px;
+  border: 1px solid var(--green);
+  border-radius: 3px;
   background: var(--green);
   color: var(--on-green);
-  font-size: 13.5px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
   text-decoration: none;
   text-align: center;
-  transition: background-color 0.16s ease, transform 0.16s ease;
 }
 
 .planButton:hover {
-  background: color-mix(in srgb, var(--green) 86%, black);
-  transform: translateY(-1px);
+  background: var(--green-hover);
 }
 
 .planButtonSoon {
@@ -270,14 +271,15 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 44px;
+  min-height: 42px;
   padding: 10px 16px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 3px;
   background: var(--surface-2);
   color: var(--text-soft);
-  font-size: 13.5px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
   text-align: center;
 }
 
@@ -297,8 +299,8 @@
 .planIncludes {
   margin: 0 0 12px;
   font-size: 12px;
-  font-weight: 700;
-  color: var(--text);
+  font-weight: 600;
+  color: var(--syn-var);
 }
 
 .planFeatures {
@@ -313,7 +315,7 @@
   display: flex;
   align-items: flex-start;
   gap: 9px;
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.5;
   color: var(--text-soft);
 }
@@ -321,7 +323,7 @@
 .checkIcon {
   display: inline-grid;
   place-items: center;
-  color: var(--green-ink);
+  color: var(--status-pass);
   margin-top: 2px;
   flex-shrink: 0;
 }
@@ -330,7 +332,7 @@
   margin: 24px 0 0;
   padding-top: 18px;
   border-top: 1px solid var(--border);
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--text-soft);
   line-height: 1.6;
 }

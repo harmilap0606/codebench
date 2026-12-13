@@ -1,152 +1,176 @@
 /* ============================================================
-   Platform Administration (/admin) — landing-theme.css tokens
+   Platform Administration (/admin) — Monochrome Pixel-Editorial
    ============================================================ */
 
 .wrap {
-  padding-bottom: 60px;
+  padding-bottom: 32px;
 }
 
-/* ── Page Header ── */
 .head {
-  margin-bottom: 32px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-strong);
 }
 
 .eyebrow {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--green-ink);
+  color: var(--syn-kw);
 }
 
 .title {
-  margin: 0 0 8px;
-  font-size: clamp(26px, 3.8vw, 38px);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  color: var(--text);
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.8vw, 30px);
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--heading-main);
   line-height: 1.08;
 }
 
 .sub {
   margin: 0;
   max-width: 680px;
-  font-size: 15px;
+  font-size: 13px;
   color: var(--text-soft);
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
-/* ── KPI Grid ── */
 .kpiGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 36px;
+  gap: 12px;
+  margin-bottom: 18px;
 }
 
 .kpiCard {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 24px;
-  border: 1.5px solid var(--border);
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 4px 20px color-mix(in srgb, var(--green) 4%, transparent);
+  gap: 5px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
 }
 
 .kpiCardHighlight {
-  border-color: color-mix(in srgb, var(--green) 40%, var(--border));
-  background: color-mix(in srgb, var(--green) 10%, color-mix(in srgb, var(--surface) 88%, transparent));
-  backdrop-filter: blur(10px);
+  border-color: var(--text);
+  background: var(--surface-2);
 }
 
 .kpiLabel {
-  font-size: 11px;
-  font-weight: 800;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-soft);
+  color: var(--syn-var);
 }
 
 .kpiCardHighlight .kpiLabel {
-  color: var(--green-ink);
+  color: var(--syn-fn);
 }
 
 .kpiValue {
-  font-size: clamp(32px, 4vw, 42px);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.6vw, 28px);
+  font-weight: 400;
+  color: var(--syn-num);
   line-height: 1;
 }
 
 .kpiDetail {
-  font-size: 13px;
+  font-size: 11.5px;
   color: var(--text-soft);
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
-/* ── Section Heading ── */
 .sectionHead {
   margin: 0 0 18px;
 }
 
 .sectionHead h2 {
   margin: 0 0 4px;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: uppercase;
   color: var(--text);
 }
 
 .sectionHead p {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-soft);
   line-height: 1.55;
 }
 
-/* ── Two-column Forms Grid ── */
+.adminWorkbench {
+  display: grid;
+  grid-template-columns: minmax(300px, 0.72fr) minmax(0, 1.48fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.adminRail {
+  position: sticky;
+  top: 84px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.adminMain {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+}
+
 .formsGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
-  gap: 20px;
-  margin-bottom: 16px;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.adminRail .formsGrid {
+  grid-template-columns: 1fr;
+  margin-bottom: 0;
 }
 
 .card {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 28px;
-  border: 1.5px solid var(--border);
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--green) 4%, transparent);
+  padding: 16px 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
 }
 
 .cardHead {
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 
 .cardHead h3 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 400;
+  text-transform: uppercase;
   color: var(--text);
 }
 
 .cardHead p {
-  margin: 6px 0 0;
-  font-size: 13.5px;
+  margin: 4px 0 0;
+  font-size: 12px;
   color: var(--text-soft);
-  line-height: 1.55;
+  line-height: 1.45;
 }
 
 .form {
@@ -158,36 +182,35 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  margin-bottom: 18px;
+  gap: 5px;
+  margin-bottom: 12px;
 }
 
 .label {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--syn-var);
 }
 
 .input,
 .select {
   box-sizing: border-box;
   width: 100%;
-  min-height: 46px;
-  padding: 10px 14px;
-  border: 1.5px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
+  min-height: 42px;
+  padding: 9px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface-2);
   color: var(--text);
-  font: inherit;
-  font-size: 14px;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .input:focus,
 .select:focus {
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 16%, transparent);
+  border-color: var(--text);
+  background: var(--surface);
 }
 
 .input:disabled,
@@ -211,31 +234,27 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 44px;
+  min-height: 42px;
   padding: 10px 20px;
   border: 1px solid var(--green);
-  border-radius: 10px;
+  border-radius: 3px;
   background: var(--green);
   color: var(--on-green);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
 .button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--green) 86%, black);
-  transform: translateY(-1px);
+  background: var(--green-hover);
 }
 
 .button:disabled {
   opacity: 0.48;
   cursor: not-allowed;
-  transform: none;
 }
 
-/* ── Feedback banners ── */
 .feedback {
   margin-bottom: 32px;
 }
@@ -244,31 +263,29 @@
 .error {
   margin: 0;
   padding: 12px 16px;
-  border-radius: 14px;
-  font-size: 13.5px;
+  border-radius: 3px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.5;
 }
 
 .success {
-  border: 1.5px solid color-mix(in srgb, var(--green) 35%, transparent);
-  background: color-mix(in srgb, var(--green) 10%, var(--surface));
-  color: var(--green-ink);
+  border: 1px solid var(--status-pass);
+  background: var(--surface);
+  color: var(--status-pass);
 }
 
 .error {
-  border: 1.5px solid color-mix(in srgb, #e53e3e 35%, transparent);
-  background: color-mix(in srgb, #e53e3e 8%, var(--surface));
-  color: #e53e3e;
+  border: 1px solid var(--status-danger);
+  background: var(--surface);
+  color: var(--status-danger);
 }
 
-/* ── Memberships Panel ── */
 .panel {
-  padding: 28px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
   background: var(--surface);
-  box-shadow: var(--shadow-soft);
 }
 
 .panelHead {
@@ -282,15 +299,16 @@
 
 .panelHead h2 {
   margin: 0 0 4px;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: uppercase;
   color: var(--text);
 }
 
 .panelHead p {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text-soft);
 }
 
@@ -300,11 +318,11 @@
   min-height: 28px;
   padding: 4px 10px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--surface-2);
-  color: var(--text-soft);
+  color: var(--syn-num);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -323,15 +341,14 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding: 16px 18px;
+  padding: 15px 18px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 3px;
   background: var(--surface-2);
-  transition: border-color 0.15s ease;
 }
 
 .memberRow:hover {
-  border-color: color-mix(in srgb, var(--green) 35%, var(--border));
+  border-color: var(--border-strong);
 }
 
 .memberLeft {
@@ -345,15 +362,16 @@
 .avatar {
   display: grid;
   place-items: center;
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1.5px solid var(--border);
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
   background: var(--surface);
-  color: var(--green-ink);
-  font-size: 14px;
-  font-weight: 800;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .memberMeta {
@@ -371,25 +389,25 @@
 
 .memberNameRow strong {
   color: var(--text);
-  font-size: 14.5px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 600;
 }
 
 .orgPill {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border-radius: 6px;
-  border: 1px solid color-mix(in srgb, var(--green) 30%, transparent);
-  background: color-mix(in srgb, var(--green) 10%, var(--surface));
-  color: var(--green-ink);
-  font-size: 11.5px;
+  border-radius: 2px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--syn-str);
+  font-size: 11px;
   font-weight: 600;
 }
 
 .memberEmail {
   color: var(--text-soft);
-  font-size: 13px;
+  font-size: 12.5px;
   overflow-wrap: anywhere;
 }
 
@@ -404,22 +422,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
-  padding: 7px 14px;
-  border: 1px solid color-mix(in srgb, #e53e3e 35%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, #e53e3e 8%, var(--surface));
-  color: #e53e3e;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
+  min-height: 34px;
+  padding: 6px 13px;
+  border: 1px solid var(--status-danger);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--status-danger);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .revokeButton:hover:not(:disabled) {
-  border-color: #e53e3e;
-  background: #e53e3e;
+  background: var(--status-danger);
   color: #ffffff;
 }
 
@@ -429,62 +445,43 @@
 }
 
 .revokeError {
-  color: #e53e3e;
+  color: var(--status-danger);
   font-size: 12px;
   font-weight: 600;
 }
 
-/* ── Empty State ── */
 .emptyState {
   display: grid;
   justify-items: center;
   text-align: center;
   gap: 8px;
   padding: 40px 20px;
-  border: 1.5px dashed var(--border);
-  border-radius: 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 3px;
   background: var(--surface-2);
 }
 
 .emptyMark {
-  font-size: 24px;
-  color: var(--green-ink);
+  font-size: 22px;
+  color: var(--text);
 }
 
 .emptyState h3 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 15px;
+  text-transform: uppercase;
   color: var(--text);
 }
 
 .emptyState p {
   margin: 0;
   max-width: 420px;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text-soft);
   line-height: 1.55;
 }
 
-@media (max-width: 960px) {
-  .kpiGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 780px) {
-  .kpiGrid,
-  .formsGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .card,
-  .panel {
-    padding: 22px 18px;
-  }
-}
-
-/* ── Directory Tabs & Search Bar ── */
 .directoryBar {
   display: flex;
   align-items: center;
@@ -499,12 +496,11 @@
   align-items: center;
   flex-wrap: wrap;
   box-sizing: border-box;
-  min-height: 40px;
-  padding: 3px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
+  min-height: 38px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
   background: var(--surface-2);
-  gap: 2px;
+  overflow: hidden;
 }
 
 .tab {
@@ -512,17 +508,21 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 32px;
+  height: 36px;
   padding: 0 14px;
-  border-radius: 7px;
+  border-radius: 0;
   border: 0;
+  border-right: 1px solid var(--border);
   background: transparent;
   color: var(--text-soft);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tab:last-child {
+  border-right: 0;
 }
 
 .tab:hover {
@@ -530,8 +530,9 @@
 }
 
 .tab[data-active="true"] {
-  background: var(--text);
-  color: var(--bg);
+  background: var(--green);
+  color: var(--on-green);
+  font-weight: 600;
 }
 
 .searchWrap {
@@ -542,22 +543,20 @@
 
 .searchInput {
   width: 100%;
-  height: 40px;
+  height: 38px;
   box-sizing: border-box;
   padding: 0 14px 0 36px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
   background: var(--surface);
   color: var(--text);
-  font: inherit;
-  font-size: 13.5px;
+  font-family: var(--font-mono);
+  font-size: 13px;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .searchInput:focus {
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 15%, transparent);
+  border-color: var(--text);
 }
 
 .searchInput::placeholder {
@@ -566,42 +565,38 @@
 
 .searchIcon {
   position: absolute;
-  left: 13px;
+  left: 12px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-soft);
   pointer-events: none;
 }
 
-/* ── Status & Role Tags ── */
 .statusPill {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: 2px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-soft);
   font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .statusPillActive {
-  border-color: color-mix(in srgb, var(--green) 35%, transparent);
-  background: color-mix(in srgb, var(--green) 12%, var(--surface));
-  color: var(--green-ink);
+  border-color: var(--status-pass);
+  color: var(--status-pass);
 }
 
 .statusPillDisabled {
-  border-color: color-mix(in srgb, #e53e3e 35%, transparent);
-  background: color-mix(in srgb, #e53e3e 10%, var(--surface));
-  color: #e53e3e;
+  border-color: var(--status-danger);
+  color: var(--status-danger);
 }
 
-/* ── Row Actions & Inline Rename ── */
 .rowActions {
   display: inline-flex;
   align-items: center;
@@ -614,22 +609,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
-  padding: 7px 14px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  min-height: 34px;
+  padding: 6px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
   background: var(--surface);
   color: var(--text);
-  font: inherit;
-  font-size: 12.5px;
+  font-family: var(--font-mono);
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
 .secondaryButton:hover:not(:disabled) {
-  border-color: var(--green);
-  color: var(--green-ink);
+  border-color: var(--text);
 }
 
 .secondaryButton:disabled {
@@ -641,21 +634,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
-  padding: 7px 14px;
+  min-height: 34px;
+  padding: 6px 13px;
   border: 1px solid var(--green);
-  border-radius: 8px;
+  border-radius: 3px;
   background: var(--green);
   color: var(--on-green);
-  font: inherit;
-  font-size: 12.5px;
+  font-family: var(--font-mono);
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease;
 }
 
 .approveButton:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--green) 86%, black);
+  background: var(--green-hover);
 }
 
 .approveButton:disabled {
@@ -671,18 +663,51 @@
 }
 
 .inlineInput {
-  height: 36px;
+  height: 34px;
   box-sizing: border-box;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
   background: var(--surface);
   color: var(--text);
-  font: inherit;
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
   outline: none;
 }
 
 .inlineInput:focus {
-  border-color: var(--green);
+  border-color: var(--text);
+}
+
+@media (max-width: 1020px) {
+  .adminWorkbench {
+    grid-template-columns: 1fr;
+  }
+
+  .adminRail {
+    position: static;
+  }
+
+  .adminRail .formsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .kpiGrid,
+  .formsGrid,
+  .adminRail .formsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .card,
+  .panel {
+    padding: 16px;
+  }
 }

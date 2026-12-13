@@ -216,11 +216,6 @@ export default function LeaderboardView({
         <div>
           <p className={styles.eyebrow}>Deterministic Assessment Ranking</p>
           <h1>{data.title}</h1>
-          <p>
-            Rubric v{data.rubric.version}: {data.rubric.correctnessWeight}% correctness /{" "}
-            {data.rubric.runtimeWeight}% runtime
-          </p>
-          <p>Static code metrics are advisory evidence only and never affect scores or ranks.</p>
         </div>
         <div className={styles.actions}>
           <label className={styles.sortControl}>
@@ -242,46 +237,34 @@ export default function LeaderboardView({
         </div>
       </header>
 
-      <section
-        className={`${styles.status} ${data.provisional ? styles.provisional : styles.complete}`}
-        aria-live="polite"
-      >
-        <strong>{data.provisional ? "Provisional leaderboard" : "Final grades complete"}</strong>
-        <span>
-          {data.evaluatedAttempts} of {data.totalAttempts} attempts have a usable final score.
-          {data.provisional ? ` ${data.policy.incomplete}` : ""}
-        </span>
-      </section>
-
       <form className={styles.rubric} onSubmit={saveRubric}>
-        <div>
-          <h2>Scoring rubric</h2>
-          <p>Each update creates an immutable, versioned rubric and recalculates ranks.</p>
+        <div className={styles.rubricFields}>
+          <span className={styles.rubricTag}>Rubric v{data.rubric.version}</span>
+          <label>
+            Correctness %
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              value={correctnessWeight}
+              onChange={(event) => setCorrectnessWeight(event.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Runtime %
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              value={runtimeWeight}
+              onChange={(event) => setRuntimeWeight(event.target.value)}
+              required
+            />
+          </label>
         </div>
-        <label>
-          Correctness %
-          <input
-            type="number"
-            min="0"
-            max="100"
-            step="1"
-            value={correctnessWeight}
-            onChange={(event) => setCorrectnessWeight(event.target.value)}
-            required
-          />
-        </label>
-        <label>
-          Runtime %
-          <input
-            type="number"
-            min="0"
-            max="100"
-            step="1"
-            value={runtimeWeight}
-            onChange={(event) => setRuntimeWeight(event.target.value)}
-            required
-          />
-        </label>
         <button type="submit" disabled={busy}>Save weights (must total 100)</button>
       </form>
 

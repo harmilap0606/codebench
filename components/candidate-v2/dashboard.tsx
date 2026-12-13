@@ -62,16 +62,12 @@ export default function Dashboard({
   }
 
   return (
-    <motion.div variants={container} initial={reduce ? false : "hidden"} animate="show">
+    <motion.div variants={container} initial={false} animate="show">
       {/* Split Architectural Page Header + Ledger Strip */}
       <motion.header className={styles.head} variants={item}>
         <div className={styles.headCopy}>
           <p className={styles.eyebrow}>Candidate workspace</p>
           <h1>Welcome back, {first}</h1>
-          <p className={styles.sub}>
-            Show how you think, not just what you know. An assessment timer only starts when you
-            explicitly choose to begin.
-          </p>
         </div>
 
         <dl className={styles.summaryRail} aria-label="Assignment summary">

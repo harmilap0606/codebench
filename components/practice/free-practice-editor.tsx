@@ -149,7 +149,6 @@ export default function FreePracticeEditor() {
           </Link>
           <div className={styles.titleGroup}>
             <h1>Practice code editor</h1>
-            <p>Python &amp; JavaScript sandbox</p>
           </div>
         </div>
         <div className={styles.topRight}>
@@ -161,15 +160,6 @@ export default function FreePracticeEditor() {
       </header>
 
       <main className={styles.main}>
-        <div className={styles.notice}>
-          <span>
-            <strong>Independent practice:</strong>{" "}
-            {data?.executionReady
-              ? "Runs execute in the configured Judge0 service with network access disabled and resource limits. Practice runs are separate from hiring assessments."
-              : "Your code editor and drafts are available. Code execution requires a configured Judge0 service."}
-          </span>
-        </div>
-
         <div className={styles.workspace}>
           <section className={styles.panel} aria-label="Code editor">
             <div className={styles.toolbar}>

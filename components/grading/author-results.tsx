@@ -211,21 +211,21 @@ export default function AuthorResults({ versionId }: { versionId: string }) {
                       <h2 className={s.candidateName}>{a.name}</h2>
                       <span className={s.candidateEmail}>{a.email}</span>
                     </div>
-                    <div className={a.total !== null ? s.scoreChip : `${s.scoreChip} ${s.scoreChipPending}`}>
-                      {a.total !== null ? `${a.total} / ${a.maximum}` : "Pending score"}
+                    <div className={s.cardHeadRight}>
+                      <div className={s.pills}>
+                        <span className={`${s.pill} ${gradingOk ? s.pillGreen : gradingPending ? s.pillAmber : ""}`}>
+                          <span className={s.pillDot} />
+                          Attempt: {a.state}
+                        </span>
+                        <span className={`${s.pill} ${gradingOk ? s.pillGreen : gradingPending ? s.pillAmber : ""}`}>
+                          <span className={s.pillDot} />
+                          Grading: {a.grading}
+                        </span>
+                      </div>
+                      <div className={a.total !== null ? s.scoreChip : `${s.scoreChip} ${s.scoreChipPending}`}>
+                        {a.total !== null ? `${a.total} / ${a.maximum}` : "Pending score"}
+                      </div>
                     </div>
-                  </div>
-
-                  {/* ── Status pills ── */}
-                  <div className={s.pills}>
-                    <span className={`${s.pill} ${gradingOk ? s.pillGreen : gradingPending ? s.pillAmber : ""}`}>
-                      <span className={s.pillDot} />
-                      Attempt: {a.state}
-                    </span>
-                    <span className={`${s.pill} ${gradingOk ? s.pillGreen : gradingPending ? s.pillAmber : ""}`}>
-                      <span className={s.pillDot} />
-                      Grading: {a.grading}
-                    </span>
                   </div>
 
                   {a.integrity && <ProctorSummary versionId={versionId} attemptId={a.id} integrity={a.integrity} codeLength={a.questions.reduce((sum, q) => sum + (q.code?.source.length ?? 0), 0) || null} questions={a.questions.map(q => ({ itemId: q.itemId, title: q.title }))} />}

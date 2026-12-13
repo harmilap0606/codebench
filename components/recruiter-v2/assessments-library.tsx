@@ -86,17 +86,13 @@ export default function AssessmentsLibrary({
   return (
     <motion.div
       variants={container}
-      initial={reduce ? false : "hidden"}
+      initial={false}
       animate="show"
     >
       <motion.header className={styles.head} variants={itemVariants}>
         <div>
           <p className={styles.eyebrow}>Assessment library</p>
           <h1>Build a fairer signal for every role.</h1>
-          <p className={styles.sub}>
-            Keep drafts, immutable published versions, and candidate outcomes
-            connected to the work you are hiring for.
-          </p>
         </div>
 
         <div className={styles.headActions}>
@@ -317,11 +313,6 @@ export default function AssessmentsLibrary({
           )}
         </motion.section>
       )}
-
-      <motion.p className={styles.notice} variants={itemVariants}>
-        Drafts are private to their owner. Other recruiters&apos; private work
-        is not included in this list. Up to 100 assessments are shown.
-      </motion.p>
     </motion.div>
   );
 }

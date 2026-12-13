@@ -42,7 +42,6 @@ export default function AssignmentView(d: AssignmentDetails) {
       <motion.header className={styles.head} variants={item}>
         <p className={styles.eyebrow}>Accepted assessment · {d.organization}</p>
         <h1>{d.title}</h1>
-        <p className={styles.sub}>Review the requirements and timing below. Opening this page does not start your timer.</p>
         <span className={styles.version}>Published version {d.version}</span>
       </motion.header>
 
@@ -70,7 +69,6 @@ export default function AssignmentView(d: AssignmentDetails) {
               <div><dt><IconCode />Languages</dt><dd className={styles.langs}>{d.languages.map(l => <span key={l}>{l}</span>)}</dd></div>
               <div><dt><IconOnce />Attempts</dt><dd>One per published version</dd></div>
             </dl>
-            <p className={styles.privacy}><IconLock />Questions are delivered only after an authorized attempt starts. Answer keys, hidden tests, and reference solutions remain private.</p>
           </motion.section>
         </div>
 

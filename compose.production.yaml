@@ -26,15 +26,12 @@ services:
       - /etc/codebench/execution.env
       - /etc/codebench/ai.env
       - /etc/codebench/mail.env
-      - /etc/codebench/project-runner-client.env
     environment:
       NODE_ENV: production
       NEXT_TELEMETRY_DISABLED: "1"
       JUDGE0_URL: http://judge0-server:2358
-      NODE_EXTRA_CA_CERTS: /run/secrets/project-runner-ca.pem
     volumes:
       - /etc/codebench/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
-      - /etc/codebench/project-runner-ca.pem:/run/secrets/project-runner-ca.pem:ro
       - codebench-data:/app/.data
     expose:
       - "3000"
@@ -53,36 +50,6 @@ services:
     networks:
       - frontend
       - app-backend
-
-  project-runner-proxy:
-    image: caddy:2-alpine
-    init: true
-    restart: unless-stopped
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    volumes:
-      - ./project-runner.Caddyfile:/etc/caddy/Caddyfile:ro
-      - /etc/codebench/project-runner-cert.pem:/run/secrets/project-runner-cert.pem:ro
-      - /etc/codebench/project-runner-key.pem:/run/secrets/project-runner-key.pem:ro
-    expose:
-      - "8443"
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - wget -q --no-check-certificate -O /dev/null https://127.0.0.1:8443/healthz
-      interval: 30s
-      timeout: 5s
-      start_period: 10s
-      retries: 3
-    logging:
-      driver: json-file
-      options:
-        max-size: "20m"
-        max-file: "3"
-    networks:
-      app-backend:
-        aliases:
-          - codebench-project-runner-proxy
 
   caddy:
     image: caddy:2-alpine
@@ -113,15 +80,12 @@ services:
     env_file:
       - /etc/codebench/app.env
       - /etc/codebench/execution.env
-      - /etc/codebench/project-runner-client.env
     environment:
       NODE_ENV: production
       NEXT_TELEMETRY_DISABLED: "1"
       JUDGE0_URL: http://judge0-server:2358
-      NODE_EXTRA_CA_CERTS: /run/secrets/project-runner-ca.pem
     volumes:
       - /etc/codebench/aiven-ca.pem:/run/secrets/aiven-ca.pem:ro
-      - /etc/codebench/project-runner-ca.pem:/run/secrets/project-runner-ca.pem:ro
     command:
       - node
       - --conditions=react-server

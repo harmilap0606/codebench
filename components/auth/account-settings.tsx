@@ -237,10 +237,6 @@ export default function AccountSettings({ initialName, email, previewMode = fals
       <header className={styles.pageHead}>
         <p className={styles.eyebrow}>Account settings</p>
         <h1 className={styles.pageTitle}>Profile, security &amp; workspace theme</h1>
-        <p className={styles.pageSub}>
-          Manage the name and picture shown across CodeBench, update your password, and choose your
-          preferred surface theme.
-        </p>
       </header>
 
       <div className={styles.settingsGrid}>
@@ -444,7 +440,7 @@ export default function AccountSettings({ initialName, email, previewMode = fals
         <div>
           <h2 id="appearance-heading">Workspace appearance</h2>
           <p>
-            Choose between Warm Linen-Sand (light) and Deep Obsidian (dark) across every page.
+            Switch between Light (monochrome paper) and Dark (high-contrast monochrome) across every page.
           </p>
         </div>
 
@@ -455,7 +451,7 @@ export default function AccountSettings({ initialName, email, previewMode = fals
             aria-pressed={theme === "light"}
             onClick={() => selectTheme("light")}
           >
-            Light studio
+            Light mode
           </button>
           <button
             type="button"
@@ -463,7 +459,7 @@ export default function AccountSettings({ initialName, email, previewMode = fals
             aria-pressed={theme === "dark"}
             onClick={() => selectTheme("dark")}
           >
-            Dark obsidian
+            Dark mode
           </button>
         </div>
       </section>

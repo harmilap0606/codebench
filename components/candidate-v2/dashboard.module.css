@@ -2,35 +2,39 @@
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
   align-items: end;
-  gap: 24px 32px;
-  padding-bottom: 28px;
-  margin-bottom: 28px;
-  border-bottom: 1px solid var(--border);
+  gap: 16px 28px;
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border-strong);
 }
 
 .eyebrow {
-  margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--green-ink);
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--syn-kw);
 }
 
 .head h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2rem, 3.6vw, 2.85rem);
-  line-height: 1.06;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  text-wrap: balance;
+  font-size: clamp(1.5rem, 2.7vw, 2.1rem);
+  line-height: 1.08;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--heading-main);
 }
 
 .sub {
-  margin: 10px 0 0;
-  max-width: 56ch;
+  margin: 6px 0 0;
+  max-width: 58ch;
   color: var(--text-soft);
-  font-size: 15.5px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 /* Structured 3-column summary rail */
@@ -38,14 +42,10 @@
   margin: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--surface) 92%, white);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
   overflow: hidden;
-}
-
-:global(html[data-theme="dark"]) .summaryRail {
-  background: #111714;
 }
 
 .summaryCell {
@@ -60,24 +60,23 @@
 }
 
 .summaryCell dt {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: var(--text-soft);
+  color: var(--syn-var);
 }
 
 .summaryCell dd {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 800;
+  font-size: 26px;
+  font-weight: 400;
   line-height: 1;
-  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
-  color: var(--text);
+  color: var(--syn-num);
 }
 
 .summaryAccent {
-  color: var(--green-ink) !important;
+  color: var(--syn-str) !important;
 }
 
 /* Active in-progress banner */
@@ -85,17 +84,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: 14px;
   flex-wrap: wrap;
-  margin-bottom: 24px;
-  padding: 18px 22px;
-  border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--green) 42%, var(--border));
-  background: color-mix(in srgb, var(--green) 8%, color-mix(in srgb, var(--surface) 94%, white));
-}
-
-:global(html[data-theme="dark"]) .resumeBanner {
-  background: color-mix(in srgb, var(--green) 11%, #101613);
+  margin-bottom: 16px;
+  padding: 13px 18px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
 }
 
 .resumeLeft {
@@ -107,23 +102,25 @@
 
 .resumeTag {
   font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--green-ink);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--status-warn);
   padding-top: 3px;
   white-space: nowrap;
 }
 
 .resumeLeft strong {
   display: block;
-  font-size: 15.5px;
-  font-weight: 700;
-  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--heading-sub);
 }
 
 .resumeSub {
   margin: 4px 0 0;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text-soft);
   line-height: 1.5;
 }
@@ -134,37 +131,38 @@
   gap: 8px;
   height: 40px;
   padding: 0 18px;
-  border-radius: 10px;
+  border-radius: 3px;
   background: var(--green);
   color: var(--on-green);
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.16s ease, transform 0.16s ease;
+  transition: background-color 0.14s ease;
 }
 
 .resumeBtn:hover {
-  background: color-mix(in srgb, var(--green) 86%, black);
-  transform: translateY(-1px);
+  background: var(--green-hover);
 }
 
-/* Obsidian Practice Workspace Spotlight Band */
+/* Inverted Monochrome Practice Workspace Spotlight Band */
 .practiceBand {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px 36px;
+  gap: 18px 28px;
   flex-wrap: wrap;
-  margin-bottom: 40px;
-  padding: 28px 32px;
-  border-radius: 14px;
-  border: 1px solid rgba(243, 245, 242, 0.12);
-  background:
-    radial-gradient(ellipse 65% 85% at 92% 18%, rgba(34, 197, 139, 0.22), transparent 60%),
-    linear-gradient(135deg, #090e0b 0%, #102018 58%, #0c1712 100%);
-  color: #f4f7f4;
-  box-shadow: var(--shadow);
+  margin-bottom: 22px;
+  padding: 18px 22px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  background: #0a0a0a;
+  color: #f4f4f4;
+}
+
+:global(html[data-theme="dark"]) .practiceBand {
+  background: #161616;
+  border-color: rgba(255, 255, 255, 0.24);
 }
 
 .practiceCopy {
@@ -174,27 +172,30 @@
 .practiceEyebrow {
   display: inline-block;
   margin-bottom: 8px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #6ee7b7;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #4eb8a6;
 }
 
 .practiceBand h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
-  font-weight: 700;
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  font-weight: 400;
   line-height: 1.18;
-  letter-spacing: -0.03em;
-  color: #f6f8f6;
-  text-wrap: balance;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #ffffff;
 }
 
 .practiceBand p {
   margin: 8px 0 0;
-  font-size: 14.5px;
+  font-size: 13.5px;
   line-height: 1.6;
-  color: rgba(243, 245, 242, 0.74);
+  color: #b5b5b5;
 }
 
 .practiceActions {
@@ -208,27 +209,26 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  height: 44px;
+  height: 42px;
   padding: 0 20px;
-  border-radius: 10px;
-  background: #f4f0e6;
-  color: #111915;
-  font-size: 14px;
-  font-weight: 700;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #0a0a0a;
+  font-size: 13px;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.16s ease, transform 0.16s ease;
+  transition: background-color 0.14s ease;
 }
 
 .practicePrimaryBtn:hover {
-  background: #ffffff;
-  transform: translateY(-1px);
+  background: #e5e5e5;
 }
 
 .practiceSecondaryLink {
-  color: rgba(243, 245, 242, 0.8);
-  font-size: 13.5px;
-  font-weight: 600;
+  color: #e5e5e5;
+  font-size: 13px;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -236,7 +236,6 @@
 .practiceSecondaryLink:hover {
   color: #ffffff;
   text-decoration: underline;
-  text-decoration-color: #34d399;
   text-underline-offset: 4px;
 }
 
@@ -253,23 +252,25 @@
 .sectionHead h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: 19px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  color: var(--heading-sub);
 }
 
 .sectionHead p {
   margin: 4px 0 0;
   color: var(--text-soft);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .sectionCount {
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--text-soft);
+  color: var(--syn-num);
 }
 
 /* Structured Assignment Cards */
@@ -282,20 +283,15 @@
 .card {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 94%, white);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
   overflow: hidden;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-:global(html[data-theme="dark"]) .card {
-  background: #111714;
+  transition: border-color 0.14s ease;
 }
 
 .card:hover {
-  border-color: color-mix(in srgb, var(--green) 58%, var(--border));
-  box-shadow: var(--shadow);
+  border-color: var(--text);
 }
 
 .cardTop {
@@ -311,7 +307,7 @@
   align-items: center;
   gap: 7px;
   min-width: 0;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--text-soft);
 }
 
@@ -320,11 +316,12 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--surface-2);
+  border: 1px solid var(--border);
   color: var(--text);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   flex-shrink: 0;
 }
 
@@ -341,26 +338,30 @@
 
 .version {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  color: var(--syn-str);
 }
 
 .statusText {
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
 .statusText[data-tone="active"] {
-  color: var(--green-ink);
+  color: var(--syn-var);
 }
 
 .statusText[data-tone="done"] {
-  color: var(--green-ink);
+  color: var(--status-pass);
 }
 
 .statusText[data-tone="warn"] {
-  color: #b45309;
+  color: var(--status-warn);
 }
 
 .statusText[data-tone="idle"] {
@@ -370,11 +371,11 @@
 .cardTitle {
   margin: 14px 20px 18px;
   font-family: var(--font-display);
-  font-size: 20px;
-  line-height: 1.22;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  color: var(--text);
+  font-size: 17px;
+  line-height: 1.25;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--heading-sub);
 }
 
 .specRow {
@@ -395,23 +396,23 @@
 }
 
 .specCell dt {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
-  color: var(--text-soft);
+  color: var(--syn-var);
 }
 
 .specCell dd {
   margin: 3px 0 0;
   font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--text);
+  color: var(--syn-num);
 }
 
 .cardFooter {
   padding: 14px 20px;
-  background: color-mix(in srgb, var(--surface-2) 32%, transparent);
+  background: var(--surface-2);
 }
 
 .action {
@@ -419,20 +420,19 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  color: var(--text);
-  font-size: 13.5px;
-  font-weight: 700;
+  color: var(--syn-fn);
+  font-size: 13px;
+  font-weight: 600;
   text-decoration: none;
-  transition: color 0.16s ease;
+}
+
+.action:hover {
+  color: var(--green-ink);
 }
 
 .actionArrow {
-  color: var(--green-ink);
-  transition: transform 0.16s ease;
-}
-
-.card:hover .action {
-  color: var(--green-ink);
+  color: var(--syn-fn);
+  transition: transform 0.14s ease;
 }
 
 .card:hover .actionArrow {
@@ -446,26 +446,23 @@
   gap: 12px;
   padding: 36px 32px;
   border: 1px dashed var(--border-strong);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 90%, white);
-}
-
-:global(html[data-theme="dark"]) .empty {
-  background: #111714;
+  border-radius: 3px;
+  background: var(--surface);
 }
 
 .empty h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
+  text-transform: uppercase;
 }
 
 .empty p {
   margin: 0;
   max-width: 56ch;
   color: var(--text-soft);
-  font-size: 14.5px;
+  font-size: 13.5px;
   line-height: 1.6;
 }
 
@@ -473,13 +470,13 @@
   margin-top: 4px;
   display: inline-flex;
   align-items: center;
-  height: 42px;
+  height: 40px;
   padding: 0 18px;
-  border-radius: 10px;
+  border-radius: 3px;
   background: var(--green);
   color: var(--on-green);
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -488,7 +485,7 @@
   padding-top: 20px;
   border-top: 1px solid var(--border);
   max-width: 76ch;
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.6;
   color: var(--text-soft);
 }
@@ -500,7 +497,7 @@
   }
 
   .practiceBand {
-    padding: 24px 22px;
+    padding: 24px 20px;
   }
 }
 
@@ -510,6 +507,6 @@
   }
 
   .summaryCell dd {
-    font-size: 22px;
+    font-size: 20px;
   }
 }

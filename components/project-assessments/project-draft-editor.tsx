@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Editor, { loader } from "@monaco-editor/react";
 import { projectBriefSchema, type ProjectBrief } from "@/lib/ai/project-brief";
+import { useVoiceBrief, VOICE_BRIEF_LANGUAGES } from "@/lib/ai/use-voice-brief";
 import { PROJECT_RUNTIME_PROFILES } from "@/lib/project-assessments/runtime-profiles";
 import styles from "./project-assessments.module.css";
 
@@ -64,6 +65,14 @@ export default function ProjectDraftEditor({ initial, readOnly = false }: { init
   const [generationPrompt, setGenerationPrompt] = useState("");
   const [projectBriefExtraction, setProjectBriefExtraction] = useState<ProjectBriefExtraction>();
   const [briefError, setBriefError] = useState("");
+  const voice = useVoiceBrief({
+    text: generationPrompt,
+    onChangeText: (next) => {
+      setGenerationPrompt(next);
+      setProjectBriefExtraction(undefined);
+      setBriefError("");
+    },
+  });
   const [generationJobId, setGenerationJobId] = useState("");
   const [generationStatus, setGenerationStatus] = useState<GenerationStatus>();
   const [generatedProject, setGeneratedProject] = useState<GeneratedProject>();
@@ -320,9 +329,11 @@ export default function ProjectDraftEditor({ initial, readOnly = false }: { init
     {error && <p className={styles.error} role="alert">{error}</p>}
     {readOnly && <p className={styles.notice}>Administrator view is read-only.</p>}
     {!readOnly && <section className={styles.detailsPanel}>
-      <div className={styles.sectionTitle}><div><h2>Project brief assistant</h2><p>Use the configured AI provider to extract editable project details or generate a complete project bundle for review.</p></div></div>
-      <label>Project brief<textarea rows={5} maxLength={16000} disabled={busy || generationStatus === "QUEUED" || generationStatus === "RUNNING"} value={generationPrompt} onChange={event => { setGenerationPrompt(event.target.value); setProjectBriefExtraction(undefined); setBriefError(""); }} placeholder="Describe the role, project task, expected behavior, difficulty, time limit, and technology stack. Do not include secrets." /></label>
-      <div className={styles.saveBar}><span>{generationStatus === "QUEUED" || generationStatus === "RUNNING" ? `Generation ${generationStatus.toLowerCase()}…` : generationStatus === "NEEDS_REVIEW" ? "Generated files are ready for review" : generationError}</span><button className={styles.secondaryButton} disabled={busy || !generationPrompt.trim() || generationStatus === "QUEUED" || generationStatus === "RUNNING"} onClick={extractProjectBrief}>Extract details with AI</button><button className={styles.primaryButton} disabled={busy || filesDirty || detailsDirty || !generationPrompt.trim() || generationStatus === "QUEUED" || generationStatus === "RUNNING" || generationStatus === "NEEDS_REVIEW"} onClick={generateProject}>Generate project</button></div>
+      <div className={styles.sectionTitle}><div><h2>Project brief assistant</h2><p>Speak or type your project requirements to extract editable project details or generate a complete project bundle for review.</p></div><div className={styles.headerActions}><select aria-label="Voice language" value={voice.voiceLanguage} disabled={busy || voice.listening || generationStatus === "QUEUED" || generationStatus === "RUNNING"} onChange={event => voice.setVoiceLanguage(event.target.value)}>{VOICE_BRIEF_LANGUAGES.map(([locale, label]) => <option key={locale} value={locale}>{label}</option>)}</select><button type="button" className={voice.listening ? styles.primaryButton : styles.secondaryButton} disabled={busy || generationStatus === "QUEUED" || generationStatus === "RUNNING"} onClick={voice.toggleVoiceInput}>{voice.listening ? "⏹ Stop speaking" : "🎙 Speak brief"}</button></div></div>
+      <label>Project brief<textarea rows={5} maxLength={16000} disabled={busy || voice.listening || generationStatus === "QUEUED" || generationStatus === "RUNNING"} value={generationPrompt} onChange={event => { setGenerationPrompt(event.target.value); setProjectBriefExtraction(undefined); setBriefError(""); }} placeholder="Describe the role, project task, expected behavior, difficulty, time limit, and technology stack. Do not include secrets." /></label>
+      {voice.listening && <p className={styles.runtimeNote} aria-live="polite">Listening… {voice.interimTranscript}</p>}
+      {voice.voiceError && <p className={styles.error} role="alert">{voice.voiceError}</p>}
+      <div className={styles.saveBar}><span>{generationStatus === "QUEUED" || generationStatus === "RUNNING" ? `Generation ${generationStatus.toLowerCase()}…` : generationStatus === "NEEDS_REVIEW" ? "Generated files are ready for review" : generationError}</span><button className={styles.secondaryButton} disabled={busy || voice.listening || !generationPrompt.trim() || generationStatus === "QUEUED" || generationStatus === "RUNNING"} onClick={extractProjectBrief}>Extract details with AI</button><button className={styles.primaryButton} disabled={busy || voice.listening || filesDirty || detailsDirty || !generationPrompt.trim() || generationStatus === "QUEUED" || generationStatus === "RUNNING" || generationStatus === "NEEDS_REVIEW"} onClick={generateProject}>Generate project</button></div>
       {briefError && <p className={styles.error} role="alert">{briefError}</p>}
       {projectBriefExtraction && <div className={styles.resultPanel} aria-live="polite">
         <p>Source: {projectBriefExtraction.provider} · {projectBriefExtraction.model} · {projectBriefExtraction.promptVersion}</p>

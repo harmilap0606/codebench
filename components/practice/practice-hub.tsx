@@ -81,10 +81,6 @@ export default function PracticeHub({
       <header className={styles.head}>
         <p className={styles.eyebrow}>Practice studio</p>
         <h1 className={styles.title}>Sharpen your craft before interview day.</h1>
-        <p className={styles.sub}>
-          Launch the free browser editor right now with custom standard input and auto-saved drafts.
-          Paid company-bank plans are planned next.
-        </p>
       </header>
 
       {/* Immediate Workspace Launch Band */}

@@ -16,7 +16,8 @@ const profileAdapters = {
   "java21-maven-v1": ["java-method", ["java", "-jar", "/opt/codebench-runner/java-method.jar"]],
 };
 const token = process.env.PROJECT_RUNNER_TOKEN ?? "";
-if (token.length < 32) throw new Error("PROJECT_RUNNER_TOKEN must contain at least 32 characters.");
+if (token.length < 32) throw new Er
+ror("PROJECT_RUNNER_TOKEN must contain at least 32 characters.");
 const configuredImages = JSON.parse(process.env.PROJECT_RUNNER_PROFILE_IMAGES ?? "{}");
 const profiles = {};
 for (const [id, [adapter, command]] of Object.entries(profileAdapters)) {

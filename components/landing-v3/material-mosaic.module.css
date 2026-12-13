@@ -19,7 +19,7 @@
   margin: 0 0 12px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--v3-accent);
+  color: var(--v3-kicker);
 }
 
 .title {
@@ -29,7 +29,7 @@
   font-weight: 800;
   line-height: 1.06;
   letter-spacing: -0.04em;
-  color: var(--v3-ink);
+  color: var(--v3-heading-main);
 }
 
 .sub {
@@ -190,7 +190,7 @@
 .sceneNum {
   font-family: var(--v3-font-mono);
   font-size: 12px;
-  color: var(--v3-accent);
+  color: var(--v3-kicker);
 }
 
 .sceneLine {

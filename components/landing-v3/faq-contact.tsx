@@ -1,9 +1,8 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { CONTACT_EMAIL } from "@/components/landing-v2/contact-config";
-import SectionCurve from "./section-curve";
 import styles from "./faq-contact.module.css";
 
 const FAQS = [
@@ -41,10 +40,9 @@ function FaqRow({
   onToggle: () => void;
 }) {
   const id = useId();
-  const reduce = useReducedMotion();
 
   return (
-    <div className={styles.item}>
+    <div className={`${styles.item} ${open ? styles.itemOpen : ""}`}>
       <button
         type="button"
         className={styles.qBtn}
@@ -53,9 +51,8 @@ function FaqRow({
         onClick={onToggle}
       >
         <span>{q}</span>
-        <span className={styles.plusIcon} aria-hidden="true">
-          <span className={styles.plusH} />
-          <span className={`${styles.plusV} ${open ? styles.plusVOpen : ""}`} />
+        <span className={`${styles.plusMark} ${open ? styles.plusMarkOpen : ""}`} aria-hidden="true">
+          +
         </span>
       </button>
 
@@ -64,13 +61,15 @@ function FaqRow({
           <motion.div
             id={id}
             role="region"
-            className={styles.answerWrap}
-            initial={reduce ? false : { height: 0, opacity: 0 }}
+            className={styles.answerMotion}
+            initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
-            exit={reduce ? undefined : { height: 0, opacity: 0 }}
-            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
           >
-            <p className={styles.answer}>{a}</p>
+            <div className={styles.answerWrap}>
+              <p className={styles.answer}>{a}</p>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -119,11 +118,10 @@ export default function FaqContact() {
         <div className={styles.inner}>
           <div className={styles.faqGrid}>
             <div className={styles.stickyHead}>
-              <p className={styles.kicker}>Frequently asked</p>
-              <h2 className={styles.title}>Clear answers before you begin.</h2>
+              <p className={styles.kicker}>FAQ</p>
+              <h2 className={styles.title}>CLEAR ANSWERS BEFORE YOU BEGIN</h2>
               <p className={styles.sub}>
-                How CodeBench handles execution, grading transparency, invitations, and candidate
-                practice.
+                How CodeBench handles execution, grading transparency, invitations, and candidate practice.
               </p>
             </div>
 
@@ -142,21 +140,18 @@ export default function FaqContact() {
         </div>
       </section>
 
-      <SectionCurve from="transparent" to="var(--v3-band)" variant="ribbon" />
-
       <section className={styles.contactSection} id="contact">
         <div className={styles.inner}>
           <div className={styles.contactGrid}>
             <div>
-              <p className={styles.kicker}>Contact</p>
-              <h2 className={styles.title}>Talk with us about your hiring workflow.</h2>
+              <p className={styles.kicker}>CONTACT</p>
+              <h2 className={styles.title}>TALK WITH US ABOUT YOUR WORKFLOW</h2>
               <p className={styles.sub}>
-                Planning a technical assessment rollout for your engineering team or setting up
-                execution runners? Send us a direct note.
+                Planning a technical assessment rollout for your engineering team or setting up execution runners? Send us a direct note.
               </p>
 
               <div className={styles.contactMeta}>
-                <span style={{ fontSize: "13px", color: "var(--v3-muted)" }}>Direct email</span>
+                <span className={styles.metaLabel}>DIRECT EMAIL</span>
                 <a href={`mailto:${CONTACT_EMAIL}`} className={styles.emailLink}>
                   {CONTACT_EMAIL}
                 </a>
@@ -212,7 +207,7 @@ export default function FaqContact() {
 
               <button type="submit" className={styles.submitBtn}>
                 <span>Send message</span>
-                <span aria-hidden="true">→</span>
+                <span aria-hidden="true">&gt;</span>
               </button>
 
               <p

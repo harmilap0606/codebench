@@ -1,104 +1,101 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+/* ============================================================================
+   CodeBench v3 — Pixel-Editorial Monochrome Design System
+   Anchored to Silkscreen display bitmap + IBM Plex Mono editorial grid
+   ============================================================================ */
 
 .cb-v3 {
-  --v3-canvas: #e7e2d5;
-  --v3-surface: #f4f0e6;
-  --v3-surface-2: #dad3c2;
-  --v3-band: rgba(244, 240, 230, 0.54);
-  --v3-obsidian: #0a0d0b;
-  --v3-obsidian-2: #121714;
-  --v3-obsidian-3: #1b221e;
-  --v3-ink: #111915;
-  --v3-ink-2: #38463e;
-  --v3-muted: #5b6860;
-  --v3-border: rgba(20, 34, 25, 0.12);
-  --v3-border-strong: rgba(20, 34, 25, 0.22);
-  --v3-accent: #147a4f;
-  --v3-accent-bright: #10b981;
-  --v3-accent-hover: #0e603d;
-  --v3-accent-soft: rgba(20, 122, 79, 0.12);
+  --v3-bg: #f3f3f3;
+  --v3-bg-split: #f8f8f8;
+  --v3-surface: #ffffff;
+  --v3-surface-2: #f6f8fa;
+  --v3-surface-soft: #eaecef;
+  --v3-band: #f8f8f8;
+  --v3-ink: #1f2328;
+  --v3-ink-2: #24292f;
+  --v3-muted: #57606a;
+  --v3-subtle: #6e7781;
+  --v3-accent: #005fb8;
+  --v3-accent-hover: #004c94;
   --v3-accent-ink: #ffffff;
-  --v3-shadow-sm: 0 2px 14px rgba(15, 24, 18, 0.06);
-  --v3-shadow-md: 0 24px 60px rgba(15, 24, 18, 0.11);
-  --v3-shadow-lg: 0 40px 100px rgba(15, 24, 18, 0.18);
-  --v3-font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
-  --v3-font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --v3-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --v3-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --v3-accent-soft: rgba(0, 95, 184, 0.08);
+  --v3-accent-border: rgba(0, 95, 184, 0.34);
+  --v3-border: rgba(31, 35, 40, 0.14);
+  --v3-border-strong: rgba(31, 35, 40, 0.28);
+  --v3-obsidian: #181818;
+  --v3-obsidian-2: #1f1f1f;
+  --v3-obsidian-ink: #d4d4d4;
+  --v3-obsidian-muted: #9da5b4;
+  --v3-pass: #116329;
+  --v3-danger: #cf222e;
+  --v3-heading-main: #8c3820;
+  --v3-heading-sub: #52358c;
+  --v3-kicker: #0f766e;
+  --v3-num: #166534;
+  --v3-label: #83326b;
+  --v3-link: #0d6e63;
+  --v3-shadow-sm: none;
+  --v3-shadow-md: 0 1px 0 rgba(31, 35, 40, 0.08);
+  --v3-shadow-lg: 0 8px 24px -16px rgba(31, 35, 40, 0.22);
+
+  --v3-font-display: var(--font-display), "Silkscreen", monospace;
+  --v3-font-body: var(--font-body), "IBM Plex Mono", ui-monospace, monospace;
+  --v3-font-mono: var(--font-mono), "IBM Plex Mono", ui-monospace, monospace;
 
   position: relative;
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse 72% 52% at 86% 10%, rgba(154, 204, 174, 0.54) 0%, transparent 62%),
-    radial-gradient(ellipse 68% 50% at 12% 14%, rgba(235, 217, 184, 0.72) 0%, transparent 64%),
-    radial-gradient(ellipse 65% 48% at 18% 60%, rgba(162, 206, 180, 0.42) 0%, transparent 62%),
-    radial-gradient(ellipse 74% 50% at 84% 88%, rgba(226, 202, 162, 0.54) 0%, transparent 64%),
-    linear-gradient(155deg, #eae3d2 0%, #dfebe2 48%, #ebe2cf 100%);
-  background-attachment: fixed;
+  background: var(--v3-bg);
   color: var(--v3-ink);
   font-family: var(--v3-font-body);
-  font-size: 16px;
-  line-height: 1.6;
-  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  transition: background-color 220ms ease, color 220ms ease;
 }
 
 html[data-theme="dark"] .cb-v3 {
-  background:
-    radial-gradient(ellipse 80% 50% at 85% 6%, rgba(20, 62, 46, 0.32) 0%, transparent 60%),
-    radial-gradient(ellipse 70% 50% at 12% 80%, rgba(16, 48, 36, 0.24) 0%, transparent 60%),
-    linear-gradient(180deg, #090c0a 0%, #0b0f0d 50%, #080b09 100%);
-  background-attachment: fixed;
-  --v3-canvas: #090c0a;
-  --v3-surface: #111613;
-  --v3-surface-2: #181f1b;
-  --v3-band: rgba(17, 22, 19, 0.72);
-  --v3-obsidian: #060807;
-  --v3-obsidian-2: #0e1310;
-  --v3-obsidian-3: #171e1a;
-  --v3-ink: #f3f5f2;
-  --v3-ink-2: #b4beb7;
-  --v3-muted: #7f8a83;
-  --v3-border: rgba(243, 245, 242, 0.1);
-  --v3-border-strong: rgba(243, 245, 242, 0.2);
-  --v3-accent: #22c58b;
-  --v3-accent-bright: #34d399;
-  --v3-accent-hover: #1aad79;
-  --v3-accent-soft: rgba(34, 197, 139, 0.12);
-  --v3-accent-ink: #05140d;
-  --v3-shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
-  --v3-shadow-md: 0 24px 60px rgba(0, 0, 0, 0.45);
-  --v3-shadow-lg: 0 40px 100px rgba(0, 0, 0, 0.65);
+  --v3-bg: #181818;
+  --v3-bg-split: #1e1e1e;
+  --v3-surface: #1f1f1f;
+  --v3-surface-2: #252526;
+  --v3-surface-soft: #2a2d2e;
+  --v3-band: #1e1e1e;
+  --v3-ink: #e6edf3;
+  --v3-ink-2: #d4d4d4;
+  --v3-muted: #a6b1be;
+  --v3-subtle: #858585;
+  --v3-accent: #0e639c;
+  --v3-accent-hover: #1177bb;
+  --v3-accent-ink: #ffffff;
+  --v3-accent-soft: rgba(55, 148, 255, 0.14);
+  --v3-accent-border: rgba(79, 193, 255, 0.42);
+  --v3-border: rgba(212, 212, 212, 0.14);
+  --v3-border-strong: rgba(212, 212, 212, 0.28);
+  --v3-obsidian: #141414;
+  --v3-obsidian-2: #1f1f1f;
+  --v3-obsidian-ink: #d4d4d4;
+  --v3-obsidian-muted: #a6b1be;
+  --v3-pass: #4ec9b0;
+  --v3-danger: #f48771;
+  --v3-heading-main: #ffffff;
+  --v3-heading-sub: #a8cfc6;
+  --v3-kicker: #4eb8a6;
+  --v3-num: #96cf88;
+  --v3-label: #c2a484;
+  --v3-link: #6ad1bc;
+  --v3-shadow-sm: none;
+  --v3-shadow-md: none;
+  --v3-shadow-lg: 0 16px 40px -24px rgba(0, 0, 0, 0.72);
 }
 
-html[data-theme] .cb-v3 :where(h1, h2, h3, h4) {
-  color: inherit;
-  font-family: var(--v3-font-display);
-  letter-spacing: -0.03em;
-  text-wrap: balance;
+.cb-v3 *,
+.cb-v3 *::before,
+.cb-v3 *::after {
+  box-sizing: border-box;
 }
 
-.cb-v3 button,
-.cb-v3 input,
-.cb-v3 textarea {
-  font-family: inherit;
-  min-height: unset;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
-  color: inherit;
-  transform: none;
-}
-
-.cb-v3 button:hover {
-  background: transparent;
-  border-color: inherit;
-  transform: none;
-}
-
-.cb-v3 :is(a, button, input, textarea, summary):focus-visible {
+.cb-v3 a:focus-visible,
+.cb-v3 button:focus-visible,
+.cb-v3 input:focus-visible,
+.cb-v3 textarea:focus-visible {
   outline: 2px solid var(--v3-accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }

@@ -71,7 +71,6 @@ export default async function AdminPage() {
         <header className={styles.head}>
           <p className={styles.eyebrow}>Platform administration</p>
           <h1 className={styles.title}>Keep access deliberate and accountable.</h1>
-          <p className={styles.sub}>Create organizations and grant recruiter access only to registered users. New accounts never receive elevated roles automatically.</p>
         </header>
 
         <section className={styles.kpiGrid} aria-label="Administration summary">
@@ -97,48 +96,49 @@ export default async function AdminPage() {
           </article>
         </section>
 
-        <div className={styles.sectionHead}>
-          <h2>Access and organizations</h2>
-          <p>Changes are recorded and reflected in the relevant workspace.</p>
+        <div className={styles.adminWorkbench}>
+          <aside className={styles.adminRail} aria-label="Quick administration actions">
+            <AdminControls organizations={activeOrgs.map(o => ({ id: o.id, name: o.name }))}/>
+          </aside>
+
+          <div className={styles.adminMain}>
+            <AdminDirectory
+              currentUserId={user.id}
+              memberships={memberships.map(m => ({
+                id: m.id,
+                userName: m.user.name,
+                userEmail: m.user.email,
+                organizationName: m.organization.name,
+              }))}
+              organizations={organizations.map(o => ({
+                id: o.id,
+                name: o.name,
+                status: o.status,
+                memberCount: o._count.memberships,
+                assessmentCount: o._count.assessments,
+              }))}
+              users={users.map(u => ({
+                id: u.id,
+                name: u.name,
+                email: u.email,
+                platformRole: u.platformRole,
+                status: u.status,
+                organizations: u.memberships.map(m => m.organization.name),
+              }))}
+              accessRequests={accessRequests.map(r => ({
+                id: r.id,
+                organizationName: r.organizationName,
+                userName: r.user.name,
+                userEmail: r.user.email,
+                createdAt: r.createdAt.toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                }),
+              }))}
+            />
+          </div>
         </div>
-
-        <AdminControls organizations={activeOrgs.map(o => ({ id: o.id, name: o.name }))}/>
-
-        <AdminDirectory
-          currentUserId={user.id}
-          memberships={memberships.map(m => ({
-            id: m.id,
-            userName: m.user.name,
-            userEmail: m.user.email,
-            organizationName: m.organization.name,
-          }))}
-          organizations={organizations.map(o => ({
-            id: o.id,
-            name: o.name,
-            status: o.status,
-            memberCount: o._count.memberships,
-            assessmentCount: o._count.assessments,
-          }))}
-          users={users.map(u => ({
-            id: u.id,
-            name: u.name,
-            email: u.email,
-            platformRole: u.platformRole,
-            status: u.status,
-            organizations: u.memberships.map(m => m.organization.name),
-          }))}
-          accessRequests={accessRequests.map(r => ({
-            id: r.id,
-            organizationName: r.organizationName,
-            userName: r.user.name,
-            userEmail: r.user.email,
-            createdAt: r.createdAt.toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-            }),
-          }))}
-        />
       </div>
     </CandidateShell>
   );

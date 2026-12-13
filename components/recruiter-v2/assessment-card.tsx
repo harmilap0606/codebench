@@ -146,6 +146,17 @@ export default function AssessmentCard({
               {isPublished ? "Manage" : "Edit draft"}
             </Link>
           )}
+          {latest && isPublished && onNavigate && (
+            <Link
+              className={styles.actionSecondary}
+              href={`/recruiter/assessments/${latest.id}/invitations`}
+              onClick={(e) =>
+                handleLink(e, `/recruiter/assessments/${latest.id}/invitations`)
+              }
+            >
+              Invite
+            </Link>
+          )}
         </div>
 
         <button

@@ -1,68 +1,65 @@
 /* ============================================================
-   Account Settings Studio — Crisp Architectural Panels
+   Account Settings — Monochrome Pixel-Editorial Panels
    ============================================================ */
 
 .wrap {
-  padding-bottom: 56px;
+  padding-bottom: 8px;
 }
 
 .pageHead {
-  padding-bottom: 24px;
-  margin-bottom: 28px;
-  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border-strong);
 }
 
 .eyebrow {
-  margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--green-ink);
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--syn-kw);
 }
 
 .pageTitle {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   font-family: var(--font-display);
-  font-size: clamp(1.9rem, 3.4vw, 2.55rem);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  color: var(--text);
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--heading-main);
   line-height: 1.08;
-  text-wrap: balance;
 }
 
 .pageSub {
   margin: 0;
-  max-width: 58ch;
-  font-size: 15px;
+  max-width: 64ch;
+  font-size: 13px;
   color: var(--text-soft);
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 .settingsGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
-  gap: 20px;
+  gap: 16px;
 }
 
 .card {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 28px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 94%, white);
-}
-
-:global(html[data-theme="dark"]) .card,
-:global(html[data-theme="dark"]) .appearanceCard {
-  background: #111714;
+  padding: 18px 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
 }
 
 .cardHeading {
-  padding-bottom: 18px;
-  margin-bottom: 22px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -70,41 +67,41 @@
   margin: 0;
   font-family: var(--font-display);
   color: var(--text);
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  font-size: 15px;
+  font-weight: 400;
+  text-transform: uppercase;
 }
 
 .cardHeading p {
-  margin: 5px 0 0;
+  margin: 4px 0 0;
   color: var(--text-soft);
-  font-size: 13.5px;
-  line-height: 1.55;
+  font-size: 12.5px;
+  line-height: 1.45;
 }
 
 .pictureRow {
   display: flex;
   align-items: center;
-  gap: 18px;
-  margin-bottom: 22px;
-  padding-bottom: 22px;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--border);
 }
 
 .picture {
   display: grid;
-  flex: 0 0 68px;
-  width: 68px;
-  height: 68px;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
   place-items: center;
   overflow: hidden;
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: 3px;
   background: var(--surface-2);
-  color: var(--green-ink);
+  color: var(--text);
   font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .picture img {
@@ -121,13 +118,13 @@
 
 .pictureActions > strong {
   color: var(--text);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 600;
 }
 
 .pictureActions > span {
   color: var(--text-soft);
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -148,8 +145,8 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 16px;
+  gap: 5px;
+  margin-bottom: 12px;
 }
 
 .labelRow {
@@ -160,59 +157,50 @@
 }
 
 .label {
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
+  color: var(--syn-var);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .charCounter {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: var(--text-soft);
+  color: var(--syn-num);
 }
 
 .charCounterReady {
-  color: var(--green-ink);
+  color: var(--status-pass);
   font-weight: 600;
 }
 
 .input {
   box-sizing: border-box;
   width: 100%;
-  height: 44px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1.5px solid var(--border);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--bg) 42%, var(--surface));
+  height: 38px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface-2);
   color: var(--text);
-  font: inherit;
-  font-size: 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-}
-
-:global(html[data-theme="dark"]) .input {
-  background: rgba(8, 12, 10, 0.72);
 }
 
 .input:focus {
-  border-color: var(--green);
+  border-color: var(--text);
   background: var(--surface);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 16%, transparent);
 }
 
 .input[readonly] {
   background: var(--surface-2);
   color: var(--text-soft);
   cursor: default;
-}
-
-.input[readonly]:focus {
-  border-color: var(--border);
-  box-shadow: none;
 }
 
 .segments {
@@ -224,33 +212,32 @@
 
 .segment {
   height: 3px;
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--border);
-  transition: background-color 0.2s ease;
 }
 
 .segmentFilled {
-  background: color-mix(in srgb, var(--text) 45%, transparent);
+  background: var(--text-soft);
 }
 
 .segmentReady {
-  background: var(--green);
+  background: var(--status-pass);
 }
 
 .help {
   margin: 0;
   color: var(--text-soft);
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
 .formFooter {
   margin-top: auto;
-  padding-top: 18px;
+  padding-top: 10px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: 10px;
 }
 
 .button,
@@ -258,27 +245,25 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 42px;
-  min-height: 42px;
+  height: 40px;
+  min-height: 40px;
   padding: 0 18px;
-  border-radius: 10px;
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 700;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
 .button {
-  border: 1.5px solid var(--green);
+  border: 1px solid var(--green);
   background: var(--green);
   color: var(--on-green);
 }
 
 .button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--green) 86%, black);
-  transform: translateY(-1px);
+  background: var(--green-hover);
 }
 
 .secondary {
@@ -288,13 +273,12 @@
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .secondary:hover:not(:disabled) {
-  border-color: var(--green);
+  border-color: var(--text);
   background: var(--surface-2);
-  transform: none;
 }
 
 .ghostBtn {
@@ -303,23 +287,20 @@
   border: 0;
   background: transparent;
   color: var(--text-soft);
-  font: inherit;
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .ghostBtn:hover:not(:disabled) {
-  background: transparent;
-  color: #b42318;
-  transform: none;
+  color: var(--status-danger);
 }
 
 .button:disabled,
 .secondary:disabled {
   cursor: not-allowed;
   opacity: 0.48;
-  transform: none;
 }
 
 .fileInput {
@@ -332,90 +313,88 @@
   box-sizing: border-box;
   margin: 0;
   padding: 10px 13px;
-  border-radius: 10px;
-  font-size: 13px;
+  border-radius: 3px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 1.5;
 }
 
 .error {
-  border: 1px solid color-mix(in srgb, #b42318 35%, transparent);
-  background: color-mix(in srgb, #b42318 8%, transparent);
-  color: #b42318;
-}
-
-:global(html[data-theme="dark"]) .error {
-  color: #ff8f86;
+  border: 1px solid var(--status-danger);
+  background: var(--surface-2);
+  color: var(--status-danger);
 }
 
 .success {
-  border: 1px solid color-mix(in srgb, var(--green) 32%, transparent);
-  background: color-mix(in srgb, var(--green) 10%, transparent);
-  color: var(--green-ink);
+  border: 1px solid var(--status-pass);
+  background: var(--surface-2);
+  color: var(--status-pass);
 }
 
 /* Appearance Strip */
 .appearanceCard {
-  margin-top: 20px;
-  padding: 24px 28px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 94%, white);
+  margin-top: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
 .appearanceCard h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 15px;
+  font-weight: 400;
+  text-transform: uppercase;
 }
 
 .appearanceCard p {
   margin: 4px 0 0;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text-soft);
 }
 
 .themeSwitch {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
   background: var(--surface-2);
+  overflow: hidden;
 }
 
 .themeBtn {
   min-height: 36px;
   padding: 0 16px;
   border: 0;
-  border-radius: 7px;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
   background: transparent;
   color: var(--text-soft);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.themeBtn:last-child {
+  border-right: 0;
 }
 
 .themeBtn:hover {
   color: var(--text);
-  background: transparent;
-  transform: none;
 }
 
 .themeBtnActive {
   background: var(--green);
   color: var(--on-green);
+  font-weight: 600;
 }
 
 .themeBtnActive:hover {

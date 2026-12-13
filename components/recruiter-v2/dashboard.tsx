@@ -47,18 +47,13 @@ export default function RecruiterDashboard({
   return (
     <motion.div
       variants={container}
-      initial={reduce ? false : "hidden"}
+      initial={false}
       animate="show"
     >
       <motion.header className={styles.head} variants={itemVariants}>
         <div>
           <p className={styles.eyebrow}>Recruiter workspace</p>
           <h1>Welcome back, {first}</h1>
-          <p className={styles.sub}>
-            Shape role-specific coding and MCQ evaluations, validate them before
-            publishing, and review candidate results tied to the exact version
-            you shared.
-          </p>
         </div>
 
         <div className={styles.headActions}>
@@ -222,12 +217,6 @@ export default function RecruiterDashboard({
           </motion.article>
         ))}
       </section>
-
-      <motion.p className={styles.notice} variants={itemVariants}>
-        Published assessments are immutable versions. Candidate invitations bind
-        to a specific published version, and opening an invitation does not
-        accept it or start an attempt.
-      </motion.p>
     </motion.div>
   );
 }

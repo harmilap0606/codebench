@@ -2,14 +2,13 @@
   min-height: 100vh;
 }
 
-/* ---- Architectural Top Bar ---- */
+/* ---- Monochrome Architectural Top Bar ---- */
 .bar {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-strong);
 }
 
 .barInner {
@@ -51,12 +50,13 @@
   align-items: center;
   padding: 0 14px;
   text-decoration: none;
-  font-size: 14px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
   color: var(--text-soft);
   white-space: nowrap;
   flex-shrink: 0;
-  transition: color 0.16s ease;
+  transition: color 0.14s ease;
 }
 
 .link:hover {
@@ -64,8 +64,8 @@
 }
 
 .link[data-active="true"] {
-  color: var(--text);
-  font-weight: 700;
+  color: var(--syn-fn);
+  font-weight: 600;
 }
 
 .underline {
@@ -74,7 +74,7 @@
   right: 12px;
   bottom: 0;
   height: 2px;
-  background: var(--green);
+  background: var(--green-ink);
 }
 
 .linkLabel {
@@ -88,7 +88,7 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-shrink: 0;
 }
 
@@ -98,27 +98,26 @@
 
 .avatarBtn {
   min-height: 0;
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--green) 42%, var(--border));
-  border-radius: 10px;
+  border: 1px solid var(--green);
+  border-radius: 3px;
   background: var(--green);
   color: var(--on-green);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 800;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
   letter-spacing: -0.02em;
   display: grid;
   place-items: center;
   overflow: hidden;
   cursor: pointer;
-  transition: filter 0.15s ease;
+  transition: opacity 0.14s ease;
 }
 
 .avatarBtn:hover {
-  background: var(--green);
-  filter: brightness(0.94);
+  background: var(--green-hover);
   transform: none;
 }
 
@@ -132,19 +131,18 @@
 .menu {
   position: absolute;
   right: 0;
-  top: calc(100% + 10px);
+  top: calc(100% + 8px);
   width: 260px;
   padding: 6px;
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--surface) 97%, white);
-  backdrop-filter: blur(16px);
+  border-radius: 3px;
+  background: var(--surface);
   box-shadow: var(--shadow);
   transform-origin: top right;
 }
 
 :global(html[data-theme="dark"]) .menu {
-  background: #131916;
+  background: #121212;
 }
 
 .menuHead {
@@ -157,14 +155,14 @@
 }
 
 .menuHead b {
-  font-size: 14.5px;
+  font-size: 13.5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .menuHead span {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--text-soft);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -173,9 +171,11 @@
 
 .menuHead em {
   font-style: normal;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--green-ink);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text);
   margin-top: 4px;
 }
 
@@ -186,12 +186,12 @@
   min-height: 0;
   padding: 9px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 3px;
   background: transparent;
   color: var(--text);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -204,16 +204,16 @@
 
 .menuError {
   margin: 6px 12px 4px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
-  color: #b42318;
+  color: var(--status-danger);
 }
 
 /* ---- Page Content Container ---- */
 .content {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 36px 24px 88px;
+  padding: 22px 24px 48px;
 }
 
 .banner {
@@ -223,18 +223,18 @@
   gap: 8px 12px;
   margin-bottom: 24px;
   padding: 12px 16px;
-  border: 1px solid color-mix(in srgb, #c98a12 45%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, #e6b94f 14%, var(--surface));
-  font-size: 13.5px;
+  border: 1px solid var(--status-warn);
+  border-radius: 3px;
+  background: var(--surface);
+  font-size: 13px;
   color: var(--text);
 }
 
 .bannerDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
-  background: #c98a12;
+  width: 6px;
+  height: 6px;
+  border-radius: 0;
+  background: var(--status-warn);
   flex: none;
 }
 
@@ -243,10 +243,10 @@
   padding: 4px 0;
   border: 0;
   background: transparent;
-  color: var(--green-ink);
+  color: var(--text);
   font: inherit;
-  font-weight: 700;
-  font-size: 13.5px;
+  font-weight: 600;
+  font-size: 13px;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -254,16 +254,33 @@
 
 .bannerBtn:hover:not(:disabled) {
   background: transparent;
+  opacity: 0.72;
   transform: none;
 }
 
 .bannerMsg {
   flex-basis: 100%;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--text-soft);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1080px) {
+  .barInner {
+    gap: 14px;
+    padding: 0 18px;
+  }
+
+  .nav {
+    gap: 2px;
+  }
+
+  .link {
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 920px) {
   .barInner {
     grid-template-columns: 1fr auto;
     padding: 0 16px;
@@ -288,6 +305,6 @@
   }
 
   .content {
-    padding: 26px 16px 70px;
+    padding: 22px 16px 56px;
   }
 }

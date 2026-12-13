@@ -1,72 +1,108 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Caveat:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
-/* CodeBench unified studio theme: warm linen-sand & botanical sage + deep emerald (light) / obsidian emerald (dark). */
-.cb-landing {
-  --bg: #e7e2d5;
-  --surface: #f4f0e6;
-  --surface-2: #dad3c2;
-  --obsidian: #0a0d0b;
-  --border: rgba(20, 34, 25, 0.12);
-  --border-strong: rgba(20, 34, 25, 0.22);
-  --text: #111915;
-  --text-soft: #38463e;
-  --muted: #5b6860;
-  --green: #147a4f;
-  --green-ink: #0e603d;
-  --on-green: #ffffff;
-  --shadow: 0 12px 36px rgba(15, 24, 18, 0.08);
-  --device-bezel: #0a0d0b; --device-edge: rgba(0, 0, 0, 0.35);
-  --device-base-top: #ece6d8; --device-base-bottom: #cdc5b2; --device-notch: #b9b09b;
-  --syn-kw: #0e603d; --syn-fn: #245f85; --syn-num: #a8631f; --syn-cm: #69776e;
-  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-hand: "Caveat", "Comic Sans MS", cursive;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap');
 
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%23147a4f' stroke-opacity='0.14' stroke-width='6.5' d='M-160 200 C 110 25, 290 215, 560 40 C 830 -135, 1030 45, 1320 -130 C 1460 -215, 1560 -175, 1660 -240'/%3E%3Cpath stroke='%23142219' stroke-opacity='0.08' stroke-width='6' d='M-160 470 C 110 295, 290 485, 560 310 C 830 135, 1030 315, 1320 140 C 1460 55, 1560 95, 1660 30'/%3E%3Cpath stroke='%23147a4f' stroke-opacity='0.14' stroke-width='6.5' d='M-160 740 C 110 565, 290 755, 560 580 C 830 405, 1030 585, 1320 410 C 1460 325, 1560 365, 1660 300'/%3E%3Cpath stroke='%23147a4f' stroke-opacity='0.13' stroke-width='5' stroke-dasharray='20 24' d='M-160 1010 C 110 835, 290 1025, 560 850 C 830 675, 1030 855, 1320 680 C 1460 595, 1560 635, 1660 570'/%3E%3Cpath stroke='%23142219' stroke-opacity='0.08' stroke-width='6' d='M-160 1280 C 110 1105, 290 1295, 560 1120 C 830 945, 1030 1125, 1320 950 C 1460 865, 1560 905, 1660 840'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat fixed,
-    radial-gradient(ellipse 72% 52% at 86% 10%, rgba(154, 204, 174, 0.54) 0%, transparent 62%),
-    radial-gradient(ellipse 68% 50% at 12% 14%, rgba(235, 217, 184, 0.72) 0%, transparent 64%),
-    radial-gradient(ellipse 65% 48% at 18% 60%, rgba(162, 206, 180, 0.42) 0%, transparent 62%),
-    radial-gradient(ellipse 74% 50% at 84% 88%, rgba(226, 202, 162, 0.54) 0%, transparent 64%),
-    linear-gradient(155deg, #eae3d2 0%, #dfebe2 48%, #ebe2cf 100%);
-  background-attachment: fixed;
+/* CodeBench VS Code Modern readable workspace system (Light Modern / Dark Modern). */
+.cb-landing {
+  --bg: #f3f3f3;
+  --bg-alt: #f8f8f8;
+  --surface: #ffffff;
+  --surface-2: #f6f8fa;
+  --code: #f6f8fa;
+  --obsidian: #1f2328;
+  --border: rgba(31, 35, 40, 0.14);
+  --border-strong: rgba(31, 35, 40, 0.26);
+  --text: #24292f;
+  --text-strong: #1f2328;
+  --text-soft: #4b5563;
+  --muted: #6e7781;
+  --green: #005fb8;
+  --green-hover: #004c94;
+  --green-ink: #0d6e63;
+  --on-green: #ffffff;
+  --status-pass: #0d7a63;
+  --status-warn: #a15214;
+  --status-danger: #cf222e;
+  --shadow: 0 1px 0 rgba(31, 35, 40, 0.08);
+  --shadow-soft: none;
+  --device-bezel: #1f2328;
+  --device-edge: rgba(31, 35, 40, 0.28);
+  --device-base-top: #e8e8e8;
+  --device-base-bottom: #d4d4d4;
+  --device-notch: #b8b8b8;
+  --syn-kw: #0f766e;
+  --syn-fn: #0d6e63;
+  --syn-num: #166534;
+  --syn-cm: #3f6212;
+  --syn-str: #b45309;
+  --syn-var: #83326b;
+  --syn-type: #0f766e;
+  --syn-ctrl: #7e22ce;
+  --heading-main: #8c3820;
+  --heading-sub: #52358c;
+  --font-display: "Silkscreen", "IBM Plex Mono", monospace;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-hand: "IBM Plex Mono", monospace;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  background: var(--bg);
   color: var(--text);
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-family: var(--font-mono);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-html[data-theme="dark"] .cb-landing {
-  --bg: #090c0a;
-  --surface: #111613;
-  --surface-2: #181f1b;
-  --obsidian: #060807;
-  --border: rgba(243, 245, 242, 0.1);
-  --border-strong: rgba(243, 245, 242, 0.2);
-  --text: #f3f5f2;
-  --text-soft: #b4beb7;
-  --muted: #7f8a83;
-  --green: #22c58b;
-  --green-ink: #34d399;
-  --on-green: #05140d;
-  --shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
-  --device-bezel: #060807; --device-edge: rgba(255, 255, 255, 0.14);
-  --device-base-top: #39433a; --device-base-bottom: #232b23; --device-notch: #161c16;
-  --syn-kw: #6ee7b7; --syn-fn: #93c5fd; --syn-num: #fbbf24; --syn-cm: #7f8a83;
 
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%2322c58b' stroke-opacity='0.1' stroke-width='6.5' d='M-160 200 C 110 25, 290 215, 560 40 C 830 -135, 1030 45, 1320 -130 C 1460 -215, 1560 -175, 1660 -240'/%3E%3Cpath stroke='%23f3f5f2' stroke-opacity='0.05' stroke-width='6' d='M-160 470 C 110 295, 290 485, 560 310 C 830 135, 1030 315, 1320 140 C 1460 55, 1560 95, 1660 30'/%3E%3Cpath stroke='%2322c58b' stroke-opacity='0.1' stroke-width='6.5' d='M-160 740 C 110 565, 290 755, 560 580 C 830 405, 1030 585, 1320 410 C 1460 325, 1560 365, 1660 300'/%3E%3Cpath stroke='%2322c58b' stroke-opacity='0.09' stroke-width='5' stroke-dasharray='20 24' d='M-160 1010 C 110 835, 290 1025, 560 850 C 830 675, 1030 855, 1320 680 C 1460 595, 1560 635, 1660 570'/%3E%3Cpath stroke='%23f3f5f2' stroke-opacity='0.05' stroke-width='6' d='M-160 1280 C 110 1105, 290 1295, 560 1120 C 830 945, 1030 1125, 1320 950 C 1460 865, 1560 905, 1660 840'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat fixed,
-    radial-gradient(ellipse 80% 50% at 85% 6%, rgba(20, 62, 46, 0.32) 0%, transparent 60%),
-    radial-gradient(ellipse 70% 50% at 12% 80%, rgba(16, 48, 36, 0.24) 0%, transparent 60%),
-    linear-gradient(180deg, #090c0a 0%, #0b0f0d 50%, #080b09 100%);
-  background-attachment: fixed;
+html[data-theme="dark"] .cb-landing {
+  --bg: #181818;
+  --bg-alt: #1e1e1e;
+  --surface: #1f1f1f;
+  --surface-2: #252526;
+  --code: #1e1e1e;
+  --obsidian: #141414;
+  --border: rgba(212, 212, 212, 0.14);
+  --border-strong: rgba(212, 212, 212, 0.28);
+  --text: #d4d4d4;
+  --text-strong: #e6edf3;
+  --text-soft: #a6b1be;
+  --muted: #858585;
+  --green: #0e639c;
+  --green-hover: #1177bb;
+  --green-ink: #6ad1bc;
+  --on-green: #ffffff;
+  --status-pass: #4ec9b0;
+  --status-warn: #e5a073;
+  --status-danger: #f48771;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  --shadow-soft: none;
+  --device-bezel: #141414;
+  --device-edge: rgba(212, 212, 212, 0.16);
+  --device-base-top: #2b2b2b;
+  --device-base-bottom: #1e1e1e;
+  --device-notch: #141414;
+  --syn-kw: #4eb8a6;
+  --syn-fn: #6ad1bc;
+  --syn-num: #96cf88;
+  --syn-cm: #7fa672;
+  --syn-str: #d9925c;
+  --syn-var: #c2a484;
+  --syn-type: #4ec9b0;
+  --syn-ctrl: #df7b5c;
+  --heading-main: #ffffff;
+  --heading-sub: #a8cfc6;
+
+  background: var(--bg);
 }
 
-/* Keep display headings inheriting theme color and matching the landing page Bricolage Grotesque voice. */
-html[data-theme] .cb-landing :where(h1, h2, h3) {
-  color: inherit;
+:where(html[data-theme] .cb-landing h1) {
+  color: var(--heading-main);
   font-family: var(--font-display);
 }
 
-/* Focus ring uses the unified emerald accent. */
-.cb-landing :is(a, button, input, textarea, select):focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+:where(html[data-theme] .cb-landing h2, html[data-theme] .cb-landing h3) {
+  color: var(--heading-sub);
+  font-family: var(--font-display);
+}
+
+.cb-landing :is(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--green-ink);
+  outline-offset: 2px;
+}

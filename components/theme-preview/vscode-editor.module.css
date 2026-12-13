@@ -1,0 +1,281 @@
+/* Authentic VS Code Light+ / Dark+ Editor Styling for CodeBench Previews */
+
+.shell {
+  --vsc-bg: #ffffff;
+  --vsc-gutter-bg: #f8f9fa;
+  --vsc-gutter-border: rgba(31, 35, 40, 0.1);
+  --vsc-gutter-fg: #8c959f;
+  --vsc-gutter-active: #1f2328;
+  --vsc-active-line: rgba(0, 95, 184, 0.055);
+  --vsc-caret: #1f2328;
+  --vsc-selection: rgba(0, 95, 184, 0.18);
+  --vsc-status-bg: #f3f3f3;
+  --vsc-status-border: rgba(31, 35, 40, 0.14);
+  --vsc-status-fg: #4b5563;
+  --vsc-status-accent: #005fb8;
+
+  /* VS Code Light+ Token Palette */
+  --vsc-plain: #24292f;
+  --vsc-comment: #008000;
+  --vsc-string: #a31515;
+  --vsc-ctrl: #af00db;
+  --vsc-kw: #0000ff;
+  --vsc-fn: #795e26;
+  --vsc-type: #267f99;
+  --vsc-num: #098658;
+  --vsc-var: #001080;
+  --vsc-op: #24292f;
+  --vsc-b0: #0431fa;
+  --vsc-b1: #319331;
+  --vsc-b2: #7b3814;
+
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  background: var(--vsc-bg);
+  font-family: var(--font-mono);
+}
+
+:global(html[data-theme="dark"]) .shell {
+  --vsc-bg: #1e1e1e;
+  --vsc-gutter-bg: #1e1e1e;
+  --vsc-gutter-border: rgba(255, 255, 255, 0.08);
+  --vsc-gutter-fg: #6e7681;
+  --vsc-gutter-active: #e6edf3;
+  --vsc-active-line: rgba(255, 255, 255, 0.045);
+  --vsc-caret: #aeafad;
+  --vsc-selection: rgba(38, 79, 120, 0.65);
+  --vsc-status-bg: #181818;
+  --vsc-status-border: rgba(255, 255, 255, 0.1);
+  --vsc-status-fg: #9da5b4;
+  --vsc-status-accent: #7dd8c5;
+
+  /* VS Code Dark+ / Dark Modern Token Palette */
+  --vsc-plain: #d4d4d4;
+  --vsc-comment: #6a9955;
+  --vsc-string: #ce9178;
+  --vsc-ctrl: #c586c0;
+  --vsc-kw: #569cd6;
+  --vsc-fn: #dcdcaa;
+  --vsc-type: #4ec9b0;
+  --vsc-num: #b5cea8;
+  --vsc-var: #9cdcfe;
+  --vsc-op: #d4d4d4;
+  --vsc-b0: #ffd700;
+  --vsc-b1: #da70d6;
+  --vsc-b2: #179fff;
+}
+
+.viewport {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  flex: 1;
+  min-height: 410px;
+  overflow: hidden;
+  background: var(--vsc-bg);
+}
+
+.gutter {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 0;
+  background: var(--vsc-gutter-bg);
+  border-right: 1px solid var(--vsc-gutter-border);
+  user-select: none;
+  pointer-events: none;
+}
+
+.gutterInner {
+  will-change: transform;
+}
+
+.lineNum {
+  display: block;
+  height: 22px;
+  line-height: 22px;
+  padding: 0 12px 0 8px;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--vsc-gutter-fg);
+}
+
+.lineNumActive {
+  color: var(--vsc-gutter-active);
+  font-weight: 600;
+}
+
+.codeStage {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.activeLineBar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 22px;
+  background: var(--vsc-active-line);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.highlightLayer,
+.textarea {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 14px 18px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 22px;
+  letter-spacing: 0;
+  tab-size: 4;
+  white-space: pre;
+  word-wrap: normal;
+  border: 0;
+}
+
+.highlightLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--vsc-plain);
+}
+
+.highlightInner {
+  will-change: transform;
+  min-width: max-content;
+}
+
+.textarea {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 410px;
+  overflow: auto;
+  resize: none;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--vsc-caret);
+}
+
+.textarea::selection {
+  background: var(--vsc-selection);
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Token classes */
+.tokPlain { color: var(--vsc-plain); }
+.tokComment { color: var(--vsc-comment); font-style: italic; }
+.tokString { color: var(--vsc-string); }
+.tokCtrl { color: var(--vsc-ctrl); }
+.tokKw { color: var(--vsc-kw); }
+.tokFn { color: var(--vsc-fn); }
+.tokType { color: var(--vsc-type); }
+.tokNum { color: var(--vsc-num); }
+.tokVar { color: var(--vsc-var); }
+.tokOp { color: var(--vsc-op); }
+.tokB0 { color: var(--vsc-b0); }
+.tokB1 { color: var(--vsc-b1); }
+.tokB2 { color: var(--vsc-b2); }
+
+/* Bottom VS Code status strip */
+.statusBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 5px 14px;
+  border-top: 1px solid var(--vsc-status-border);
+  background: var(--vsc-status-bg);
+  color: var(--vsc-status-fg);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.statusLeft,
+.statusRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.statusFile {
+  color: var(--vsc-status-accent);
+  font-weight: 600;
+}
+
+/* Read-only VS Code syntax-highlighted block (used on landing workflow cards) */
+.blockShell {
+  border: 1px solid var(--vsc-status-border);
+  border-radius: 3px;
+  background: var(--vsc-bg);
+  overflow: hidden;
+  font-family: var(--font-mono);
+}
+
+.blockGrid {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+
+.blockGutter {
+  padding: 14px 0;
+  background: var(--vsc-gutter-bg);
+  border-right: 1px solid var(--vsc-gutter-border);
+  user-select: none;
+}
+
+.blockLineNum {
+  display: block;
+  height: 22px;
+  line-height: 22px;
+  padding: 0 10px 0 6px;
+  text-align: right;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--vsc-gutter-fg);
+}
+
+.blockPre {
+  margin: 0;
+  padding: 14px 18px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 22px;
+  color: var(--vsc-plain);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.tokTermKey {
+  color: var(--vsc-type);
+  font-weight: 600;
+}
+
+.tokTermSep {
+  color: var(--vsc-gutter-fg);
+}
+
+.tokTermPass {
+  color: var(--vsc-comment);
+  font-weight: 600;
+}
+
+.tokTermBar {
+  color: var(--vsc-kw);
+}
+

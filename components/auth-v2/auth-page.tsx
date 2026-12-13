@@ -207,15 +207,16 @@ export default function AuthPage({
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <Link href="/" className={styles.brand} aria-label="CodeBench home">
-            <BrandMark size={28} animate={false} />
-            <span>
-              C<span className={styles.brandAccent}>o</span>deBench
-            </span>
+            <BrandMark size={24} animate={false} />
+            <span>CODEBENCH</span>
           </Link>
 
           <nav className={styles.headerNav} aria-label="Utility navigation">
             <Link href="/" className={styles.headerLink}>
               Home
+            </Link>
+            <Link href="/theme-preview" className={styles.headerLink}>
+              Preview Pages
             </Link>
             <Link href="/practice" className={styles.headerLink}>
               Practice IDE
@@ -230,9 +231,9 @@ export default function AuthPage({
         <motion.section
           className={styles.sheet}
           aria-label={registration ? "Create a CodeBench account" : "Sign in to CodeBench"}
-          initial={reduce ? false : { opacity: 0, y: 18 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: EASE }}
+          transition={{ duration: 0.25, ease: EASE }}
         >
           {/* Left column: precision form */}
           <div className={styles.formPane}>
@@ -451,6 +452,11 @@ export default function AuthPage({
                 </a>
               </>
             )}
+
+            <Link href="/theme-preview" className={styles.previewBypassBtn}>
+              <span>Preview all post-login pages (no backend)</span>
+              <span aria-hidden="true">&gt;</span>
+            </Link>
 
             <p className={styles.switchPrompt}>
               {registration ? "Already have an account?" : "New to CodeBench?"}{" "}

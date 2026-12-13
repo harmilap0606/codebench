@@ -1,34 +1,39 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import Sculpture3DCanvas from "@/components/landing-v3/sculpture-3d-canvas";
 import styles from "./auth-page.module.css";
-
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 type Mode = "login" | "register";
 
 const SCENES = [
   {
     id: "login" as const,
-    src: "/images/auth_workspace_studio_1796754777345.jpg",
-    alt: "Minimalist travertine engineering desk with a matte black laptop, emerald notebook, ceramic mug, and dappled botanical leaf shadows",
-    title: "Pick up right where you left off.",
-    meta: "Practice IDE · Timed assessments · Saved drafts",
+    tag: "01 / WORKSPACE SESSION",
+    title: "PICK UP WHERE YOU LEFT OFF",
+    copy: "Resume saved Practice IDE drafts, review completed assessments, or manage hiring cohorts from one account.",
+    specs: [
+      { k: "RUNNER", v: "ISOLATED SANDBOX" },
+      { k: "LANGUAGES", v: "13 SUPPORTED" },
+      { k: "GRADING", v: "DETERMINISTIC TESTS" },
+    ],
   },
   {
     id: "register" as const,
-    src: "/images/auth_onboarding_studio_1796754777123.jpg",
-    alt: "Sunlit modern architectural engineering studio with a matte black mechanical keyboard, brushed metal lamp, and fluted glass refracting botanical greenery",
-    title: "A calm space to show your craft.",
-    meta: "Multi-file editor · Isolated runners · Private invites",
+    tag: "02 / CANDIDATE ONBOARDING",
+    title: "PROVE YOUR CRAFT IN CODE",
+    copy: "Every new account starts ready for browser practice and single-use company assessment invitations.",
+    specs: [
+      { k: "EDITOR", v: "MONACO MULTI-FILE" },
+      { k: "DRAFTS", v: "AUTO-SYNCED" },
+      { k: "SCORING", v: "ZERO AI GRADING" },
+    ],
   },
 ] as const;
 
 export default function AuthShowcase({ mode }: { mode: Mode }) {
-  const reduce = useReducedMotion();
   const [sceneIdx, setSceneIdx] = useState(mode === "register" ? 1 : 0);
-  const [failed, setFailed] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setSceneIdx(mode === "register" ? 1 : 0);
@@ -37,48 +42,11 @@ export default function AuthShowcase({ mode }: { mode: Mode }) {
   const active = SCENES[sceneIdx];
 
   return (
-    <aside className={styles.showcase} aria-label="CodeBench studio">
+    <aside className={styles.showcase} aria-label="CodeBench workspace overview">
       <div className={styles.photoFrame}>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={active.id}
-            className={styles.photoLayer}
-            initial={reduce ? false : { opacity: 0, scale: 1.03 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={reduce ? undefined : { opacity: 0 }}
-            transition={{ duration: 0.45, ease: EASE }}
-          >
-            {!failed[active.id] && (
-              <img
-                src={active.src}
-                alt={active.alt}
-                referrerPolicy="no-referrer"
-                className={styles.photo}
-                onError={() => setFailed((prev) => ({ ...prev, [active.id]: true }))}
-              />
-            )}
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Measured bottom contrast scrim leaving the upper 70% of the photograph unobstructed */}
-        <div className={styles.photoScrim} aria-hidden="true" />
-
-        <div className={styles.photoOverlay}>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={active.id}
-              className={styles.photoCaption}
-              initial={reduce ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduce ? undefined : { opacity: 0, y: -6 }}
-              transition={{ duration: 0.28, ease: EASE }}
-            >
-              <h2 className={styles.captionTitle}>{active.title}</h2>
-              <p className={styles.captionMeta}>{active.meta}</p>
-            </motion.div>
-          </AnimatePresence>
-
-          <div className={styles.sceneControls} role="tablist" aria-label="Studio scenes">
+        <div className={styles.showcaseTop}>
+          <span className={styles.showcaseTag}>{active.tag}</span>
+          <div className={styles.sceneControls} role="tablist" aria-label="Workspace overview scenes">
             {SCENES.map((scene, idx) => {
               const isSelected = idx === sceneIdx;
               return (
@@ -87,14 +55,50 @@ export default function AuthShowcase({ mode }: { mode: Mode }) {
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
-                  aria-label={scene.id === "login" ? "Show workspace desk scene" : "Show studio interior scene"}
+                  aria-label={scene.id === "login" ? "Show session overview" : "Show onboarding overview"}
                   className={`${styles.sceneDot} ${isSelected ? styles.sceneDotActive : ""}`}
                   onClick={() => setSceneIdx(idx)}
-                />
+                >
+                  0{idx + 1}
+                </button>
               );
             })}
           </div>
         </div>
+
+        <div className={styles.artStage}>
+          <Sculpture3DCanvas
+            width={340}
+            height={280}
+            compact
+            className={styles.artSculpture}
+          />
+        </div>
+
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={active.id}
+            className={styles.photoOverlay}
+            initial={{ opacity: 0.3, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0.3, y: -6 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <div className={styles.photoCaption}>
+              <h2 className={styles.captionTitle}>{active.title}</h2>
+              <p className={styles.captionMeta}>{active.copy}</p>
+            </div>
+
+            <dl className={styles.specList}>
+              {active.specs.map((item) => (
+                <div key={item.k} className={styles.specRow}>
+                  <dt>{item.k}</dt>
+                  <dd>{item.v}</dd>
+                </div>
+              ))}
+            </dl>
+          </motion.div>
+        </AnimatePresence>
       </div>
     </aside>
   );

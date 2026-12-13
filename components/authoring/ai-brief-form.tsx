@@ -423,7 +423,7 @@ export default function AiBriefForm({
       <form onSubmit={extract}>
         <label className={styles.label} htmlFor="ai-brief-source">Recruiter brief</label>
         <textarea
-          className={styles.textarea}
+          className={`${styles.textarea} ${styles.compactTextarea}`}
           id="ai-brief-source"
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -433,29 +433,33 @@ export default function AiBriefForm({
           placeholder="Describe the role, skills, topics, question counts, marks, level, coding languages, duration and any assessment settings…"
         />
         {error && <p className={styles.error} role="alert">{error}</p>}
-        <label className={styles.label} htmlFor="ai-voice-language">Voice language</label>
-        <select
-          className={styles.select}
-          id="ai-voice-language"
-          value={voiceLanguage}
-          disabled={busy || listening || generationJob?.status === "QUEUED" || generationJob?.status === "RUNNING"}
-          onChange={(event) => setVoiceLanguage(event.target.value)}
-        >
-          {speechLanguages.map(([locale, label]) => <option key={locale} value={locale}>{label}</option>)}
-        </select>
-        <div className={styles.actions}>
-          <button type="button" className={styles.button}
-            disabled={busy || listening || !text.trim() || !canGenerate || generationJob?.status === "QUEUED" || generationJob?.status === "RUNNING"}
-            onClick={generateAssessment}>
-            {busy ? "Starting generation…" : generationJob?.status === "FAILED" ? "Generate again" : "Generate complete assessment"}
-          </button>
-          <button type="submit" className={`${styles.button} ${styles.secondary}`} disabled={busy || listening || !text.trim()}>
-            {busy ? "Working…" : "Extract brief"}
-          </button>
-          <button type="button" className={`${styles.button} ${styles.secondary}`}
-            disabled={busy || generationJob?.status === "QUEUED" || generationJob?.status === "RUNNING"} onClick={toggleVoiceInput}>
-            {listening ? "Stop voice input" : "Speak brief"}
-          </button>
+        <div className={styles.inlineToolbar}>
+          <div className={styles.actionsInline}>
+            <button type="button" className={styles.button}
+              disabled={busy || listening || !text.trim() || !canGenerate || generationJob?.status === "QUEUED" || generationJob?.status === "RUNNING"}
+              onClick={generateAssessment}>
+              {busy ? "Starting generation…" : generationJob?.status === "FAILED" ? "Generate again" : "Generate complete assessment"}
+            </button>
+            <button type="submit" className={`${styles.button} ${styles.secondary}`} disabled={busy || listening || !text.trim()}>
+              {busy ? "Working…" : "Extract brief"}
+            </button>
+            <button type="button" className={`${styles.button} ${styles.secondary}`}
+              disabled={busy || generationJob?.status === "QUEUED" || generationJob?.status === "RUNNING"} onClick={toggleVoiceInput}>
+              {listening ? "Stop voice input" : "Speak brief"}
+            </button>
+          </div>
+          <div className={styles.inlineField}>
+            <label className={styles.label} htmlFor="ai-voice-language">Voice language</label>
+            <select
+              className={styles.select}
+              id="ai-voice-language"
+              value={voiceLanguage}
+              disabled={busy || listening || generationJob?.status === "QUEUED" || generationJob?.status === "RUNNING"}
+              onChange={(event) => setVoiceLanguage(event.target.value)}
+            >
+              {speechLanguages.map(([locale, label]) => <option key={locale} value={locale}>{label}</option>)}
+            </select>
+          </div>
         </div>
         <p className={styles.small}>
           Voice recognition uses a separate browser speech service, not Ollama.
@@ -471,24 +475,26 @@ export default function AiBriefForm({
       </form>
 
       {extraction && (
-        <div aria-live="polite">
+        <div aria-live="polite" className={styles.subPanel}>
           {extraction.provider === "mock" && (
             <p className={styles.notice}>
               AI is disabled. Mock mode does not contact a model and intentionally
               returns no inferred values.
             </p>
           )}
-          <p className={styles.small}>
-            Source: {extraction.provider} · {extraction.model} · {extraction.promptVersion}
-          </p>
-          <h3>Review extracted brief</h3>
+          <div className={styles.panelHeaderRow}>
+            <h3>Review extracted brief</h3>
+            <p className={styles.small}>
+              Source: {extraction.provider} · {extraction.model} · {extraction.promptVersion}
+            </p>
+          </div>
           {missing.length > 0 && (
             <>
               <p>Still needed:</p>
               <ul>{questions.map((question) => <li key={question}>{question}</li>)}</ul>
             </>
           )}
-          <div className={styles.grid}>
+          <div className={styles.grid3}>
             <label className={styles.label}>
               Role title
               <input className={styles.input} value={brief.roleTitle ?? ""} maxLength={160}
@@ -505,6 +511,11 @@ export default function AiBriefForm({
               </select>
             </label>
             <label className={styles.label}>
+              Duration (minutes)
+              <input className={styles.input} type="number" min="1" max="240"
+                value={brief.durationMinutes ?? ""} onChange={(event) => update("durationMinutes", event.target.value === "" ? undefined : Number(event.target.value))} />
+            </label>
+            <label className={styles.label}>
               Skills (comma-separated)
               <input className={styles.input} value={listValue(brief.skills)}
                 onChange={(event) => {
@@ -518,6 +529,15 @@ export default function AiBriefForm({
                 onChange={(event) => {
                   const values = event.target.value.split(",").map((part) => part.trim()).filter(Boolean);
                   update("topics", values.length ? values : undefined);
+                }} />
+            </label>
+            <label className={styles.label}>
+              Coding languages (up to {MAX_ASSESSMENT_LANGUAGES}; e.g. cpp, csharp)
+              <input className={styles.input} value={listValue(brief.languages)}
+                onChange={(event) => {
+                  const supported = new Set<string>(ASSESSMENT_LANGUAGES);
+                  const values = [...new Set(event.target.value.split(",").map((part) => part.trim().toLowerCase()).filter((part): part is AssessmentLanguage => supported.has(part)))];
+                  update("languages", values.length ? values : undefined);
                 }} />
             </label>
             <label className={styles.label}>
@@ -540,7 +560,7 @@ export default function AiBriefForm({
               <input className={styles.input} inputMode="decimal" value={brief.marksPerCoding ?? ""}
                 onChange={(event) => update("marksPerCoding", event.target.value || undefined)} />
             </label>
-            <label className={styles.label}>
+            <label className={styles.checkLabel}>
               <input type="checkbox" checked={brief.negativeMarking?.enabled ?? false}
                 onChange={(event) => updateNegativeMarking(event.target.checked)} />
               Enable MCQ negative marking
@@ -552,31 +572,19 @@ export default function AiBriefForm({
                   onChange={(event) => updateNegativeMarkingPenalty(event.target.value)} />
               </label>
             )}
+          </div>
+          <div className={styles.grid}>
             <label className={styles.label}>
-              Duration (minutes)
-              <input className={styles.input} type="number" min="1" max="240"
-                value={brief.durationMinutes ?? ""} onChange={(event) => update("durationMinutes", event.target.value === "" ? undefined : Number(event.target.value))} />
+              Additional constraints
+              <textarea className={`${styles.textarea} ${styles.optionTextarea}`} maxLength={8000} value={brief.extraConstraints ?? ""}
+                onChange={(event) => update("extraConstraints", event.target.value || undefined)} />
             </label>
             <label className={styles.label}>
-              Coding languages (up to {MAX_ASSESSMENT_LANGUAGES}; use keys such as cpp or csharp)
-              <input className={styles.input} value={listValue(brief.languages)}
-                onChange={(event) => {
-                  const supported = new Set<string>(ASSESSMENT_LANGUAGES);
-                  const values = [...new Set(event.target.value.split(",").map((part) => part.trim().toLowerCase()).filter((part): part is AssessmentLanguage => supported.has(part)))];
-                  update("languages", values.length ? values : undefined);
-                }} />
+              Tone or style notes
+              <textarea className={`${styles.textarea} ${styles.optionTextarea}`} maxLength={1000} value={brief.toneStyle ?? ""}
+                onChange={(event) => update("toneStyle", event.target.value || undefined)} />
             </label>
           </div>
-          <label className={styles.label}>
-            Additional constraints
-            <textarea className={styles.textarea} maxLength={8000} value={brief.extraConstraints ?? ""}
-              onChange={(event) => update("extraConstraints", event.target.value || undefined)} />
-          </label>
-          <label className={styles.label}>
-            Tone or style notes
-            <textarea className={styles.textarea} maxLength={1000} value={brief.toneStyle ?? ""}
-              onChange={(event) => update("toneStyle", event.target.value || undefined)} />
-          </label>
           <p className={styles.small}>
             This editable brief is not yet attached to a generation job. Provider
             output is advisory and has not changed your draft.

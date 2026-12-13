@@ -1,12 +1,10 @@
-/* Candidate result — compact, professional result summary. */
+/* Candidate result — monochrome architectural summary */
 .panel {
   margin-top: 18px;
-  padding: 28px 30px;
-  border: 1.5px solid var(--border, rgba(20, 34, 25, 0.12));
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--surface, #f4f0e6) 88%, transparent);
-  backdrop-filter: blur(10px);
-  box-shadow: var(--shadow, 0 12px 34px rgba(17, 25, 21, 0.08));
+  padding: 26px 28px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
 }
 
 .head {
@@ -15,53 +13,52 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px 16px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .title {
   margin: 0;
-  color: var(--text, #1b241b);
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  color: var(--heading-sub);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 400;
+  text-transform: uppercase;
   line-height: 1.25;
 }
 
 .statusChip {
   display: inline-flex;
   align-items: center;
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1.5px solid var(--border, rgba(27, 36, 27, 0.12));
-  background: var(--surface-2, #eae1cf);
-  color: var(--text-soft, #4a554a);
+  padding: 4px 10px;
+  border-radius: 2px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-soft);
+  font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1.3;
+  font-weight: 600;
+  text-transform: uppercase;
 }
 
 .statusDone {
-  border-color: color-mix(in srgb, var(--green, #147a4f) 35%, transparent);
-  background: color-mix(in srgb, var(--green, #147a4f) 12%, transparent);
-  color: var(--green-ink, #0e603d);
+  border-color: var(--status-pass);
+  color: var(--status-pass);
 }
 
 .rules {
-  margin: 0 0 20px;
+  margin: 0 0 18px;
   padding: 0 14px;
-  border: 1px solid var(--border, rgba(27, 36, 27, 0.12));
-  border-radius: 12px;
-  background: var(--surface-2, #eae1cf);
-  color: var(--text-soft, #4a554a);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface-2);
+  color: var(--text-soft);
 }
 
 .rules summary {
-  padding: 13px 0;
-  color: var(--text-soft, #4a554a);
+  padding: 12px 0;
+  color: var(--text-soft);
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -73,7 +70,7 @@
 
 .message {
   margin: 0 0 16px;
-  color: var(--text-soft, #4a554a);
+  color: var(--text-soft);
   font-size: 12.5px;
   line-height: 1.6;
 }
@@ -82,32 +79,32 @@
   display: flex;
   align-items: baseline;
   gap: 10px 14px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   padding: 18px 20px;
-  border-radius: 14px;
-  border: 1.5px solid color-mix(in srgb, var(--green, #147a4f) 30%, transparent);
-  background: color-mix(in srgb, var(--green, #147a4f) 8%, var(--surface, #f4f0e6));
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
 }
 
 .scoreValue {
-  color: var(--text, #1b241b);
+  color: var(--syn-num);
+  font-family: var(--font-display);
   font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  font-weight: 400;
   line-height: 1;
 }
 
 .scoreValue span {
-  color: var(--text-soft, #4a554a);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .scoreLabel {
-  color: var(--text-soft, #4a554a);
+  color: var(--syn-var);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -116,8 +113,8 @@
   display: grid;
   margin: 0 0 16px;
   padding: 0;
-  border: 1px solid var(--border, rgba(27, 36, 27, 0.12));
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
   list-style: none;
   overflow: hidden;
 }
@@ -128,7 +125,7 @@
   align-items: center;
   gap: 10px 14px;
   padding: 12px 14px;
-  border-bottom: 1px solid var(--border, rgba(27, 36, 27, 0.12));
+  border-bottom: 1px solid var(--border);
 }
 
 .question:last-child {
@@ -137,39 +134,42 @@
 
 .qName {
   min-width: 0;
-  color: var(--text, #1b241b);
+  color: var(--text-strong);
   font-size: 12.5px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .qMarks {
-  color: var(--text-soft, #4a554a);
+  color: var(--syn-num);
+  font-family: var(--font-mono);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .verdict {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--surface-2, #eae1cf);
-  color: var(--text-soft, #4a554a);
+  padding: 3px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--status-warn);
+  font-family: var(--font-mono);
   font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.03em;
+  font-weight: 600;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .verdictGood {
-  background: color-mix(in srgb, var(--green, #147a4f) 14%, transparent);
-  color: var(--green-ink, #0e603d);
+  border-color: var(--status-pass);
+  color: var(--status-pass);
 }
 
 .fine {
   margin: 20px 0 0;
-  color: var(--text-soft, #4a554a);
+  color: var(--text-soft);
   font-size: 11px;
   line-height: 1.6;
 }
@@ -177,10 +177,10 @@
 .error {
   margin: 14px 0 0;
   padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, #e53e3e 35%, transparent);
-  border-radius: 10px;
-  background: color-mix(in srgb, #e53e3e 8%, transparent);
-  color: #b42318;
+  border: 1px solid var(--status-danger);
+  border-radius: 3px;
+  background: var(--surface-2);
+  color: var(--status-danger);
   font-size: 12px;
   font-weight: 600;
 }
@@ -190,21 +190,21 @@ button.refresh {
   align-items: center;
   justify-content: center;
   margin-top: 20px;
-  min-height: 38px;
-  padding: 8px 16px;
-  border: 1.5px solid var(--border, rgba(27, 36, 27, 0.12));
-  border-radius: 999px;
-  background: var(--surface-2, #eae1cf);
-  color: var(--text, #1b241b);
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 button.refresh:hover {
-  border-color: var(--green, #147a4f);
-  background: color-mix(in srgb, var(--green, #147a4f) 8%, var(--surface, #f4f0e6));
-  color: var(--green-ink, #0e603d);
-  transform: none;
+  border-color: var(--text);
+  background: var(--surface-2);
 }
 
 @media (max-width: 650px) {
