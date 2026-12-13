@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
-import { decryptPayload, decryptPasswordResetPayload, decryptVerificationPayload, publicOrigin, tokenHash, mailFailure, retryDelay } from "../lib/invitations/core";
+import { decryptPayload, decryptPasswordResetPayload, decryptVerificationPayload, publicOrigin, tokenHash, mailFailure, retryDelay, smtpErrorDetails } from "../lib/invitations/core";
 import { gmailTransport, invitationMessage, passwordResetMessage, verificationMessage } from "../lib/server/mailer";
 import { checkConnectionUrl } from "./db-safety.mjs";
 const db = new PrismaClient(), owner = randomUUID();
@@ -56,6 +56,8 @@ async function deliver(id: string, origin: string, sender: ReturnType<typeof gma
     }
     catch (error) {
         const failure = mailFailure(error);
+        if (failure.code === "SMTP_PERMANENT_REJECTION")
+            console.error("Invitation SMTP rejection details:", smtpErrorDetails(error));
         await record(failure.retry && job.attempts < 5 ? "RETRY" : "FAILED", failure.code);
     }
 }

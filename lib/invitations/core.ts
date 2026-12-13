@@ -46,4 +46,18 @@ export function mailFailure(error: unknown) { const e = error as {
 }; if (e?.code === "EAUTH" || e?.responseCode === 535)
     return { code: "SMTP_AUTHENTICATION_FAILED", retry: false }; if (e?.responseCode && e.responseCode >= 500)
     return { code: "SMTP_PERMANENT_REJECTION", retry: false }; return { code: e?.code === "ETIMEDOUT" ? "SMTP_TIMEOUT" : "SMTP_TEMPORARILY_UNAVAILABLE", retry: true }; }
+export function smtpErrorDetails(error: unknown) {
+    if (typeof error !== "object" || error === null)
+        return {};
+    const code = "code" in error && typeof error.code === "string" && /^[A-Z0-9_-]{1,40}$/.test(error.code) ? error.code : undefined;
+    const responseCode = "responseCode" in error && typeof error.responseCode === "number" && Number.isInteger(error.responseCode) ? error.responseCode : undefined;
+    const response = "response" in error && typeof error.response === "string"
+        ? error.response.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted-email]").replace(/\s+/g, " ").trim().slice(0, 500)
+        : undefined;
+    return {
+        ...(code ? { code } : {}),
+        ...(responseCode !== undefined ? { responseCode } : {}),
+        ...(response ? { response } : {}),
+    };
+}
 export function retryDelay(attempt: number) { return Math.min(900000, 60000 * 2 ** Math.max(0, attempt - 1)); }
