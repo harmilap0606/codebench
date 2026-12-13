@@ -24,7 +24,7 @@
 }
 
 .headerInner {
-  max-width: 1080px;
+  max-width: 1120px;
   height: 64px;
   margin: 0 auto;
   padding: 0 24px;
@@ -81,14 +81,14 @@
   flex: 1;
   display: grid;
   place-items: center;
-  padding: clamp(20px, 4vh, 44px) clamp(16px, 3vw, 32px);
+  padding: clamp(28px, 5vh, 56px) clamp(16px, 3vw, 32px);
 }
 
 .sheet {
   width: 100%;
-  max-width: 1040px;
+  max-width: 1120px;
   display: grid;
-  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: stretch;
   border-radius: 3px;
   border: 1px solid var(--border-strong);
@@ -106,8 +106,8 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 20px;
-  padding: clamp(28px, 4vw, 44px) clamp(24px, 4vw, 42px);
+  gap: 26px;
+  padding: clamp(36px, 4.5vw, 56px) clamp(28px, 4.5vw, 56px);
 }
 
 .modeTabs {
@@ -124,8 +124,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  padding: 0 12px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 0;
   border-right: 1px solid var(--border);
   border-radius: 0;
@@ -176,9 +176,9 @@
 }
 
 .heading p {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   font-size: 13.5px;
-  line-height: 1.6;
+  line-height: 1.65;
   color: var(--text-soft);
 }
 
@@ -186,7 +186,7 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 18px;
 }
 
 .nameSpacer {
@@ -196,7 +196,7 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .labelRow {
@@ -261,8 +261,8 @@
 .control input {
   width: 100%;
   box-sizing: border-box;
-  height: 44px;
-  min-height: 44px;
+  height: 46px;
+  min-height: 46px;
   padding: 0 42px 0 40px;
   border: 1px solid var(--border-strong);
   border-radius: 3px;
@@ -400,9 +400,9 @@
   justify-content: center;
   gap: 10px;
   width: 100%;
-  height: 46px;
-  min-height: 46px;
-  margin-top: 4px;
+  height: 48px;
+  min-height: 48px;
+  margin-top: 6px;
   padding: 0 22px;
   border: 1px solid var(--green);
   border-radius: 3px;
@@ -425,31 +425,6 @@
 .submit:disabled {
   opacity: 0.72;
   cursor: progress;
-}
-
-.previewBypassBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  height: 42px;
-  margin-top: 12px;
-  padding: 0 16px;
-  border: 1px solid var(--border-strong);
-  border-radius: 3px;
-  background: var(--surface-2);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
-}
-
-.previewBypassBtn:hover {
-  border-color: var(--text);
-  background: var(--surface);
 }
 
 .submitIcon {
@@ -560,11 +535,12 @@
 .photoFrame {
   position: relative;
   flex: 1;
-  min-height: 540px;
+  min-height: 580px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 28px;
+  gap: 24px;
+  padding: clamp(32px, 4vw, 44px);
   background: var(--surface-2);
   color: var(--text);
 }
@@ -625,18 +601,17 @@
 .artStage {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  margin: 10px -28px 10px 0;
+  justify-content: center;
+  margin: 4px 0;
   color: var(--text);
-  overflow: hidden;
 }
 
 .artSvg,
 .artSculpture {
-  width: 280px;
-  max-width: 100%;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
   height: auto;
-  display: block;
 }
 
 .photoOverlay {

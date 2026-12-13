@@ -32,7 +32,7 @@ export default function CommandDeck() {
   const [termInput, setTermInput] = useState("");
   const [termLines, setTermLines] = useState<TermLine[]>([
     { id: 1, kind: "accent", text: "CODEBENCH SHELL v3.0 // MONOCHROME KERNEL" },
-    { id: 2, kind: "out", text: "Type `help`, `bench`, `morph torus`, `theme dark`, `matrix`, or `preview`." },
+    { id: 2, kind: "out", text: "Type `help`, `bench`, `morph torus`, `theme dark`, or `matrix`." },
   ]);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -155,46 +155,6 @@ export default function CommandDeck() {
           router.push("/practice");
         },
       },
-      {
-        id: "nav-preview-exam",
-        group: "POST-LOGIN PREVIEW",
-        label: "Preview Timed Multi-File Exam Workspace",
-        hint: "/theme-preview?tab=exam",
-        run: () => {
-          setOpen(false);
-          router.push("/theme-preview?tab=exam");
-        },
-      },
-      {
-        id: "nav-preview-recruiter",
-        group: "POST-LOGIN PREVIEW",
-        label: "Preview Recruiter Console & Authoring",
-        hint: "/theme-preview?tab=recruiter",
-        run: () => {
-          setOpen(false);
-          router.push("/theme-preview?tab=recruiter");
-        },
-      },
-      {
-        id: "nav-preview-leaderboard",
-        group: "POST-LOGIN PREVIEW",
-        label: "Preview Version-Scoped Leaderboard",
-        hint: "/theme-preview?tab=leaderboard",
-        run: () => {
-          setOpen(false);
-          router.push("/theme-preview?tab=leaderboard");
-        },
-      },
-      {
-        id: "nav-preview-admin",
-        group: "POST-LOGIN PREVIEW",
-        label: "Preview Admin Organization Console",
-        hint: "/theme-preview?tab=admin",
-        run: () => {
-          setOpen(false);
-          router.push("/theme-preview?tab=admin");
-        },
-      },
     ],
     [router],
   );
@@ -271,7 +231,7 @@ export default function CommandDeck() {
 
     if (cmd === "help") {
       pushLine("out", "COMMANDS: help | bench | morph <monolith|cube|torus|helix>");
-      pushLine("out", "          theme <dark|light> | sfx <on|off> | matrix | preview | clear");
+      pushLine("out", "          theme <dark|light> | sfx <on|off> | matrix | clear");
       playSynth("tick");
     } else if (cmd === "clear") {
       setTermLines([]);
@@ -290,10 +250,6 @@ export default function CommandDeck() {
       setSfxEnabled(enabled);
       if (enabled) playSynth("pass", true);
       pushLine("pass", `8-BIT TACTILE SYNTH -> ${enabled ? "ENABLED" : "MUTED"}`);
-    } else if (cmd === "preview") {
-      pushLine("pass", "LAUNCHING ALL 12 POST-LOGIN PREVIEW WORKSPACES...");
-      setOpen(false);
-      router.push("/theme-preview");
     } else if (cmd === "matrix") {
       playSynth("morph");
       pushLine("accent", "01000011 01001111 01000100 01000101 01000010 01000101 01001110 01000011 01001000");
@@ -403,7 +359,7 @@ export default function CommandDeck() {
                     ref={inputRef}
                     type="text"
                     className={styles.searchInput}
-                    placeholder="Type a command, workspace preview, or 3D shape..."
+                    placeholder="Type a command, workspace, or 3D shape..."
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={(e) => {

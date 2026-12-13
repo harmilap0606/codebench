@@ -215,9 +215,6 @@ export default function AuthPage({
             <Link href="/" className={styles.headerLink}>
               Home
             </Link>
-            <Link href="/theme-preview" className={styles.headerLink}>
-              Preview Pages
-            </Link>
             <Link href="/practice" className={styles.headerLink}>
               Practice IDE
             </Link>
@@ -453,11 +450,6 @@ export default function AuthPage({
               </>
             )}
 
-            <Link href="/theme-preview" className={styles.previewBypassBtn}>
-              <span>Preview all post-login pages (no backend)</span>
-              <span aria-hidden="true">&gt;</span>
-            </Link>
-
             <p className={styles.switchPrompt}>
               {registration ? "Already have an account?" : "New to CodeBench?"}{" "}
               <button
@@ -469,19 +461,21 @@ export default function AuthPage({
               </button>
             </p>
 
-            <div className={styles.footnote}>
-              {registration ? (
-                <p>
-                  Every new account starts as a candidate. Recruiter access is granted by an
-                  organization administrator. We will email you a verification link.
-                </p>
-              ) : !reset ? (
-                <p>
-                  Need help signing in? Password recovery is not self-serve yet — contact your
-                  organization administrator for assistance.
-                </p>
-              ) : null}
-            </div>
+            {(registration || !reset) && (
+              <div className={styles.footnote}>
+                {registration ? (
+                  <p>
+                    Every new account starts as a candidate. Recruiter access is granted by an
+                    organization administrator. We will email you a verification link.
+                  </p>
+                ) : (
+                  <p>
+                    Need help signing in? Password recovery is not self-serve yet — contact your
+                    organization administrator for assistance.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Right column: bespoke editorial studio photography */}

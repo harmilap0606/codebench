@@ -78,7 +78,6 @@ export default function Footer() {
 
             <nav className={styles.col} aria-label="Workspace">
               <span className={styles.colTitle}>WORKSPACE</span>
-              <Link href="/theme-preview" className={styles.colLink}>Workspace Preview</Link>
               <Link href="/practice" className={styles.colLink}>Practice IDE</Link>
               <Link href="/register" className={styles.colLink}>Create account</Link>
               <Link href="/login" className={styles.colLink}>Sign in</Link>

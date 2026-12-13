@@ -256,7 +256,7 @@ export default function Sculpture3DCanvas({
   );
 
   return (
-    <div ref={wrapRef} className={`${styles.wrap} ${className}`}>
+    <div ref={wrapRef} className={`${styles.wrap} ${compact ? styles.compact : ""} ${className}`}>
       <button
         type="button"
         className={styles.stageBtn}

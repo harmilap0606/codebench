@@ -11,7 +11,6 @@ const LINKS = [
   { label: "Workflow", href: "#journey" },
   { label: "Capabilities", href: "#capabilities" },
   { label: "Practice", href: "/practice" },
-  { label: "Preview", href: "/theme-preview" },
   { label: "FAQ", href: "#faq" },
   { label: "Sign in", href: "/login" },
 ];
