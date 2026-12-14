@@ -9,6 +9,8 @@ if [[ ! "$mode" =~ ^(install|qualify|enable)$ || ! "$release_ref" =~ ^([0-9a-f]{
 fi
 
 config=/etc/codebench/deploy.env
+profile_id=node24-react-vite-v1
+image_tag=codebench-project-react:initial
 if [[ ! -r "$config" ]]; then
   echo "Missing $config; complete the one-time VM configuration first." >&2
   exit 1
@@ -64,6 +66,43 @@ if [[ "$mode" == "install" ]]; then
 fi
 download_secret codebench-project-runner-client-env project-runner-client.env 0600
 
+activation_backup=""
+activation_config_changed=false
+activation_services_restarted=false
+activation_complete=false
+if [[ "$mode" == "enable" ]]; then
+  if [[ ! -s /etc/codebench/execution.env ]]; then
+    echo "Missing the current /etc/codebench/execution.env; deploy the CodeBench execution settings first." >&2
+    exit 1
+  fi
+  activation_backup="$(mktemp /etc/codebench/execution.env.rollback.XXXXXX)"
+  chmod 0600 "$activation_backup"
+  cp --preserve=mode /etc/codebench/execution.env "$activation_backup"
+  restore_execution_env() {
+    local status=$?
+    trap - EXIT
+    if [[ "$activation_config_changed" == "true" && "$activation_complete" != "true" ]]; then
+      if ! cp --preserve=mode "$activation_backup" /etc/codebench/execution.env; then
+        echo "Activation rollback failed to restore execution.env." >&2
+        status=1
+      elif [[ "$activation_services_restarted" == "true" ]]; then
+        if ! compose up -d --force-recreate --no-deps web validation-worker grading-worker; then
+          echo "Activation rollback restored execution.env but failed to restore the previous app services." >&2
+          status=1
+        fi
+      fi
+    fi
+    if [[ -n "$activation_backup" ]] && ! rm -f "$activation_backup"; then
+      echo "Could not remove the temporary execution.env backup." >&2
+      status=1
+    fi
+    exit "$status"
+  }
+  trap restore_execution_env EXIT
+  activation_config_changed=true
+  download_secret codebench-execution-env execution.env 0600
+fi
+
 if [[ ! -x /opt/codebench-node24-v24.23.0/bin/node ]] || [[ "$(/opt/codebench-node24-v24.23.0/bin/node --version)" != "v24.23.0" ]]; then
   echo "The pinned private Node.js 24.23.0 runtime is missing." >&2
   exit 1
@@ -89,19 +128,85 @@ fi
 node_bin=/opt/codebench-node24-v24.23.0/bin/node
 image_digest="$("$node_bin" -e '
   const fs = require("node:fs");
+  const profileId = process.argv[1];
   const line = fs.readFileSync("/etc/codebench/project-runner.env", "utf8").split(/\r?\n/).find((value) => value.startsWith("PROJECT_RUNNER_PROFILE_IMAGES="));
   const profiles = JSON.parse(line?.slice("PROJECT_RUNNER_PROFILE_IMAGES=".length) ?? "{}");
-  process.stdout.write(profiles["node24-react-vite-v1"]?.imageDigest ?? "");
-')"
+  process.stdout.write(profiles[profileId]?.imageDigest ?? "");
+' "$profile_id")"
 image_ref="$("$node_bin" -e '
   const fs = require("node:fs");
+  const profileId = process.argv[1];
   const line = fs.readFileSync("/etc/codebench/project-runner.env", "utf8").split(/\r?\n/).find((value) => value.startsWith("PROJECT_RUNNER_PROFILE_IMAGES="));
   const profiles = JSON.parse(line?.slice("PROJECT_RUNNER_PROFILE_IMAGES=".length) ?? "{}");
-  process.stdout.write(profiles["node24-react-vite-v1"]?.image ?? "");
-')"
-if [[ ! "$image_digest" =~ ^sha256:[a-f0-9]{64}$ || "$image_ref" != "$image_digest" ]] || [[ "$(docker image inspect "$image_ref" --format '{{.Id}}' 2>/dev/null || true)" != "$image_digest" ]]; then
+  process.stdout.write(profiles[profileId]?.image ?? "");
+' "$profile_id")"
+image_mode="$("$node_bin" -e '
+  const fs = require("node:fs");
+  const profileId = process.argv[1];
+  const line = fs.readFileSync("/etc/codebench/project-runner.env", "utf8").split(/\r?\n/).find((value) => value.startsWith("PROJECT_RUNNER_PROFILE_IMAGES="));
+  const profiles = JSON.parse(line?.slice("PROJECT_RUNNER_PROFILE_IMAGES=".length) ?? "{}");
+  process.stdout.write(profiles[profileId]?.imageMode ?? "");
+' "$profile_id")"
+if [[ ! "$image_digest" =~ ^sha256:[a-f0-9]{64}$ || "$image_ref" != "$image_tag" || "$image_mode" != "local-id" ]] \
+  || [[ "$(docker image inspect "$image_tag" --format '{{.Id}}' 2>/dev/null || true)" != "$image_digest" ]]; then
   echo "The configured React profile does not match the preinstalled immutable image." >&2
   exit 1
+fi
+
+if [[ "$mode" == "enable" ]]; then
+  python3 - "$image_digest" /etc/codebench/project-runner.env /etc/codebench/project-runner-client.env /etc/codebench/execution.env <<'PY'
+import json, pathlib, sys
+
+profile = "node24-react-vite-v1"
+expected_url = "https://codebench-project-runner-proxy:8443"
+image_digest, runner_path, client_path, app_path = sys.argv[1:]
+runtime_keys = {
+    "PROJECT_RUNNER_TOKEN",
+    "PROJECT_RUNNER_URL",
+    "PROJECT_RUNTIME_IMAGE_DIGESTS",
+    "PROJECT_RUNTIME_VERIFIED_PROFILES",
+}
+
+def read_settings(path, keys):
+    settings = {}
+    for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        if key in keys:
+            if key in settings:
+                raise SystemExit("Duplicate project-runtime settings; activation stopped.")
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            settings[key] = value
+    return settings
+
+def read_runtime_settings(path):
+    settings = read_settings(path, runtime_keys)
+    if not runtime_keys.issubset(settings):
+        raise SystemExit("Project-runtime settings are incomplete; activation stopped.")
+    try:
+        digests = json.loads(settings["PROJECT_RUNTIME_IMAGE_DIGESTS"])
+    except json.JSONDecodeError:
+        raise SystemExit("Project-runtime image settings are invalid JSON; activation stopped.")
+    verified = {entry.strip() for entry in settings["PROJECT_RUNTIME_VERIFIED_PROFILES"].split(",")}
+    if not isinstance(digests, dict) or digests.get(profile) != image_digest or profile not in verified:
+        raise SystemExit("The enabled React/Vite profile does not match the pinned qualified image.")
+    if settings["PROJECT_RUNNER_URL"] != expected_url or len(settings["PROJECT_RUNNER_TOKEN"]) < 32:
+        raise SystemExit("The private project-runner client settings are incomplete.")
+    return settings
+
+runner = read_settings(runner_path, {"PROJECT_RUNNER_TOKEN"})
+client = read_runtime_settings(client_path)
+app = read_runtime_settings(app_path)
+if not runner.get("PROJECT_RUNNER_TOKEN") or not (
+    runner["PROJECT_RUNNER_TOKEN"] == client["PROJECT_RUNNER_TOKEN"] == app["PROJECT_RUNNER_TOKEN"]
+):
+    raise SystemExit("Runner, qualification-client, and CodeBench app tokens do not match.")
+print("PASS pinned profile, private endpoint, and matching client credentials are configured")
+PY
 fi
 
 current_release=""
@@ -219,17 +324,10 @@ if [[ "$mode" != "enable" ]]; then
   else
     echo "Repeated synthetic qualification passed; application workers remain unchanged."
   fi
-  echo "After recording the verified profile in Key Vault, invoke this script with enable to restart only web and validation-worker."
+  echo "After recording the verified profile in Key Vault, invoke this script with enable to refresh execution.env and restart web, validation-worker, and grading-worker."
   exit 0
 fi
 
-expected_client_digest="PROJECT_RUNTIME_IMAGE_DIGESTS={\"node24-react-vite-v1\":\"$image_digest\"}"
-if ! grep -Fxq 'PROJECT_RUNNER_URL=https://codebench-project-runner-proxy:8443' /etc/codebench/project-runner-client.env \
-  || ! grep -Fxq 'PROJECT_RUNTIME_VERIFIED_PROFILES=node24-react-vite-v1' /etc/codebench/project-runner-client.env \
-  || ! grep -Fxq "$expected_client_digest" /etc/codebench/project-runner-client.env; then
-  echo "The Key Vault client settings do not contain the exact qualified profile." >&2
-  exit 1
-fi
 proxy_id="$(compose ps -q project-runner-proxy)"
 if ! systemctl is-active --quiet codebench-project-runner \
   || ! curl --fail --silent http://172.17.0.1:8080/healthz >/dev/null \
@@ -238,12 +336,34 @@ if ! systemctl is-active --quiet codebench-project-runner \
   exit 1
 fi
 
-active_validation_count() {
-  docker exec codebench-web-1 node --input-type=module -e '
+app_image="$ACR_LOGIN_SERVER/codebench:$IMAGE_TAG"
+if ! docker image inspect "$app_image" >/dev/null 2>&1; then
+  echo "The current CodeBench image is not present locally for synthetic qualification." >&2
+  exit 1
+fi
+docker run --rm --network codebench_app-backend \
+  --env-file /etc/codebench/project-runner-client.env \
+  --env NODE_EXTRA_CA_CERTS=/run/secrets/project-runner-ca.pem \
+  --env "PROJECT_RUNTIME_IMAGE_DIGEST=$image_digest" \
+  --volume /etc/codebench/project-runner-ca.pem:/run/secrets/project-runner-ca.pem:ro \
+  "$app_image" node scripts/project-runtime-qualification.mjs
+
+active_job_counts() {
+  local web_id
+  web_id="$(compose ps -q web)"
+  if [[ -z "$web_id" ]]; then
+    echo "CodeBench web is unavailable; cannot safely drain execution jobs." >&2
+    return 1
+  fi
+  docker exec "$web_id" node --input-type=module -e '
     import { PrismaClient } from "@prisma/client";
     const db = new PrismaClient();
     try {
-      process.stdout.write(String(await db.assessmentValidation.count({ where: { state: { in: ["QUEUED", "RUNNING"] } } })));
+      const [validations, grades] = await Promise.all([
+        db.assessmentValidation.count({ where: { state: { in: ["QUEUED", "RUNNING"] } } }),
+        db.gradeJob.count({ where: { state: { in: ["QUEUED", "RUNNING"] } } }),
+      ]);
+      process.stdout.write(`${validations} ${grades}`);
     } finally {
       await db.$disconnect();
     }
@@ -252,21 +372,23 @@ active_validation_count() {
 
 drained=false
 for _ in $(seq 1 60); do
-  active="$(active_validation_count)"
-  if [[ "$active" == "0" ]]; then
+  counts="$(active_job_counts)"
+  read -r active_validations active_grades <<< "$counts"
+  if [[ "$active_validations" == "0" && "$active_grades" == "0" ]]; then
     drained=true
     break
   fi
-  echo "Waiting for $active queued/running assessment validation(s) to drain."
+  echo "Waiting for $active_validations queued/running validation(s) and $active_grades queued/running grading job(s) to drain."
   sleep 10
 done
 if [[ "$drained" != true ]]; then
-  echo "Assessment validations did not drain within 10 minutes; no application worker was restarted." >&2
+  echo "Execution jobs did not drain within 10 minutes; no application service was restarted." >&2
   exit 1
 fi
 
-compose up -d --force-recreate --no-deps web validation-worker
-for service in web validation-worker; do
+activation_services_restarted=true
+compose up -d --force-recreate --no-deps web validation-worker grading-worker
+for service in web validation-worker grading-worker; do
   container_id="$(compose ps -q "$service")"
   healthy=false
   for _ in $(seq 1 36); do
@@ -282,17 +404,23 @@ for service in web validation-worker; do
   fi
 done
 
-for service in web validation-worker; do
+for service in web validation-worker grading-worker; do
   container_id="$(compose ps -q "$service")"
   docker exec --env "PROJECT_RUNTIME_IMAGE_DIGEST=$image_digest" "$container_id" node -e '
+    const fs = require("node:fs");
     const digests = JSON.parse(process.env.PROJECT_RUNTIME_IMAGE_DIGESTS ?? "{}");
-    const ready = process.env.PROJECT_RUNNER_URL === "https://codebench-project-runner-proxy:8443"
+    const caPath = "/run/secrets/project-runner-ca.pem";
+    const ready = process.env.NODE_EXTRA_CA_CERTS === caPath
+      && fs.existsSync(caPath)
+      && process.env.PROJECT_RUNNER_URL === "https://codebench-project-runner-proxy:8443"
       && (process.env.PROJECT_RUNNER_TOKEN ?? "").length >= 32
       && digests["node24-react-vite-v1"] === process.env.PROJECT_RUNTIME_IMAGE_DIGEST
-      && (process.env.PROJECT_RUNTIME_VERIFIED_PROFILES ?? "").split(",").includes("node24-react-vite-v1");
+      && (process.env.PROJECT_RUNTIME_VERIFIED_PROFILES ?? "").split(",").map(value => value.trim()).includes("node24-react-vite-v1");
     if (!ready) process.exit(1);
     console.log("Project-runner client settings verified.");
   '
 done
 
-echo "Project-runner runtime enabled for web and validation-worker only; grading-worker and Judge0 were not restarted."
+compose exec -T -e "PROJECT_RUNTIME_IMAGE_DIGEST=$image_digest" web node scripts/project-runtime-qualification.mjs
+activation_complete=true
+echo "Project-runner runtime enabled for web, validation-worker, and grading-worker. Grading jobs drained before restart; Judge0 containers and configuration were not changed."

@@ -52,6 +52,7 @@ Prepare the following files locally from the matching `deploy/azure/*.example` t
 | `codebench-project-runner-cert` | Project runner proxy server certificate |
 | `codebench-project-runner-key` | Project runner proxy private key |
 | `codebench-project-runner-env` | `project-runner.env` |
+| `codebench-project-runner-client-env` | `project-runner-client.env` |
 
 Use the Azure CLI `--file` option to upload each file, so values are not included in the command text. For example:
 
@@ -68,11 +69,16 @@ az keyvault secret set --vault-name $vault --name codebench-project-runner-ca --
 az keyvault secret set --vault-name $vault --name codebench-project-runner-cert --file 'C:\secure\codebench\project-runner-cert.pem' --output none
 az keyvault secret set --vault-name $vault --name codebench-project-runner-key --file 'C:\secure\codebench\project-runner-key.pem' --output none
 az keyvault secret set --vault-name $vault --name codebench-project-runner-env --file 'C:\secure\codebench\project-runner.env' --output none
+az keyvault secret set --vault-name $vault --name codebench-project-runner-client-env --file 'C:\secure\codebench\project-runner-client.env' --output none
 ```
 
 Confirm that the database maintainer has reviewed and approved any pending migrations before deploying. The deployment checks migration status but does not apply schema changes automatically.
 
 The project runner uses a private, pinned React/Vite image and a private HTTPS proxy attached only to the application Docker network. The deployment installs the runner service on the VM when it is first missing. The exact image ID is configured in `PROJECT_RUNNER_PROFILE_IMAGES` and `PROJECT_RUNTIME_IMAGE_DIGESTS`; do not enable the profile until `scripts/project-runtime-qualification.mjs` passes through the application container.
+
+For the Azure app, `execution.env` (`codebench-execution-env`) supplies `PROJECT_RUNNER_URL`, `PROJECT_RUNNER_TOKEN`, `PROJECT_RUNTIME_IMAGE_DIGESTS`, and `PROJECT_RUNTIME_VERIFIED_PROFILES`. The separate `project-runner-client.env` (`codebench-project-runner-client-env`) is used for runner qualification and must use the same runner URL, token, and qualified image digest. Keep all existing profile entries when adding `node24-react-vite-v1`; other runtime profiles are not enabled by this procedure. Compose gives only `web`, `validation-worker`, and `grading-worker` the private runner CA for HTTPS; the Judge0 containers are unchanged.
+
+After the runner is installed, dispatch **CodeBench project-runner maintenance** in `qualify` mode. Only after it reports `QUALIFIED`, update `codebench-project-runner-client-env` and `codebench-execution-env` with the exact runner token, endpoint, digest, and verified profile, then dispatch it in `enable` mode. Enable re-qualifies the runner, refreshes the app's execution environment from Key Vault, waits for queued/running validations and grading jobs to drain, and then recreates `web`, `validation-worker`, and `grading-worker`. If work does not drain within ten minutes or a health/configuration check fails, activation stops and restores the previous app execution environment. The grading worker also processes Judge0-backed work, so activation waits for its queue to empty; newly queued work can wait briefly during the restart and resumes afterward. It does not change Judge0 images, settings, or containers.
 
 ## 3. First deployment
 
