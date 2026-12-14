@@ -86,8 +86,8 @@ if [[ "$mode" == "enable" ]]; then
         echo "Activation rollback failed to restore execution.env." >&2
         status=1
       elif [[ "$activation_services_restarted" == "true" ]]; then
-        if ! compose up -d --force-recreate --no-deps web validation-worker grading-worker; then
-          echo "Activation rollback restored execution.env but failed to restore the previous app services." >&2
+        if ! rollback_compose up -d --force-recreate --no-deps web validation-worker grading-worker; then
+          echo "Activation rollback restored execution.env but failed to recreate services with the previous release." >&2
           status=1
         fi
       fi
@@ -213,7 +213,7 @@ current_release=""
 if [[ -s /opt/codebench/current-release ]]; then
   current_release="$(cat /opt/codebench/current-release)"
 fi
-if [[ -z "$current_release" || ! -r "$current_release/release.env" ]]; then
+if [[ -z "$current_release" || ! -r "$current_release/release.env" || ! -r "$current_release/compose.production.yaml" ]]; then
   echo "No current CodeBench release is recorded on the VM." >&2
   exit 1
 fi
@@ -236,6 +236,10 @@ chmod 0644 "$deployment_dir/compose.production.yaml" "$deployment_dir/project-ru
 compose() {
   docker compose --project-name codebench --project-directory "$deployment_dir" \
     --env-file "$deployment_dir/release.env" -f "$deployment_dir/compose.production.yaml" "$@"
+}
+rollback_compose() {
+  docker compose --project-name codebench --project-directory "$current_release" \
+    --env-file "$current_release/release.env" -f "$current_release/compose.production.yaml" "$@"
 }
 compose config --quiet
 
